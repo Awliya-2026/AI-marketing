@@ -1,0 +1,20 @@
+# build output
+target/
+
+# local database files (each teammate gets a fresh demo DB)
+data/
+
+# IDE files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+
+# OS noise
+Thumbs.db
+.DS_Store
+
+# secrets — never commit the real AI token
+application-local.yml
