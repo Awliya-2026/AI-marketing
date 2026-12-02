@@ -9,7 +9,7 @@ import java.util.List;
 
 public interface AppointmentRepository extends JpaRepository<Appointment, Long> {
 
-    List<Appointment> findByCustomerId(Long customerId);
+    List<Appointment> findByCustomerUserId(Long customerId);
 
     List<Appointment> findByServiceBusinessBusinessId(Long businessId);
 

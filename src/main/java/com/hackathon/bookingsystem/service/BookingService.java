@@ -60,7 +60,7 @@ public class BookingService {
     }
 
     public List<Appointment> getCustomerBookings(Long customerId) {
-        return appointmentRepository.findByCustomerId(customerId);
+        return appointmentRepository.findByCustomerUserId(customerId);
     }
 
     public List<Appointment> getBusinessBookings(Long businessId) {

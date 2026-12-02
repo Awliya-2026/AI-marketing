@@ -32,6 +32,7 @@ public class Business {
     private BusinessOwner owner;
 
     @OneToMany(mappedBy = "business", cascade = CascadeType.ALL)
+    @com.fasterxml.jackson.annotation.JsonIgnore
     private List<Service> services = new ArrayList<>();
 
     public Business() {
