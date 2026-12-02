@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BookFlow — Appointment Booking with AI Agent</title>
+<style>
+:root {
+  --primary: #2563eb;
+  --primary-dark: #1e40af;
+  --bg: #f8fafc;
+  --card: #ffffff;
+  --text: #0f172a;
+  --muted: #64748b;
+  --danger: #dc2626;
+  --success: #16a34a;
+  --border: #e2e8f0;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
+body { background: var(--bg); color: var(--text); min-height: 100vh; }
+nav {
+  background: var(--primary); color: #fff; padding: 14px 24px;
+  display: flex; align-items: center; gap: 24px; position: sticky; top: 0; z-index: 10;
+}
+nav .logo { font-size: 1.3rem; font-weight: 700; }
+nav a { color: #dbeafe; text-decoration: none; cursor: pointer; padding: 6px 10px; border-radius: 6px; }
+nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
+nav .spacer { flex: 1; }
+nav #nav-user { font-size: .9rem; color: #bfdbfe; }
+main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
+.page { display: none; }
+.page.active { display: block; }
+h1 { margin: 8px 0 16px; font-size: 1.6rem; }
+h2 { margin: 16px 0 10px; font-size: 1.15rem; color: var(--primary-dark); }
+.card {
+  background: var(--card); border: 1px solid var(--border); border-radius: 12px;
+  padding: 18px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05);
+}
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; }
+button {
+  background: var(--primary); color: #fff; border: none; border-radius: 8px;
+  padding: 10px 18px; font-size: .95rem; cursor: pointer;
+}
+button:hover { background: var(--primary-dark); }
+button.secondary { background: #e2e8f0; color: var(--text); }
+button.danger { background: var(--danger); }
+input, select {
+  width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
+  margin: 6px 0 12px; font-size: .95rem; background: #fff;
+}
+label { font-size: .85rem; color: var(--muted); font-weight: 600; }
+.msg { padding: 10px 14px; border-radius: 8px; margin: 10px 0; font-size: .9rem; display: none; }
+.msg.error { background: #fee2e2; color: var(--danger); display: block; }
+.msg.success { background: #dcfce7; color: var(--success); display: block; }
+.badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
+.badge.BOOKED { background: #dbeafe; color: var(--primary-dark); }
+.badge.CANCELLED { background: #fee2e2; color: var(--danger); }
+.badge.COMPLETED { background: #dcfce7; color: var(--success); }
+.muted { color: var(--muted); font-size: .88rem; }
+/* AI chat widget */
+#chat-widget {
+  position: fixed; bottom: 20px; right: 20px; width: 340px; height: 460px;
+  background: var(--card); border: 1px solid var(--border); border-radius: 16px;
+  box-shadow: 0 8px 30px rgba(0,0,0,.18); display: none; flex-direction: column; overflow: hidden;
+}
+#chat-widget.open { display: flex; }
+#chat-header { background: var(--primary); color: #fff; padding: 12px 16px; font-weight: 600; }
+#chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
+.msg-ai, .msg-user { max-width: 85%; padding: 9px 12px; border-radius: 12px; font-size: .88rem; line-height: 1.4; }
+.msg-ai { background: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 3px; }
+.msg-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
+#chat-input-row { display: flex; padding: 10px; gap: 8px; border-top: 1px solid var(--border); }
+#chat-input { flex: 1; margin: 0; }
+#chat-fab {
+  position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%;
+  background: var(--primary); color: #fff; font-size: 1.6rem; border: none; cursor: pointer;
+  box-shadow: 0 6px 20px rgba(37,99,235,.4);
+}
+.hidden { display: none !important; }
+</style>
+</head>
+<body>
+<nav>
+  <span class="logo">📅 BookFlow</span>
+  <a onclick="showPage('browse')">Browse</a>
+  <a onclick="showPage('mybookings')">My Bookings</a>
+  <a onclick="showPage('auth')">Login</a>
+  <span class="spacer"></span>
+  <span id="nav-user"></span>
+</nav>
+
+<main>
+  <!-- BROWSE -->
+  <section id="page-browse" class="page active">
+    <h1>Find a business</h1>
+    <div id="business-list" class="grid"></div>
+    <div id="service-section" class="hidden">
+      <h2 id="service-title">Services</h2>
+      <div id="service-list" class="grid"></div>
+      <div id="booking-form" class="card hidden">
+        <h2>Book: <span id="booking-service-name"></span></h2>
+        <label>Date</label>
+        <input type="date" id="booking-date">
+        <label>Time</label>
+        <input type="time" id="booking-time">
+        <button onclick="submitBooking()">Confirm booking</button>
+        <button class="secondary" onclick="hideBookingForm()">Cancel</button>
+        <div id="booking-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MY BOOKINGS -->
+  <section id="page-mybookings" class="page">
+    <h1>My bookings</h1>
+    <div id="bookings-list"></div>
+  </section>
+
+  <!-- AUTH -->
+  <section id="page-auth" class="page">
+    <div class="grid">
+      <div class="card">
+        <h2>Login</h2>
+        <label>Email</label><input type="email" id="login-email">
+        <label>Password</label><input type="password" id="login-password">
+        <button onclick="login()">Login</button>
+        <div id="login-msg" class="msg"></div>
+      </div>
+      <div class="card">
+        <h2>Register</h2>
+        <label>Full name</label><input id="reg-name">
+        <label>Email</label><input type="email" id="reg-email">
+        <label>Password</label><input type="password" id="reg-password">
+        <label>Role</label>
+        <select id="reg-role"><option value="CUSTOMER">Customer</option><option value="OWNER">Business Owner</option></select>
+        <button class="secondary" onclick="register()">Create account</button>
+        <div id="reg-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- AI AGENT CHAT -->
+<button id="chat-fab" onclick="toggleChat()" title="AI Assistant">🤖</button>
+<div id="chat-widget">
+  <div id="chat-header">AI Booking Assistant</div>
+  <div id="chat-messages">
+    <div class="msg-ai">Hi! I'm your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm" or "show my bookings".</div>
+  </div>
+  <div id="chat-input-row">
+    <input id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<script>
+const API = '';
+let state = { user: null, services: [], selectedService: null };
+
+// ---------- navigation ----------
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  if (name === 'browse') loadBusinesses();
+  if (name === 'mybookings') loadMyBookings();
+}
+
+// ---------- browse & booking ----------
+async function loadBusinesses() {
+  const data = await fetch(API + '/api/users/businesses').then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  data.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2>${b.businessName}</h2>
+      <div class="badge">${b.businessCategory}</div>
+      <p class="muted" style="margin-top:8px">${b.description || ''}</p>
+      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services</button>`;
+    el.appendChild(card);
+  });
+}
+
+async function loadServices(businessId, name) {
+  state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
+  document.getElementById('service-section').classList.remove('hidden');
+  document.getElementById('service-title').textContent = 'Services at ' + name;
+  const el = document.getElementById('service-list');
+  el.innerHTML = '';
+  state.services.forEach(s => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const sub = s.serviceType || s.constructor || '';
+    card.innerHTML = `<h2>${s.serviceName}</h2>
+      <p class="muted">${s.description || ''}</p>
+      <p style="margin:8px 0"><b>RM ${s.price}</b> · ${slotLabel(s)}</p>
+      <button onclick="openBookingForm(${s.serviceId}, '${s.serviceName}')">Book</button>`;
+    el.appendChild(card);
+  });
+  document.getElementById('service-section').scrollIntoView({ behavior: 'smooth' });
+}
+
+function slotLabel(s) {
+  // polymorphic info from backend: slotDuration & fee policy differ per subclass
+  return s.slotDurationMinutes ? `${s.slotDurationMinutes} min slots` : '';
+}
+
+function openBookingForm(serviceId, name) {
+  if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
+  state.selectedService = serviceId;
+  document.getElementById('booking-service-name').textContent = name;
+  document.getElementById('booking-form').classList.remove('hidden');
+  document.getElementById('booking-msg').className = 'msg';
+}
+
+function hideBookingForm() { document.getElementById('booking-form').classList.add('hidden'); }
+
+async function submitBooking() {
+  const msg = document.getElementById('booking-msg');
+  const date = document.getElementById('booking-date').value;
+  const time = document.getElementById('booking-time').value;
+  if (!date || !time) { msg.className = 'msg error'; msg.textContent = 'Pick a date and time.'; return; }
+  const res = await fetch(API + '/api/bookings', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, serviceId: state.selectedService, date, time })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    msg.className = 'msg success';
+    msg.textContent = `Booked! ${date} at ${time}. Confirmation #${body.appointmentId}`;
+    hideBookingForm();
+  } else {
+    msg.className = 'msg error';
+    msg.textContent = body.error || 'Booking failed.';
+  }
+}
+
+// ---------- my bookings ----------
+async function loadMyBookings() {
+  const el = document.getElementById('bookings-list');
+  if (!state.user) { el.innerHTML = '<div class="card muted">Please login first.</div>'; return; }
+  const data = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No bookings yet. Go browse!</div>'; return; }
+  data.forEach(a => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
+        <span class="badge ${a.status}">${a.status}</span>
+      </div>
+      ${a.status === 'BOOKED' ? `<button class="danger" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
+    </div>
+    <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
+    el.appendChild(card);
+  });
+}
+
+async function cancelBooking(id) {
+  const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
+  const body = await res.json();
+  const feeEl = document.getElementById('fee-' + id);
+  if (res.ok) {
+    feeEl.textContent = `Cancelled. Cancellation fee: RM ${body.cancellationFee} (policy depends on business type)`;
+    loadMyBookings();
+  } else {
+    feeEl.textContent = body.error || 'Cancel failed.';
+  }
+}
+
+// ---------- auth ----------
+async function login() {
+  const msg = document.getElementById('login-msg');
+  const res = await fetch(API + '/api/users/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-password').value })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    state.user = body;
+    document.getElementById('nav-user').textContent = `${body.role}: user #${body.userId}`;
+    msg.className = 'msg success'; msg.textContent = 'Welcome! ' + body.dashboard;
+    setTimeout(() => showPage('browse'), 800);
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.';
+  }
+}
+
+async function register() {
+  const msg = document.getElementById('reg-msg');
+  const res = await fetch(API + '/api/users/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: document.getElementById('reg-name').value,
+      email: document.getElementById('reg-email').value,
+      password: document.getElementById('reg-password').value,
+      role: document.getElementById('reg-role').value
+    })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    msg.className = 'msg success'; msg.textContent = 'Account created! You can login now.';
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Registration failed.';
+  }
+}
+
+// ---------- AI chat ----------
+function toggleChat() {
+  document.getElementById('chat-widget').classList.toggle('open');
+}
+
+async function sendChat() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  input.value = '';
+  const box = document.getElementById('chat-messages');
+  box.innerHTML += `<div class="msg-user">${text}</div>`;
+  box.scrollTop = box.scrollHeight;
+  // demo user until real auth is wired to chat
+  const userId = state.user ? state.user.userId : 2;
+  try {
+    const res = await fetch(API + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId, message: text })
+    }).then(r => r.json());
+    box.innerHTML += `<div class="msg-ai">${res.reply || '...'}</div>`;
+  } catch (e) {
+    box.innerHTML += `<div class="msg-ai">AI agent is not connected yet (needs the LLM token).</div>`;
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+loadBusinesses();
+</script>
+</body>
+</html>
