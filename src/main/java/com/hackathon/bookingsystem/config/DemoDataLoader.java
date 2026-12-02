@@ -33,8 +33,12 @@ public class DemoDataLoader implements CommandLineRunner {
         businessRepository.save(clinic);
 
         // Polymorphic subclasses seeded so the demo shows different fee/slot behaviour
-        serviceRepository.save(new DentalService("Teeth Cleaning", "Basic scaling and polish", 120));
-        serviceRepository.save(new SalonService("Haircut", "Styling included", 45));
+        DentalService cleaning = new DentalService("Teeth Cleaning", "Basic scaling and polish", 120);
+        cleaning.setBusiness(clinic);
+        serviceRepository.save(cleaning);
+        SalonService haircut = new SalonService("Haircut", "Styling included", 45);
+        haircut.setBusiness(clinic);
+        serviceRepository.save(haircut);
 
         System.out.println("=== Demo data seeded: login ali@example.com / password123 ===");
     }
