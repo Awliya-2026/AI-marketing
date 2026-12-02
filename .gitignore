@@ -18,3 +18,4 @@ Thumbs.db
 
 # secrets — never commit the real AI token
 application-local.yml
+boot.log  
