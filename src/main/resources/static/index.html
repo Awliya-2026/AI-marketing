@@ -155,6 +155,24 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
         <h2>Incoming Bookings</h2>
         <div id="owner-bookings"></div>
       </div>
+      <div class="card">
+        <h2>🤖 AI Marketing Assistant</h2>
+        <label>What do you want to achieve?</label>
+        <input id="promo-instruction" placeholder="e.g. slow Mondays, attract new customers">
+        <button onclick="suggestPromotion()">Generate promotion idea</button>
+        <div id="promo-result" style="display:none;margin-top:12px">
+          <div class="card" style="background:var(--bg)">
+            <b id="promo-title"></b>
+            <p id="promo-content" style="margin:6px 0"></p>
+            <p class="muted">📅 Best time to publish: <span id="promo-time"></span></p>
+            <p class="muted">💡 <span id="promo-reason"></span></p>
+            <button onclick="approvePromotion()">Approve &amp; publish</button>
+          </div>
+        </div>
+        <div id="promo-msg" class="msg"></div>
+        <h2>Active Promotions</h2>
+        <div id="promo-list"></div>
+      </div>
     </div>
   </section>
 
@@ -314,6 +332,65 @@ async function setBookingStatus(id, status) {
     body: JSON.stringify({ status })
   });
   loadOwnerBookings();
+}
+
+// ---------- AI marketing ----------
+let lastSuggestion = null;
+
+async function suggestPromotion() {
+  const msg = document.getElementById('promo-msg');
+  msg.className = 'msg';
+  const btn = event.target;
+  btn.textContent = 'Thinking...';
+  try {
+    const res = await fetch(API + `/api/owner/marketing-suggest/${ownerBiz.businessId}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instruction: document.getElementById('promo-instruction').value || 'attract more customers' })
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || 'AI failed');
+    lastSuggestion = body;
+    document.getElementById('promo-title').textContent = body.title || 'Promotion';
+    document.getElementById('promo-content').textContent = body.content || '';
+    document.getElementById('promo-time').textContent = body.recommendedTime || '—';
+    document.getElementById('promo-reason').textContent = body.reason || '';
+    document.getElementById('promo-result').style.display = 'block';
+    loadPromotions();
+  } catch (e) {
+    msg.className = 'msg error'; msg.textContent = e.message;
+  } finally {
+    btn.textContent = 'Generate promotion idea';
+  }
+}
+
+async function approvePromotion() {
+  if (!lastSuggestion) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const res = await fetch(API + '/api/owner/promotions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: lastSuggestion.title, description: lastSuggestion.content,
+      discountValue: 0, startDate: today, expiryDate: nextMonth })
+  });
+  if (res.ok) {
+    document.getElementById('promo-result').style.display = 'none';
+    document.getElementById('promo-msg').className = 'msg success';
+    document.getElementById('promo-msg').textContent = 'Promotion published!';
+    loadPromotions();
+  }
+}
+
+async function loadPromotions() {
+  const data = await fetch(API + '/api/owner/promotions').then(r => r.json());
+  const el = document.getElementById('promo-list');
+  el.innerHTML = data.length ? '' : '<p class="muted">No promotions yet.</p>';
+  data.forEach(p => {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<b>${p.title}</b> <span class="badge">${p.status}</span><br><span class="muted">${p.description || ''}</span>`;
+    el.appendChild(row);
+  });
 }
 
 // ---------- browse & booking ----------
