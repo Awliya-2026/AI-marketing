@@ -19,6 +19,8 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -37,6 +39,7 @@ public class OwnerController {
     private final AppointmentRepository appointmentRepository;
     private final com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository;
     private final StaffRepository staffRepository;
+    private final com.hackathon.bookingsystem.repository.UserRepository userRepository;
 
     @Value("${app.ai.base-url}")
     private String baseUrl;
@@ -56,12 +59,14 @@ public class OwnerController {
                            ServiceRepository serviceRepository,
                            AppointmentRepository appointmentRepository,
                            com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository,
-                           StaffRepository staffRepository) {
+                           StaffRepository staffRepository,
+                           com.hackathon.bookingsystem.repository.UserRepository userRepository) {
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
         this.promotionRepository = promotionRepository;
         this.staffRepository = staffRepository;
+        this.userRepository = userRepository;
     }
 
     // ---------- business profile ----------
@@ -144,6 +149,90 @@ public class OwnerController {
     public ResponseEntity<?> deleteService(@PathVariable Long serviceId) {
         serviceRepository.deleteById(serviceId);
         return ResponseEntity.ok(Map.of("deleted", true));
+    }
+
+    // ---------- staff assignment & rescheduling (manager tools) ----------
+
+    public record AssignRequest(Long staffId) {
+    }
+
+    /** Assign (or reassign) which staff takes charge of a booking. */
+    @PutMapping("/bookings/{appointmentId}/assign")
+    public ResponseEntity<?> assignStaff(@PathVariable Long appointmentId, @RequestBody AssignRequest req) {
+        Appointment a = appointmentRepository.findById(appointmentId).orElse(null);
+        if (a == null) return ResponseEntity.badRequest().body(Map.of("error", "Appointment not found"));
+        if (req.staffId() == null) {
+            a.setStaff(null); // unassign
+        } else {
+            com.hackathon.bookingsystem.entity.Staff staff = staffRepository.findById(req.staffId()).orElse(null);
+            if (staff == null) return ResponseEntity.badRequest().body(Map.of("error", "Staff not found"));
+            a.setStaff(staff);
+        }
+        return ResponseEntity.ok(appointmentRepository.save(a));
+    }
+
+    public record RescheduleRequest(String newDate, String newTime, String note) {
+    }
+
+    /**
+     * Manager moves an appointment to another date/time (e.g. staff can't attend)
+     * and returns a ready-made customer message describing the change.
+     */
+    @PutMapping("/bookings/{appointmentId}/reschedule")
+    public ResponseEntity<?> rescheduleBooking(@PathVariable Long appointmentId, @RequestBody RescheduleRequest req) {
+        Appointment a = appointmentRepository.findById(appointmentId).orElse(null);
+        if (a == null) return ResponseEntity.badRequest().body(Map.of("error", "Appointment not found"));
+        LocalDate newDate = LocalDate.parse(req.newDate());
+        LocalTime newTime = LocalTime.parse(req.newTime().contains(":") ? req.newTime() : req.newTime() + ":00");
+
+        // double-booking guard on the new slot
+        boolean taken = appointmentRepository
+                .existsByServiceServiceIdAndAppointmentDateAndStartTimeAndStatusNot(
+                        a.getService().getServiceId(), newDate, newTime, "CANCELLED");
+        if (taken && !(a.getAppointmentDate().equals(newDate) && a.getStartTime().equals(newTime))) {
+            return ResponseEntity.status(409).body(Map.of("error", "That new slot is already booked. Pick another time."));
+        }
+
+        a.reschedule(newDate, newTime);
+        Appointment saved = appointmentRepository.save(a);
+        String note = req.note() == null ? "" : req.note();
+        return ResponseEntity.ok(Map.of(
+                "appointmentId", saved.getAppointmentId(),
+                "newDate", newDate.toString(),
+                "newTime", newTime.toString(),
+                "customerMessage", String.format(
+                        "Your appointment #%d (%s) has been moved to %s at %s. %s",
+                        saved.getAppointmentId(), saved.getService().getServiceName(), newDate, newTime, note)));
+    }
+
+    /** Create a staff member with a login account — manager action. */
+    public record NewStaffRequest(String staffName, String role, String email, String password) {
+    }
+
+    @PostMapping("/staff")
+    public ResponseEntity<?> addStaffAccount(@RequestBody NewStaffRequest req) {
+        List<Business> mine = businessRepository.findAll().stream()
+                .filter(b -> b.getOwner() != null)
+                .toList();
+        if (mine.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "No business found"));
+        Business business = mine.get(0);
+
+        com.hackathon.bookingsystem.entity.Staff staff =
+                new com.hackathon.bookingsystem.entity.Staff(req.staffName(), req.role());
+        staff.setBusiness(business);
+        staffRepository.save(staff);
+
+        if (userRepository.existsByEmailIgnoreCase(req.email())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Email already used"));
+        }
+        var account = new com.hackathon.bookingsystem.entity.StaffAccount(
+                req.staffName(), req.email(), req.password(), staff);
+        userRepository.save(account);
+        return ResponseEntity.ok(Map.of(
+                "staffId", staff.getStaffId(),
+                "name", staff.getStaffName(),
+                "role", staff.getRole(),
+                "loginEmail", req.email()));
     }
 
     // ---------- AI marketing suggestions ----------

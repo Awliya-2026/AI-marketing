@@ -88,8 +88,12 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
   <a id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</a>
   <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">Dashboard</a>
+  <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
   <span class="spacer"></span>
-  <a id="nav-user" onclick="showPage('auth')">Login / Sign up</a>
+  <span id="nav-user-wrap" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;cursor:pointer" onclick="showPage(state.user ? 'account' : 'auth')">
+    <a id="nav-user" style="padding:0">Login / Sign up</a>
+    <span id="nav-rank" class="hidden" style="font-size:.68rem;color:#bfdbfe"></span>
+  </span>
 </nav>
 
 <main>
@@ -97,10 +101,14 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-browse" class="page active">
     <h1>Find a business</h1>
     <div id="business-list" class="grid"></div>
-    <div id="service-section" class="hidden">
-      <h2 id="service-title">Services</h2>
-      <div id="service-list" class="grid"></div>
-      <div id="booking-form" class="card hidden">
+  </section>
+
+  <section id="page-services" class="page">
+    <button class="secondary" onclick="showPage('browse')" style="margin-bottom:12px">◀ Back to businesses</button>
+    <h1 id="service-title">Services</h1>
+    <p class="muted" id="service-bizinfo"></p>
+    <div id="service-list" class="grid"></div>
+    <div id="booking-form" class="card hidden">
         <h2>Book: <span id="booking-service-name"></span></h2>
         <label>Date</label>
         <input type="date" id="booking-date">
@@ -109,7 +117,6 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
         <button onclick="submitBooking()">Confirm booking</button>
         <button class="secondary" onclick="hideBookingForm()">Cancel</button>
         <div id="booking-msg" class="msg"></div>
-      </div>
     </div>
   </section>
 
@@ -135,11 +142,39 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
       <label>Gender</label>
       <select id="acct-gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select>
       <label>Age</label><input id="acct-age" type="number" min="1" max="120">
-      <label>Payment card (optional — for faster checkout later)</label>
-      <input id="acct-card" placeholder="•••• •••• •••• ••••">
+      <div id="acct-card-row">
+        <label>Payment card (optional — for faster checkout later)</label>
+        <input id="acct-card" placeholder="•••• •••• •••• ••••">
+        <button class="secondary" onclick="saveCard()">Save card</button>
+      </div>
       <button onclick="saveAccount()">Save profile</button>
       <button class="danger" style="margin-left:8px" onclick="logout()">Logout</button>
       <div id="acct-msg" class="msg"></div>
+    </div>
+  </section>
+
+
+  <!-- STAFF PORTAL -->
+  <section id="page-staffportal" class="page">
+    <h1 id="staff-hello">My schedule</h1>
+    <div class="card">
+      <h2>🗓️ My availability (tick when you can work)</h2>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
+        <div><label>Date</label><input type="date" id="avail-date" style="width:auto"></div>
+        <div><label>From</label><input type="time" id="avail-from" style="width:auto"></div>
+        <div><label>To</label><input type="time" id="avail-to" style="width:auto"></div>
+        <button onclick="addAvailability()">Add window</button>
+      </div>
+      <div id="avail-list" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>📋 My appointments (times I'm booked)</h2>
+      <div id="staff-schedule"></div>
+    </div>
+    <div class="card hidden" id="staff-detail-card">
+      <h2>👤 Appointment detail</h2>
+      <div id="staff-detail"></div>
+      <button class="secondary" onclick="document.getElementById('staff-detail-card').classList.add('hidden')">Close</button>
     </div>
   </section>
 
@@ -241,6 +276,7 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
         <label>Password</label><input type="password" id="reg-password">
         <label>Role</label>
         <select id="reg-role"><option value="CUSTOMER">Customer — I want to book appointments</option><option value="OWNER">Business Owner — I want to offer services</option></select>
+        <p class="muted" style="font-size:.78rem;margin-top:-6px">Staff accounts are created by the business manager from the Dashboard → Staff section.</p>
         <button class="secondary" onclick="register()" style="width:100%">Create account</button>
         <p class="muted" style="text-align:center;margin-top:12px">
           Already have an account? <a href="#" onclick="toggleAuth('login');return false" style="color:var(--primary)">Login here</a>
@@ -279,6 +315,7 @@ function showPage(name) {
   if (name === 'mybookings') loadMyBookings();
   if (name === 'promotions') loadPublicPromotions();
   if (name === 'dashboard') loadDashboard();
+  if (name === 'staffportal') loadStaffPortal();
   if (name === 'account') loadAccount();
   if (name === 'auth') { if (state.user) showPage('account'); }
 }
@@ -292,9 +329,23 @@ function browseAsGuest() {
   showPage('browse');
 }
 
-function updateNavUser() {
+async function updateNavUser() {
   const el = document.getElementById('nav-user');
   const owner = state.user && state.user.role === 'BusinessOwner';
+  const staffMember = state.user && state.user.role === 'StaffAccount';
+  // staff portal nav + staff don't see customer tabs
+  document.getElementById('nav-staff').classList.toggle('hidden', !staffMember);
+  document.getElementById('nav-browse').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
+  if (staffMember) {
+    const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
+    document.getElementById('nav-rank').textContent = me.rank;
+  } else if (owner) {
+    document.getElementById('nav-rank').textContent = 'Owner';
+  } else {
+    document.getElementById('nav-rank').classList.add('hidden');
+  }
   // owners see only Dashboard; customers/guests see the customer tabs
   document.getElementById('nav-browse').classList.toggle('hidden', !!owner);
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner);
@@ -495,8 +546,10 @@ function showDay(dateStr) {
       <span class="muted">${a.customer ? a.customer.fullName : ''} · #${a.appointmentId}</span>
       <span class="badge ${a.status}">${a.status}</span></div>
       <div>${a.status === 'BOOKED' ? `
+        <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">Assign</button>
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
-        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>` : ''}
+        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>
+        <button class="danger" onclick="openReschedule(${a.appointmentId})">Can't attend → reschedule</button>` : ''}
       </div></div>`;
   });
   html += '<button class="secondary" style="margin-top:8px" onclick="closeDay()">Close</button>';
@@ -514,6 +567,118 @@ async function setBookingStatus(id, status) {
   await loadOwnerBookings();
   renderCalendar();
   showDay(lastDayShown);
+}
+
+
+// ---------- staff portal ----------
+async function loadStaffPortal() {
+  if (!state.user || state.user.role !== 'StaffAccount') return;
+  const me = await fetch(API + `/api/staff/me/${state.user.userId}`).then(r => r.json());
+  document.getElementById('staff-hello').textContent = `My schedule — ${me.name} (${me.rank})`;
+  loadMyAvailability();
+  loadMySchedule();
+}
+
+async function addAvailability() {
+  const date = document.getElementById('avail-date').value;
+  const from = document.getElementById('avail-from').value;
+  const to = document.getElementById('avail-to').value;
+  if (!date || !from || !to) return;
+  await fetch(API + '/api/staff/availability', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: state.user.userId, date, fromTime: from, toTime: to })
+  });
+  loadMyAvailability();
+}
+
+async function loadMyAvailability() {
+  const data = await fetch(API + `/api/staff/availability/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('avail-list');
+  if (!data.length) { el.innerHTML = '<p class="muted">No availability marked yet — add your working windows above.</p>'; return; }
+  el.innerHTML = data.map(a =>
+    `<span class="badge" style="background:#dbeafe;color:var(--primary-dark);margin:2px">${a.date}: ${a.fromTime.slice(0,5)}–${a.toTime.slice(0,5)}</span>`
+  ).join(' ');
+}
+
+async function loadMySchedule() {
+  const data = await fetch(API + `/api/staff/schedule/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('staff-schedule');
+  el.innerHTML = data.length ? '' : '<p class="muted">Nothing assigned to you yet.</p>';
+  data.filter(a => a.status !== 'CANCELLED').forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <span class="badge ${a.status}">${a.status}</span></div>
+      <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button>`;
+    el.appendChild(row);
+  });
+}
+
+async function showAppointmentDetail(id) {
+  const a = await fetch(API + `/api/staff/appointment/${id}`).then(r => r.json());
+  document.getElementById('staff-detail-card').classList.remove('hidden');
+  document.getElementById('staff-detail').innerHTML = `<p><b>Service:</b> ${a.service ? a.service.serviceName : ''}</p>
+    <p><b>Date & time:</b> ${a.appointmentDate} at ${a.startTime.slice(0,5)}</p>
+    <p><b>Customer:</b> ${a.customer ? a.customer.fullName : 'unknown'}</p>
+    <p><b>Contact:</b> ${a.customer && a.customer.phoneNumber ? a.customer.phoneNumber : 'not provided'}</p>
+    <p><b>Email:</b> ${a.customer ? a.customer.email : ''}</p>
+    <p><b>Status:</b> <span class="badge ${a.status}">${a.status}</span></p>`;
+}
+
+// ---------- manager: assign & reschedule ----------
+let rescheduleTarget = null;
+
+function openAssign(appointmentId, currentStaffId) {
+  const sel = document.getElementById('cal-filter-staff');
+  const dialog = document.getElementById('assign-dialog');
+  document.getElementById('assign-title').textContent = 'Assign staff for booking #' + appointmentId;
+  const assignSel = document.getElementById('assign-staff-select');
+  assignSel.innerHTML = '<option value="">Unassigned</option>' + sel.innerHTML;
+  if (currentStaffId) assignSel.value = String(currentStaffId);
+  dialog.classList.remove('hidden');
+  dialog.dataset.appointmentId = appointmentId;
+}
+
+async function confirmAssign() {
+  const dialog = document.getElementById('assign-dialog');
+  const id = dialog.dataset.appointmentId;
+  const staffId = document.getElementById('assign-staff-select').value || null;
+  await fetch(API + `/api/owner/bookings/${id}/assign`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: staffId ? parseInt(staffId) : null })
+  });
+  dialog.classList.add('hidden');
+  await loadOwnerBookings();
+  renderCalendar();
+  if (lastDayShown) showDay(lastDayShown);
+}
+
+function openReschedule(appointmentId) {
+  rescheduleTarget = appointmentId;
+  document.getElementById('reschedule-dialog').classList.remove('hidden');
+  document.getElementById('reschedule-msg').className = 'msg';
+}
+
+async function confirmReschedule() {
+  const msg = document.getElementById('reschedule-msg');
+  const newDate = document.getElementById('reschedule-date').value;
+  const newTime = document.getElementById('reschedule-time').value;
+  const note = document.getElementById('reschedule-note').value;
+  if (!newDate || !newTime) { msg.className = 'msg error'; msg.textContent = 'Pick a new date and time.'; return; }
+  const res = await fetch(API + `/api/owner/bookings/${rescheduleTarget}/reschedule`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newDate, newTime, note })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    document.getElementById('reschedule-dialog').classList.add('hidden');
+    alert('Customer should be informed:\n\n' + body.customerMessage);
+    await loadOwnerBookings();
+    renderCalendar();
+    if (lastDayShown) showDay(lastDayShown);
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Failed.';
+  }
 }
 
 // ---------- AI marketing ----------
@@ -595,8 +760,11 @@ async function loadBusinesses() {
 
 async function loadServices(businessId, name) {
   state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
-  document.getElementById('service-section').classList.remove('hidden');
+  const biz = (await fetch(API + '/api/users/businesses').then(r => r.json())).find(b => b.businessId === businessId);
+  document.getElementById('service-bizinfo').textContent =
+    biz ? `${biz.description || ''} · 🕒 ${biz.operatingHours || ''}` : '';
   document.getElementById('service-title').textContent = 'Services at ' + name;
+  document.getElementById('booking-form').classList.add('hidden');
   const el = document.getElementById('service-list');
   el.innerHTML = '';
   state.services.forEach(s => {
@@ -609,7 +777,7 @@ async function loadServices(businessId, name) {
       <button onclick="openBookingForm(${s.serviceId}, '${s.serviceName}')">Book</button>`;
     el.appendChild(card);
   });
-  document.getElementById('service-section').scrollIntoView({ behavior: 'smooth' });
+  showPage('services');
 }
 
 function slotLabel(s) {
@@ -695,6 +863,8 @@ async function login() {
     if (body.role === 'BusinessOwner') {
       document.getElementById('nav-dashboard').classList.remove('hidden');
       setTimeout(() => showPage('dashboard'), 400);
+    } else if (body.role === 'StaffAccount') {
+      setTimeout(() => showPage('staffportal'), 400);
     } else {
       setTimeout(() => showPage('browse'), 400);
     }
@@ -727,6 +897,9 @@ async function register() {
 // ---------- account profile ----------
 async function loadAccount() {
   if (!state.user) { showPage('auth'); return; }
+  // payment card is a customer-only feature
+  document.getElementById('acct-card-row').classList.toggle('hidden',
+    !(state.user.role === 'Customer'));
   const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
   document.getElementById('acct-role').textContent = p.role + ' · ' + p.email;
   document.getElementById('acct-name').value = p.fullName || '';
@@ -735,6 +908,23 @@ async function loadAccount() {
   document.getElementById('acct-age').value = p.age || '';
   document.getElementById('acct-card').value = '';
   document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
+}
+
+async function saveCard() {
+  const msg = document.getElementById('acct-msg');
+  const card = document.getElementById('acct-card').value.trim();
+  if (!card) { msg.className = 'msg error'; msg.textContent = 'Type the card number first.'; return; }
+  const res = await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cardNumber: card })
+  });
+  if (res.ok) {
+    msg.className = 'msg success'; msg.textContent = 'Card saved ✓';
+    document.getElementById('acct-card').value = '';
+    document.getElementById('acct-card').placeholder = 'Card saved ✓ (enter to replace)';
+  } else {
+    msg.className = 'msg error'; msg.textContent = 'Save failed.';
+  }
 }
 
 async function saveAccount() {
@@ -812,5 +1002,24 @@ async function sendChat() {
 
 loadBusinesses();
 </script>
+
+  <!-- Assign / Reschedule dialogs -->
+  <div id="assign-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 id="assign-title">Assign staff</h2>
+    <label>Staff member</label>
+    <select id="assign-staff-select"></select>
+    <button onclick="confirmAssign()">Confirm</button>
+    <button class="secondary" onclick="document.getElementById('assign-dialog').classList.add('hidden')">Cancel</button>
+  </div>
+  <div id="reschedule-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>Move appointment</h2>
+    <p class="muted">The customer will be informed of the new time.</p>
+    <label>New date</label><input type="date" id="reschedule-date">
+    <label>New time</label><input type="time" id="reschedule-time">
+    <label>Reason / note for customer</label><input id="reschedule-note" placeholder="e.g. Dr. Hana is unwell that day">
+    <button onclick="confirmReschedule()">Reschedule & notify</button>
+    <button class="secondary" onclick="document.getElementById('reschedule-dialog').classList.add('hidden')">Cancel</button>
+    <div id="reschedule-msg" class="msg"></div>
+  </div>
 </body>
 </html>

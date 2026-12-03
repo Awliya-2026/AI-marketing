@@ -11,6 +11,8 @@ public interface AppointmentRepository extends JpaRepository<Appointment, Long> 
 
     List<Appointment> findByCustomerUserId(Long customerId);
 
+    List<Appointment> findByStaffStaffId(Long staffId);
+
     List<Appointment> findByServiceBusinessBusinessId(Long businessId);
 
     /** Used by the double-booking guard. */

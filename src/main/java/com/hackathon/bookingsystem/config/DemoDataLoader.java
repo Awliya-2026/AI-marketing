@@ -16,17 +16,20 @@ public class DemoDataLoader implements CommandLineRunner {
     private final ServiceRepository serviceRepository;
     private final AppointmentRepository appointmentRepository;
     private final StaffRepository staffRepository;
+    private final AvailabilityRepository availabilityRepository;
 
     public DemoDataLoader(UserRepository userRepository,
                           BusinessRepository businessRepository,
                           ServiceRepository serviceRepository,
                           AppointmentRepository appointmentRepository,
-                          StaffRepository staffRepository) {
+                          StaffRepository staffRepository,
+                          AvailabilityRepository availabilityRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
         this.staffRepository = staffRepository;
+        this.availabilityRepository = availabilityRepository;
     }
 
     @Override
@@ -65,6 +68,12 @@ public class DemoDataLoader implements CommandLineRunner {
         staffRepository.save(drFarid);
         staffRepository.save(nurseJoy);
 
+        // staff login accounts (rank shown under their username in the app)
+        userRepository.save(new StaffAccount("Hana", "hana@dental.com", "password123", drHana));
+        userRepository.save(new StaffAccount("Farid", "farid@dental.com", "password123", drFarid));
+        userRepository.save(new StaffAccount("Joy", "joy@dental.com", "password123", nurseJoy));
+
+
         // polymorphic subclasses so the demo shows different fee/slot behaviour
         DentalService cleaning = new DentalService("Teeth Cleaning", "Basic scaling and polish", 120);
         cleaning.setBusiness(clinic);
@@ -91,6 +100,22 @@ public class DemoDataLoader implements CommandLineRunner {
         saveBooking(mei, cleaning, today.plusDays(5), LocalTime.of(10, 0), drHana);
         saveBooking(ravi, whitening, today.plusDays(10), LocalTime.of(13, 0), drFarid);
         saveBooking(ali, cleaning, today.plusMonths(1), LocalTime.of(10, 0), drHana);
+
+        // staff availability windows for the coming week (staff can edit these)
+        java.util.List.of(drHana, drFarid).forEach(staff -> {
+            for (int i = 0; i < 14; i++) {
+                LocalDate d = today.plusDays(i);
+                if (d.getDayOfWeek().getValue() >= 6) continue; // weekends off
+                for (var window : new LocalTime[][]{{LocalTime.of(9,0), LocalTime.of(12,0)}, {LocalTime.of(14,0), LocalTime.of(18,0)}}) {
+                    Availability av = new Availability();
+                    av.setStaff(staff);
+                    av.setDate(d);
+                    av.setFromTime(window[0]);
+                    av.setToTime(window[1]);
+                    availabilityRepository.save(av);
+                }
+            }
+        });
 
         System.out.println("=== Demo data seeded: logins ali@example.com | aina@dental.com (password123) ===");
     }
