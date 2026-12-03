@@ -103,9 +103,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 <body>
 <nav>
   <span class="logo">🛎️ ServeGo</span>
-  <a id="nav-browse" onclick="showPage('browse')">Browse</a>
+  <a id="nav-browse" onclick="showPage('browse')">Home</a>
   <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
-  <a id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</a>
+  <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
+  <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
   <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
   <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
   <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
@@ -120,7 +121,28 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 <main>
   <!-- BROWSE -->
   <section id="page-browse" class="page active">
-    <h1>Find a business</h1>
+    <h1>Discover</h1>
+
+    <div class="card hidden" id="reminder-card">
+      <h2>⏰ Upcoming appointments</h2>
+      <div id="reminder-list"></div>
+    </div>
+
+    <div class="card hidden" id="home-feed-card">
+      <h2>🔥 For you</h2>
+      <p class="muted">Promotions from businesses you've visited or favourited</p>
+      <div id="home-feed" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+
+    <h2 style="margin-top:20px">Find a business</h2>
+    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
+      <div style="flex:1;min-width:180px"><label>Search name / location</label><input id="search-q" placeholder="e.g. Shah Alam" onkeydown="if(event.key==='Enter')doSearch()"></div>
+      <div><label>Category</label>
+        <select id="search-cat" style="width:auto;margin:0"><option value="">All</option><option value="DENTAL">Dental</option><option value="SALON">Salon</option><option value="HOTEL">Hotel</option></select></div>
+      <div><label>Max price from (RM)</label>
+        <select id="search-price" style="width:auto;margin:0"><option value="">Any</option><option value="50">≤ 50</option><option value="100">≤ 100</option><option value="200">≤ 200</option><option value="400">≤ 400</option></select></div>
+      <button onclick="doSearch()">Search</button>
+    </div>
     <div id="business-list" class="grid"></div>
   </section>
 
@@ -139,6 +161,8 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         </div>
         <input type="hidden" id="booking-date">
         <input type="hidden" id="booking-time">
+        <label>Voucher (optional)</label>
+        <select id="booking-voucher" style="width:auto"><option value="">No voucher</option></select>
         <button onclick="submitBooking()">Confirm booking</button>
         <button class="secondary" onclick="hideBookingForm()">Cancel</button>
         <div id="booking-msg" class="msg"></div>
@@ -164,6 +188,31 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <div id="public-promo-list" class="grid"></div>
     <h2 style="margin-top:20px">⭐ Favourite businesses</h2>
     <div id="favorites-list" class="grid"></div>
+  </section>
+
+  <!-- VOUCHERS -->
+  <section id="page-vouchers" class="page">
+    <h1>Vouchers</h1>
+    <div class="card">
+      <h2>🎟️ My vouchers</h2>
+      <div id="voucher-active"></div>
+    </div>
+    <div class="card">
+      <h2>🎁 Enter a voucher code</h2>
+      <div style="display:flex;gap:8px;align-items:end">
+        <div style="flex:1"><label>Code</label><input id="voucher-code-input" placeholder="e.g. SGO-10201"></div>
+        <button onclick="claimByCode()">Claim</button>
+      </div>
+      <div id="voucher-msg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Claim promotions</h2>
+      <div id="voucher-claimable" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+    <div class="card">
+      <h2>✅ Redeemed history</h2>
+      <div id="voucher-redeemed"></div>
+    </div>
   </section>
 
   <!-- MY ACCOUNT -->
@@ -194,6 +243,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
     <div class="card" style="max-width:520px">
       <h2>⚙️ Settings & Support</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>💌 Marketing & promotions</span>
+        <button class="secondary" id="mkt-toggle" style="padding:4px 10px;font-size:.8rem" onclick="toggleMarketing()">…</button>
+      </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>🌙 Dark mode</span>
         <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="toggleTheme()">Toggle</button>
@@ -468,13 +521,29 @@ function showPage(name) {
   document.getElementById('page-' + name).classList.add('active');
   if (name === 'browse') if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
 loadBusinesses();
+
+async function doSearch() {
+  const q = document.getElementById('search-q').value;
+  const cat = document.getElementById('search-cat').value;
+  const price = document.getElementById('search-price').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if (price) params.set('maxPrice', price);
+  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
+  renderBizCards(el, data);
+}
   if (name === 'mybookings') loadMyBookings();
   if (name === 'promotions') loadPublicPromotions();
   if (name === 'favorites') loadFavoritesPage();
+  if (name === 'vouchers') loadVoucherPage();
   if (name === 'dashboard') loadDashboard();
   if (name === 'ownermgr') loadOwnerMgr();
   if (name === 'staffportal') loadStaffPortal();
-  if (name === 'account') loadAccount();
+  if (name === 'account') { loadAccount(); loadMarketingPref(); }
   if (name === 'auth') { if (state.user) showPage('account'); }
 }
 
@@ -497,6 +566,7 @@ async function updateNavUser() {
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-favorites').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-vouchers').classList.toggle('hidden', !!owner || !!staffMember);
   if (staffMember) {
     const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
     document.getElementById('nav-rank').textContent = me.rank;
@@ -522,6 +592,65 @@ function logout() {
   state.user = null;
   updateNavUser();
   showPage('browse');
+}
+
+// ---------- vouchers ----------
+async function loadVoucherPage() {
+  if (!state.user) { showPage('auth'); return; }
+  const d = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
+  const active = d.active || [], redeemed = d.redeemed || [];
+  const aEl = document.getElementById('voucher-active');
+  aEl.innerHTML = active.length ? '' : '<p class="muted">No active vouchers — claim one below or enter a code.</p>';
+  active.forEach(v => {
+    const biz = v.business ? v.business.businessName : '';
+    aEl.insertAdjacentHTML('beforeend', `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><span class="voucher-code">${v.code}</span> <b>${v.title}</b> — RM${v.discountValue} off
+      <span class="muted">${biz} · valid until ${v.expiryDate || '—'}</span></div>
+      <span class="badge">${v.status}</span></div>`);
+  });
+  const rEl = document.getElementById('voucher-redeemed');
+  rEl.innerHTML = redeemed.length ? '' : '<p class="muted">No redeemed vouchers yet.</p>';
+  redeemed.forEach(v => {
+    rEl.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <span class="voucher-code">${v.code}</span> <b>${v.title}</b>
+      <span class="muted">redeemed ${v.redeemedAt || '—'}</span> <span class="badge">${v.status}</span></div>`);
+  });
+  // claimable public promos
+  const promos = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const cEl = document.getElementById('voucher-claimable');
+  cEl.innerHTML = '';
+  promos.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.minWidth = '220px';
+    card.innerHTML = `<div class="muted" style="font-size:.75rem">${p.businessName}</div>
+      <b class="promo-title">${p.title}</b>
+      <p class="muted" style="font-size:.85rem">${p.description.slice(0, 70)}</p>
+      <button onclick="claimVoucher(${p.promotionId})">Claim voucher</button>`;
+    cEl.appendChild(card);
+  });
+}
+
+async function claimVoucher(promoId) {
+  if (!state.user) { showPage('auth'); return; }
+  const res = await fetch(API + '/api/customer/vouchers/claim', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, promotionId: promoId })
+  }).then(r => r.json());
+  if (res.code) { alert('Voucher claimed! Code: ' + res.code); loadVoucherPage(); }
+  else alert(res.error || 'Failed');
+}
+
+async function claimByCode() {
+  const msg = document.getElementById('voucher-msg');
+  const code = document.getElementById('voucher-code-input').value.trim();
+  if (!code) { msg.className = 'msg error'; msg.textContent = 'Type a code first.'; return; }
+  const res = await fetch(API + '/api/customer/vouchers/by-code', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, code })
+  }).then(r => r.json());
+  if (res.code) { msg.className = 'msg success'; msg.textContent = 'Voucher claimed: ' + res.code; loadVoucherPage(); }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
 }
 
 // ---------- owner dashboard ----------
@@ -1248,9 +1377,40 @@ async function loadPromotions() {
 
 // ---------- browse & booking ----------
 async function loadBusinesses() {
+  // reminders + personalised feed (customer only)
+  const reminderCard = document.getElementById('reminder-card');
+  const feedCard = document.getElementById('home-feed-card');
+  if (state.user && state.user.role === 'Customer') {
+    const rem = await fetch(API + `/api/customer/reminders/${state.user.userId}`).then(r => r.json());
+    reminderCard.classList.toggle('hidden', rem.length === 0);
+    const rl = document.getElementById('reminder-list');
+    rl.innerHTML = '';
+    rem.slice(0, 3).forEach(a => {
+      rl.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+        <span class="muted">(${a.service && a.service.business ? a.service.business.businessName : ''})</span></div>`);
+    });
+    const feed = await fetch(API + `/api/customer/feed/${state.user.userId}`).then(r => r.json());
+    feedCard.classList.toggle('hidden', feed.length === 0);
+    const hf = document.getElementById('home-feed');
+    hf.innerHTML = '';
+    feed.slice(0, 4).forEach(p => {
+      hf.insertAdjacentHTML('beforeend', `<div class="card" style="min-width:220px;flex:1">
+        <div class="muted" style="font-size:.75rem">${p.businessName}</div>
+        <b class="promo-title">${p.title}</b>
+        <p class="muted" style="font-size:.85rem">${p.description.slice(0, 80)}</p></div>`);
+    });
+  } else {
+    reminderCard.classList.add('hidden');
+    feedCard.classList.add('hidden');
+  }
   const data = await fetch(API + '/api/users/businesses').then(r => r.json());
   const el = document.getElementById('business-list');
   el.innerHTML = '';
+  renderBizCards(document.getElementById('business-list'), data);
+}
+
+async function renderBizCards(el, data) {
   const favs = state.user ? await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json()).catch(() => []) : [];
   const favIds = favs.map(x => x.businessId);
   data.forEach(b => {
@@ -1305,8 +1465,18 @@ let bCalMonth = new Date().getMonth();
 let bookingBiz = null;
 let bookingServiceBusinessId = null;
 
-function openBookingForm(serviceId, name) {
+async function openBookingForm(serviceId, name) {
   if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
+  // load claimable vouchers into the dropdown
+  const vSel = document.getElementById('booking-voucher');
+  vSel.innerHTML = '<option value="">No voucher</option>';
+  try {
+    const v = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
+    (v.active || []).forEach(x => {
+      const scope = x.business ? ` (${x.business.businessName})` : '';
+      vSel.insertAdjacentHTML('beforeend', `<option value="${x.voucherId}">🎟️ ${x.code} — RM${x.discountValue} off${scope}</option>`);
+    });
+  } catch (e) { /* vouchers optional */ }
   state.selectedService = serviceId;
   bookingServiceBusinessId = state.currentBusinessId || null;
   document.getElementById('booking-service-name').textContent = name;
@@ -1421,10 +1591,14 @@ async function submitBooking() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customerId: state.user.userId, serviceId: state.selectedService, date, time })
   });
+  const voucherId = document.getElementById('booking-voucher').value;
+  if (voucherId) {
+    await fetch(API + `/api/customer/vouchers/${voucherId}/redeem`, { method: 'PUT' });
+  }
   const body = await res.json();
   if (res.ok) {
     msg.className = 'msg success';
-    msg.textContent = `Booked! ${date} at ${time}. Confirmation #${body.appointmentId}`;
+    msg.textContent = `Booked! ${date} at ${time}. Confirmation #${body.appointmentId}${voucherId ? ' · voucher redeemed 🎟️' : ''}`;
     hideBookingForm();
   } else {
     msg.className = 'msg error';
@@ -1452,6 +1626,7 @@ async function loadMyBookings() {
       <div style="display:flex;gap:6px">
         ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
         <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
+      ${a.status === 'COMPLETED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openReview(${a.appointmentId})">⭐ Rate</button>` : ''}
       </div>
     </div>
     <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
@@ -1475,6 +1650,38 @@ Date: ${a.appointmentDate}
 Time: ${a.startTime.slice(0,5)} – ${(a.endTime || '').slice(0,5)}
 Staff: ${a.staff ? a.staff.staffName : 'to be assigned'}
 Status: ${a.status}`);
+}
+
+function openReview(id) {
+  const card = document.getElementById('review-form-' + id);
+  if (card) { card.classList.toggle('hidden'); return; }
+  const feeEl = document.getElementById('fee-' + id);
+  feeEl.insertAdjacentHTML('afterbegin', `
+    <div class="card" id="review-form-${id}" style="margin-bottom:8px">
+      <b>Rate your experience</b>
+      <div style="margin:6px 0">
+        ${[1,2,3,4,5].map(n => `<button class="secondary" style="padding:2px 10px;font-size:1rem" onclick="document.getElementById('rr-${id}').value=${n};document.getElementById('rstar-${id}').textContent='${'★'.repeat(n)}'">${n}</button>`).join(' ')}
+        <span id="rstar-${id}" style="color:var(--secondary);font-size:1.2rem;margin-left:6px"></span>
+        <input type="hidden" id="rr-${id}">
+      </div>
+      <input id="rc-${id}" placeholder="How was the service?">
+      <button onclick="submitReview(${id})">Submit review</button>
+    </div>`);
+}
+
+async function submitReview(id) {
+  const rating = parseInt(document.getElementById('rr-' + id).value || '0');
+  const comment = document.getElementById('rc-' + id).value;
+  if (!rating) { alert('Tap a rating number first.'); return; }
+  const res = await fetch(API + '/api/customer/reviews', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ appointmentId: id, rating, comment })
+  }).then(r => r.json());
+  if (res.submitted) {
+    const card = document.getElementById('review-form-' + id);
+    if (card) card.remove();
+    alert('Thanks for your review! ⭐');
+  } else alert(res.error || 'Failed');
 }
 
 async function cancelBooking(id) {
@@ -1599,6 +1806,23 @@ async function changePassword() {
   else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
 }
 
+async function loadMarketingPref() {
+  if (!state.user) return;
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  const btn = document.getElementById('mkt-toggle');
+  if (btn) btn.textContent = p.marketingPreference ? 'ON' : 'OFF';
+}
+
+async function toggleMarketing() {
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  const next = !p.marketingPreference;
+  await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ marketingPreference: next })
+  });
+  document.getElementById('mkt-toggle').textContent = next ? 'ON' : 'OFF';
+}
+
 function toggleTheme() {
   document.body.classList.toggle('dark-mode');
   localStorage.setItem('servego-theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
@@ -1634,7 +1858,22 @@ async function toggleFavorite(businessId, btn) {
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
   if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
-loadBusinesses(); // refresh star states
+loadBusinesses();
+
+async function doSearch() {
+  const q = document.getElementById('search-q').value;
+  const cat = document.getElementById('search-cat').value;
+  const price = document.getElementById('search-price').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if (price) params.set('maxPrice', price);
+  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
+  renderBizCards(el, data);
+} // refresh star states
   loadFavorites();
 }
 
@@ -1707,6 +1946,21 @@ async function sendChat() {
 
 if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
 loadBusinesses();
+
+async function doSearch() {
+  const q = document.getElementById('search-q').value;
+  const cat = document.getElementById('search-cat').value;
+  const price = document.getElementById('search-price').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if (price) params.set('maxPrice', price);
+  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
+  renderBizCards(el, data);
+}
 </script>
 
   <!-- Assign / Reschedule dialogs -->

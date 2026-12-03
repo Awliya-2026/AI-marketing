@@ -19,6 +19,7 @@ public class DemoDataLoader implements CommandLineRunner {
     private final AvailabilityRepository availabilityRepository;
     private final PromotionRepository promotionRepository;
     private final NotificationRepository notificationRepository;
+    private final VoucherRepository voucherRepository;
 
     public DemoDataLoader(UserRepository userRepository,
                           BusinessRepository businessRepository,
@@ -27,7 +28,8 @@ public class DemoDataLoader implements CommandLineRunner {
                           StaffRepository staffRepository,
                           AvailabilityRepository availabilityRepository,
                           PromotionRepository promotionRepository,
-                          NotificationRepository notificationRepository) {
+                          NotificationRepository notificationRepository,
+                          VoucherRepository voucherRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
@@ -36,6 +38,7 @@ public class DemoDataLoader implements CommandLineRunner {
         this.availabilityRepository = availabilityRepository;
         this.promotionRepository = promotionRepository;
         this.notificationRepository = notificationRepository;
+        this.voucherRepository = voucherRepository;
     }
 
     @Override
@@ -194,6 +197,19 @@ public class DemoDataLoader implements CommandLineRunner {
             done.setStatus("COMPLETED");
             appointmentRepository.save(done);
         }
+
+        // starter vouchers for Ali (one active, one redeemed for history)
+        Voucher v1 = new Voucher();
+        v1.setCustomer(ali); v1.setBusiness(salon); v1.setTitle("Glow Colour Week");
+        v1.setDescription("RM50 off any colour"); v1.setDiscountValue(50);
+        v1.setExpiryDate(today.plusDays(14)); v1.setCode("SGO-10201"); v1.setStatus("CLAIMED");
+        voucherRepository.save(v1);
+        Voucher v2 = new Voucher();
+        v2.setCustomer(ali); v2.setBusiness(clinic); v2.setTitle("Manic Monday Morning");
+        v2.setDescription("20% off cleaning"); v2.setDiscountValue(10);
+        v2.setExpiryDate(today.minusDays(2)); v2.setCode("SGO-10087"); v2.setStatus("USED");
+        v2.setRedeemedAt(today.minusDays(5));
+        voucherRepository.save(v2);
 
         // notifications for the clinic dashboard
         notificationRepository.save(new Notification(clinic, "BOOKING", "New booking", "Sara Lim booked Teeth Cleaning."));

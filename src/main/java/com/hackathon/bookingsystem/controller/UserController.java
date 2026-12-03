@@ -70,13 +70,14 @@ public class UserController {
                         "gender", u.getGender() == null ? "" : u.getGender(),
                         "age", u.getAge() == null ? "" : u.getAge(),
                         "hasCard", u.getCardNumber() != null && !u.getCardNumber().isBlank(),
+                        "marketingPreference", u instanceof Customer c ? c.isMarketingPreference() : false,
                         "role", u.getClass().getSimpleName())))
                 .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     /** Profile update: name, phone, gender, age, card (optional payment detail). */
     public record ProfileRequest(String fullName, String phoneNumber, String gender,
-                                 Integer age, String cardNumber) {
+                                 Integer age, String cardNumber, Boolean marketingPreference) {
     }
 
     @PutMapping("/{userId}")
@@ -88,6 +89,7 @@ public class UserController {
                     if (req.gender() != null && !req.gender().isBlank()) u.setGender(req.gender());
                     if (req.age() != null) u.setAge(req.age());
                     if (req.cardNumber() != null && !req.cardNumber().isBlank()) u.setCardNumber(req.cardNumber());
+                    if (req.marketingPreference() != null && u instanceof Customer c) c.setMarketingPreference(req.marketingPreference());
                     userRepository.save(u);
                     return ResponseEntity.ok(Map.of("updated", true));
                 })
