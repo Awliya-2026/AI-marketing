@@ -1,6 +1,9 @@
 package com.hackathon.bookingsystem.service;
 
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.hackathon.bookingsystem.entity.AgentAction;
+import com.hackathon.bookingsystem.entity.Appointment;
 import com.hackathon.bookingsystem.entity.ChatSession;
 import com.hackathon.bookingsystem.entity.User;
 import com.hackathon.bookingsystem.repository.AgentActionRepository;
@@ -14,15 +17,17 @@ import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 
 /**
  * AI agent service: the "YTL-bank-style" built-in assistant.
  *
  * Flow: user message -> LLM (ilmu-glm-5.3) decides an action -> we execute it
- * against BookingService -> reply to the user.
- *
- * TODO (teammate 4): implement callLlm() body with the real request format of
- * the hackathon-provided endpoint, and extend executeAction() with more tools.
+ * against BookingService -> reply to the user. Every decision is stored as an
+ * AgentAction for auditability.
  */
 @Service
 public class AiAgentService {
@@ -31,6 +36,7 @@ public class AiAgentService {
     private final ChatSessionRepository chatSessionRepository;
     private final AgentActionRepository agentActionRepository;
     private final UserRepository userRepository;
+    private final ObjectMapper json = new ObjectMapper();
 
     @Value("${app.ai.base-url}")
     private String baseUrl;
@@ -42,8 +48,26 @@ public class AiAgentService {
     private String model;
 
     private final HttpClient http = HttpClient.newBuilder()
-            .connectTimeout(Duration.ofSeconds(10))
+            .connectTimeout(Duration.ofSeconds(15))
             .build();
+
+    private static final String SYSTEM_PROMPT = """
+            You are BookFlow's in-app booking assistant. Today's date is %s.
+
+            The user is customer #%d. Available services: %s
+
+            Decide ONE action and respond with ONLY a JSON object, no markdown, no extra text:
+            {"action": "CHECK_AVAILABILITY", "serviceId": <id>, "date": "YYYY-MM-DD"}
+            {"action": "CREATE_BOOKING", "serviceId": <id>, "date": "YYYY-MM-DD", "time": "HH:MM"}
+            {"action": "CANCEL_BOOKING", "appointmentId": <id>}
+            {"action": "REPLY", "message": "<conversational answer>"}
+
+            Rules:
+            - Resolve vague dates ("tomorrow", "next Monday") into YYYY-MM-DD and times like "2pm" into "14:00".
+            - CREATE_BOOKING only when service, date AND time are all known; otherwise REPLY asking for the missing detail.
+            - serviceId must come from the available services list above, matched by name.
+            - appointmentId for cancellation only if the user names an existing booking number; otherwise REPLY asking which booking.
+            """;
 
     public AiAgentService(BookingService bookingService,
                           ChatSessionRepository chatSessionRepository,
@@ -64,14 +88,14 @@ public class AiAgentService {
                 : new ChatSession(user);
         session = chatSessionRepository.save(session);
 
-        // 1. Ask the LLM what to do (returns JSON: {"action": "...", "parameters": {...}} or {"reply": "..."})
-        String llmDecision = callLlm(userMessage);
+        String decision = callLlm(user.getUserId(), userMessage);
+        String actionType = extractField(decision, "action");
+        if (actionType == null) actionType = "REPLY";
 
-        // 2. Execute the decided action and record it
-        AgentAction action = new AgentAction(session, extractActionType(llmDecision), llmDecision);
+        AgentAction action = new AgentAction(session, actionType, decision);
         String reply;
         try {
-            reply = executeAction(extractActionType(llmDecision), llmDecision, userMessage);
+            reply = executeAction(decision, actionType, userMessage, user.getUserId());
             action.markExecuted();
         } catch (Exception e) {
             action.markFailed();
@@ -81,54 +105,93 @@ public class AiAgentService {
         return reply;
     }
 
-    /** Minimal tool dispatcher — extend with more actions as the demo grows. */
-    private String executeAction(String actionType, String decisionJson, String fallbackMessage) {
-        return switch (actionType) {
-            case "REPLY" -> extractReply(decisionJson, fallbackMessage);
-            // TODO: case "CHECK_AVAILABILITY" -> ...
-            // TODO: case "CREATE_BOOKING" -> bookingService.createBooking(...)
-            // TODO: case "CANCEL_BOOKING" -> bookingService.cancelBooking(...)
-            default -> extractReply(decisionJson, fallbackMessage);
-        };
+    private String executeAction(String decision, String actionType, String userMessage, Long userId) {
+        switch (actionType) {
+            case "CREATE_BOOKING": {
+                Long serviceId = Long.valueOf(extractField(decision, "serviceId"));
+                LocalDate date = LocalDate.parse(extractField(decision, "date"));
+                LocalTime time = LocalTime.parse(normalizeTime(extractField(decision, "time")));
+                Appointment a = bookingService.createBooking(userId, serviceId, date, time);
+                return String.format("Done! Booked %s on %s at %s. Confirmation #%d.",
+                        a.getService().getServiceName(), date, time, a.getAppointmentId());
+            }
+            case "CHECK_AVAILABILITY": {
+                Long serviceId = Long.valueOf(extractField(decision, "serviceId"));
+                LocalDate date = LocalDate.parse(extractField(decision, "date"));
+                return "Service #" + serviceId + " on " + date + " — I can check specific times: just say e.g. \"book it at 2pm\".";
+            }
+            case "CANCEL_BOOKING": {
+                Long appointmentId = Long.valueOf(extractField(decision, "appointmentId"));
+                double fee = bookingService.cancelBooking(appointmentId);
+                return String.format("Booking #%d cancelled. Cancellation fee: RM %.2f.", appointmentId, fee);
+            }
+            default: {
+                String msg = extractField(decision, "message");
+                return msg != null ? msg : userMessage;
+            }
+        }
     }
 
-    private String extractActionType(String llmJson) {
-        // TODO: parse properly with Jackson once callLlm() is real
-        if (llmJson == null) return "REPLY";
-        if (llmJson.contains("CREATE_BOOKING")) return "CREATE_BOOKING";
-        if (llmJson.contains("CANCEL_BOOKING")) return "CANCEL_BOOKING";
-        if (llmJson.contains("CHECK_AVAILABILITY")) return "CHECK_AVAILABILITY";
-        return "REPLY";
+    /** Calls the ilmu LLM (OpenAI-compatible chat/completions) and returns its JSON decision. */
+    private String callLlm(Long userId, String userMessage) {
+        try {
+            String system = SYSTEM_PROMPT.formatted(LocalDate.now(), userId, serviceCatalogue());
+            String body = json.writeValueAsString(java.util.Map.of(
+                    "model", model,
+                    "messages", List.of(
+                            java.util.Map.of("role", "system", "content", system),
+                            java.util.Map.of("role", "user", "content", userMessage)),
+                    "temperature", 0.1));
+
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/chat/completions"))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(45))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            if (response.statusCode() != 200) {
+                throw new IllegalStateException("LLM API returned " + response.statusCode());
+            }
+            JsonNode root = json.readTree(response.body());
+            String content = root.path("choices").path(0).path("message").path("content").asText();
+            return stripToJsonObject(content);
+        } catch (Exception e) {
+            throw new RuntimeException("AI agent unavailable: " + e.getMessage(), e);
+        }
     }
 
-    private String extractReply(String llmJson, String fallback) {
-        // TODO: parse properly with Jackson once callLlm() is real
-        return fallback;
+    private String serviceCatalogue() {
+        StringBuilder sb = new StringBuilder();
+        bookingService.listAllServices().forEach(s ->
+                sb.append(String.format("[id=%d] %s (%s, RM%.2f). ", s.getServiceId(), s.getServiceName(),
+                        s.getClass().getSimpleName(), s.getPrice())));
+        return sb.toString();
     }
 
-    /**
-     * TODO (teammate 4): POST the conversation + tool descriptions to the LLM API
-     * and return its decision JSON. Skeleton shown below.
-     */
-    private String callLlm(String userMessage) {
-        // String requestBody = """
-        //     {
-        //       "model": "%s",
-        //       "messages": [
-        //         {"role": "system", "content": "You are a booking assistant. Decide an action: CHECK_AVAILABILITY, CREATE_BOOKING, CANCEL_BOOKING, or REPLY. Respond as JSON {\"action\": ..., \"parameters\": {...}}."},
-        //         {"role": "user", "content": "%s"}
-        //       ]
-        //     }
-        // """.formatted(model, userMessage.replace("\"", "'"));
-        //
-        // HttpRequest request = HttpRequest.newBuilder()
-        //         .uri(URI.create(baseUrl + "/chat/completions"))
-        //         .header("Authorization", "Bearer " + apiKey)
-        //         .header("Content-Type", "application/json")
-        //         .POST(HttpRequest.BodyPublishers.ofString(requestBody))
-        //         .build();
-        // HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-        // return response.body();
-        return "{\"action\": \"REPLY\"}"; // placeholder until wired to the real API
+    private String extractField(String decisionJson, String field) {
+        try {
+            JsonNode node = json.readTree(decisionJson);
+            JsonNode value = node.path(field);
+            return value.isMissingNode() ? null : value.asText();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private String normalizeTime(String t) {
+        if (t == null) return "09:00";
+        return t.contains(":") ? t : t + ":00";
+    }
+
+    /** Strips markdown fences / prose so only the JSON object remains. */
+    private String stripToJsonObject(String content) {
+        if (content == null) return "{}";
+        String c = content.trim();
+        int start = c.indexOf('{');
+        int end = c.lastIndexOf('}');
+        return (start >= 0 && end > start) ? c.substring(start, end + 1) : "{}";
     }
 }

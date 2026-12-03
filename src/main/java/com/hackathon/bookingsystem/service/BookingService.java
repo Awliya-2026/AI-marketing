@@ -66,4 +66,9 @@ public class BookingService {
     public List<Appointment> getBusinessBookings(Long businessId) {
         return appointmentRepository.findByServiceBusinessBusinessId(businessId);
     }
+
+    /** Full service catalogue — used by the AI agent to match service names to ids. */
+    public List<com.hackathon.bookingsystem.entity.Service> listAllServices() {
+        return serviceRepository.findAll();
+    }
 }

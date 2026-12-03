@@ -2,6 +2,8 @@ server:
   port: 8080
 
 spring:
+  config:
+    import: optional:application-local.yml   # local overrides (git-ignored) hold the real API key
   datasource:
     url: jdbc:h2:file:./data/bookingdb;AUTO_SERVER=TRUE
     driver-class-name: org.h2.Driver
