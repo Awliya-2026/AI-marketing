@@ -90,6 +90,10 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 }
 .hidden { display: none !important; }
 
+.stat-card { flex:1; min-width:140px; background:rgba(220,171,107,.15); border-radius:10px; padding:12px 16px; }
+.stat-num { font-size:1.5rem; font-weight:800; color:var(--primary-dark); }
+body.dark-mode { --bg:#1a1518; --card:#241d21; --text:#f3eef0; --muted:#b9a9b0; --border:#3d3238; }
+body.dark-mode .card { box-shadow:0 1px 3px rgba(0,0,0,.4); }
 /* font roles */
 h1, h2, .logo, .promo-title { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; }
 .voucher-code, .promo-code { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.06em; background: rgba(220,171,107,.18); padding: 2px 8px; border-radius: 6px; font-weight: 700; }
@@ -181,6 +185,33 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <button class="danger" style="margin-left:8px" onclick="logout()">Logout</button>
       <div id="acct-msg" class="msg"></div>
     </div>
+    <div class="card" style="max-width:520px">
+      <h2>🔒 Change password</h2>
+      <label>Current password</label><input type="password" id="pw-current">
+      <label>New password</label><input type="password" id="pw-new">
+      <button onclick="changePassword()">Update password</button>
+      <div id="pw-msg" class="msg"></div>
+    </div>
+    <div class="card" style="max-width:520px">
+      <h2>⚙️ Settings & Support</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>🌙 Dark mode</span>
+        <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="toggleTheme()">Toggle</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>🔔 Push notifications</span>
+        <span class="badge">ON</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>📧 Email notifications</span>
+        <span class="badge">ON</span>
+      </div>
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;color:var(--primary)">📄 Terms of Service / business rules</summary>
+        <p class="muted" style="font-size:.85rem">ServeGo connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
+      </details>
+      <p class="muted" style="margin-top:10px">⭐ Rate ServeGo: <span style="color:var(--secondary)">★★★★☆</span> (we're flattered)</p>
+    </div>
   </section>
 
 
@@ -217,6 +248,41 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <!-- OWNER DASHBOARD -->
   <section id="page-dashboard" class="page">
     <h1>Dashboard</h1>
+
+    <div class="card">
+      <h2>📈 Sales & Performance</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="stat-card"><div class="stat-num" id="stat-revenue">—</div><div class="muted">Revenue this month</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-bookings">—</div><div class="muted">Bookings this month</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-promos">—</div><div class="muted">Active promotions</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-rating">—</div><div class="muted">Avg rating</div></div>
+      </div>
+      <label>Monthly progress vs sales target</label>
+      <div style="background:#eee5d8;border-radius:999px;height:22px;position:relative;overflow:hidden">
+        <div id="sales-bar" style="height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));width:0%;border-radius:999px;transition:width .6s"></div>
+      </div>
+      <div class="muted" id="sales-bar-label" style="margin-top:4px"></div>
+      <button class="secondary" style="margin-top:8px;padding:6px 12px;font-size:.85rem" onclick="editTarget()">🎯 Update sales target</button>
+    </div>
+
+    <div class="card">
+      <h2>📆 Today's appointments <span class="muted" id="today-count" style="font-weight:400"></span></h2>
+      <div id="today-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>🔔 Notifications
+        <button class="secondary" style="padding:3px 10px;font-size:.75rem;margin-left:8px" onclick="markAllRead()">Mark all read</button>
+      </h2>
+      <div id="notif-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>💡 Smart Recommendations</h2>
+      <p class="muted">Ideas generated for your business. Approve to auto-draft a promotion, or reject.</p>
+      <button onclick="generateStoredRec()">🤖 Generate new recommendation</button>
+      <div id="rec-list" style="margin-top:10px"></div>
+    </div>
 
     <div class="card" id="biz-profile-card">
       <h2>🏪 My Business</h2>
@@ -258,12 +324,29 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
           </div>
         </div>
         <div id="promo-msg" class="msg"></div>
-        <div id="promo-list" style="margin-top:10px"></div></details>
+        <div id="promo-list" style="margin-top:10px"></div>
+      </details>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">✏️ Create / manage promotions manually</summary>
+        <label>Title</label><input id="mp-title">
+        <label>Description</label><input id="mp-desc">
+        <label>Discount (RM)</label><input id="mp-discount" type="number">
+        <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
+        <label>Start date</label><input id="mp-start" type="date">
+        <label>Expiry date</label><input id="mp-expiry" type="date">
+        <button onclick="createPromoManually()">Publish promotion</button>
+        <div id="mp-msg" class="msg"></div>
       </details>
     </div>
 
     <div class="card">
       <h2>📅 Incoming Bookings</h2>
+      <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
+        <button class="secondary status-tab active" data-f="ALL" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">All</button>
+        <button class="secondary status-tab" data-f="BOOKED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Upcoming</button>
+        <button class="secondary status-tab" data-f="COMPLETED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Completed</button>
+        <button class="secondary status-tab" data-f="CANCELLED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Cancelled</button>
+      </div>
       <div style="display:flex;gap:10px;align-items:center;margin:10px 0">
         <button id="cal-prev" onclick="changeMonth(-1)" class="secondary">◀</button>
         <b id="cal-label" style="min-width:140px;text-align:center"></b>
@@ -278,6 +361,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#fff;border:1px solid var(--border);border-radius:3px"></span> empty
       </div>
       <div id="day-detail" style="margin-top:12px"></div>
+      <div style="margin-top:16px">
+        <b>📋 By status</b>
+        <div id="status-list" style="margin-top:8px"></div>
+      </div>
       <div style="margin-top:16px">
         <b>⚠️ Unassigned bookings</b> <span class="muted">(use 🤖 AI or pick manually)</span>
         <div id="unassigned-list" style="margin-top:8px"></div>
@@ -297,6 +384,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         </details>
         <div id="leave-list" style="margin-top:8px"></div>
       </div>
+    </div>
+    <div class="card">
+      <h2>⭐ Customer Reviews</h2>
+      <div id="reviews-list"><p class="muted">Loading…</p></div>
     </div>
     <div class="card">
       <h2>✂️ Services</h2>
@@ -375,7 +466,8 @@ let state = { user: null, services: [], selectedService: null };
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
-  if (name === 'browse') loadBusinesses();
+  if (name === 'browse') if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+loadBusinesses();
   if (name === 'mybookings') loadMyBookings();
   if (name === 'promotions') loadPublicPromotions();
   if (name === 'favorites') loadFavoritesPage();
@@ -451,7 +543,10 @@ async function loadDashboardData() {
       return;
     }
     renderBizProfile();
-    loadOwnerServices();
+    loadAnalytics();
+    loadToday();
+    loadNotifications();
+    loadRecommendations();
     loadStaffAndServiceFilters();
     await loadOwnerBookings();
     renderCalendar();
@@ -551,6 +646,7 @@ async function loadOwnerBookings() {
   ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
   renderUnassigned();
   renderLeaveList();
+  renderStatusList();
 }
 
 async function aiAssign(appointmentId) {
@@ -632,6 +728,19 @@ async function decideLeave(id, status) {
   renderLeaveList();
 }
 
+async function loadReviews() {
+  const data = await fetch(API + `/api/manager/reviews/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('reviews-list');
+  el.innerHTML = '';
+  data.forEach(r => {
+    el.insertAdjacentHTML('beforeend',
+      `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <b>${r.customer}</b> <span style="color:var(--secondary)">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+        <span class="muted" style="font-size:.75rem">${r.date}</span>
+        <div class="muted">${r.comment}</div></div>`);
+  });
+}
+
 async function loadOwnerMgr() {
   if (!state.user || state.user.role !== 'BusinessOwner') return;
   if (!ownerBiz) await loadDashboardData();
@@ -639,6 +748,7 @@ async function loadOwnerMgr() {
   loadStaffAndServiceFilters();
   await loadOwnerBookings();
   renderCalendar();
+  loadReviews();
 }
 
 function changeMonth(delta) {
@@ -695,6 +805,29 @@ function renderCalendar() {
   }
   html += '</div>';
   document.getElementById('calendar').innerHTML = html;
+}
+
+let statusTabFilter = 'ALL';
+function setStatusTab(btn) {
+  document.querySelectorAll('.status-tab').forEach(b => b.style.background = '');
+  btn.style.background = 'var(--secondary)';
+  statusTabFilter = btn.dataset.f;
+  renderUnassigned();
+  renderStatusList();
+}
+
+function renderStatusList() {
+  const el = document.getElementById('status-list');
+  if (!el) return;
+  const list = ownerBookings.filter(a => statusTabFilter === 'ALL' || a.status === statusTabFilter);
+  el.innerHTML = list.length ? '' : '<p class="muted">Nothing in this category.</p>';
+  list.slice(0, 15).forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <span class="muted">(${a.customer ? a.customer.fullName : ''})</span> <span class="badge ${a.status}">${a.status}</span></div>`;
+    el.appendChild(row);
+  });
 }
 
 let leaveStart = null;
@@ -870,6 +1003,107 @@ async function showAppointmentDetail(id) {
     <p><b>Status:</b> <span class="badge ${a.status}">${a.status}</span></p>`;
 }
 
+// ---------- analytics, today, notifications, recommendations ----------
+async function loadAnalytics() {
+  const d = await fetch(API + `/api/manager/analytics/${state.user.userId}`).then(r => r.json());
+  document.getElementById('stat-revenue').textContent = 'RM ' + (d.revenue || 0).toFixed(0);
+  document.getElementById('stat-bookings').textContent = d.totalBookings || 0;
+  document.getElementById('stat-promos').textContent = d.activePromotions || 0;
+  document.getElementById('stat-rating').textContent = (d.avgRating || 0) + ' ★';
+  const target = d.monthlySalesTarget || 0;
+  const pct = target > 0 ? Math.min(100, Math.round((d.revenue || 0) / target * 100)) : 0;
+  document.getElementById('sales-bar').style.width = pct + '%';
+  document.getElementById('sales-bar-label').textContent =
+    `RM ${(d.revenue || 0).toFixed(0)} of RM ${target.toFixed(0)} target (${pct}%)`;
+}
+
+async function editTarget() {
+  const cur = ownerBiz.monthlySalesTarget || 0;
+  const val = prompt('New monthly sales target (RM):', cur);
+  if (val === null) return;
+  await fetch(API + `/api/manager/sales-target/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ monthlySalesTarget: parseFloat(val) || 0 })
+  });
+  ownerBiz.monthlySalesTarget = parseFloat(val) || 0;
+  loadAnalytics();
+}
+
+async function loadToday() {
+  const data = await fetch(API + `/api/manager/today/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('today-list');
+  document.getElementById('today-count').textContent = '(' + data.length + ')';
+  if (!data.length) { el.innerHTML = '<p class="muted">No appointments today — enjoy the quiet! 🍵</p>'; return; }
+  data.forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''} with ${a.staff ? a.staff.staffName : 'unassigned'}
+      <br><span class="muted">${a.customer ? a.customer.fullName : ''}</span> <span class="badge ${a.status}">${a.status}</span></div>`;
+    el.appendChild(row);
+  });
+}
+
+async function loadNotifications() {
+  const d = await fetch(API + `/api/manager/notifications/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('notif-list');
+  const unreadBadge = document.getElementById('notif-unread');
+  if (unreadBadge) unreadBadge.textContent = d.unread > 0 ? d.unread : '';
+  el.innerHTML = (d.items || []).length ? '' : '<p class="muted">No notifications.</p>';
+  (d.items || []).slice(0, 8).forEach(n => {
+    el.insertAdjacentHTML('beforeend',
+      `<div style="padding:6px 0;border-bottom:1px solid var(--border);opacity:${n.read ? 0.6 : 1}">
+        <b>${n.title}</b> <span class="badge">${n.type}</span> <span class="muted" style="font-size:.75rem">${(n.createdAt || '').slice(0, 16).replace('T', ' ')}</span>
+        <div class="muted">${n.message}</div></div>`);
+  });
+}
+
+async function markAllRead() {
+  await fetch(API + '/api/manager/notifications/mark-read', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ownerId: state.user.userId })
+  });
+  loadNotifications();
+}
+
+async function generateStoredRec() {
+  const res = await fetch(API + `/api/owner/marketing-suggest/${ownerBiz.businessId}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instruction: 'suggest one promotion idea for this month' })
+  }).then(r => r.json());
+  if (res.title) {
+    await fetch(API + '/api/manager/recommendations', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ businessId: ownerBiz.businessId, type: 'PROMO', content: res.title + ' — ' + res.content, reason: res.reason })
+    });
+    loadRecommendations();
+  } else { alert(res.error || 'AI unavailable'); }
+}
+
+async function loadRecommendations() {
+  const data = await fetch(API + `/api/manager/recommendations/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('rec-list');
+  el.innerHTML = data.length ? '' : '<p class="muted">No recommendations yet — generate one above.</p>';
+  data.forEach(r => {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<b>${r.suggestedContent.slice(0, 80)}</b> <span class="badge ${r.status}">${r.status}</span>
+      <div class="muted">💡 ${r.reason || ''}</div>
+      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="approveRec(${r.recommendationId})">✅ Approve → auto-draft promo</button>
+      <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>` : ''}`;
+    el.appendChild(row);
+  });
+}
+
+async function approveRec(id) {
+  const res = await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
+  if (res.approved) { alert('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
+}
+
+async function rejectRec(id) {
+  await fetch(API + `/api/manager/recommendations/${id}/reject`, { method: 'POST' });
+  loadRecommendations();
+}
+
 // ---------- manager: assign & reschedule ----------
 let rescheduleTarget = null;
 
@@ -973,14 +1207,41 @@ async function approvePromotion() {
   }
 }
 
+async function createPromoManually() {
+  const msg = document.getElementById('mp-msg');
+  const title = document.getElementById('mp-title').value;
+  const start = document.getElementById('mp-start').value;
+  const expiry = document.getElementById('mp-expiry').value;
+  if (!title || !start || !expiry) { msg.className = 'msg error'; msg.textContent = 'Title, start and expiry dates are required.'; return; }
+  const res = await fetch(API + '/api/manager/promotions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: ownerBiz.businessId,
+      title, description: document.getElementById('mp-desc').value,
+      discountValue: parseFloat(document.getElementById('mp-discount').value || '0'),
+      voucherCode: document.getElementById('mp-code').value,
+      startDate: start, expiryDate: expiry })
+  }).then(r => r.json());
+  if (res.promotionId) { msg.className = 'msg success'; msg.textContent = 'Promotion published!'; loadPromotions(); }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
+async function cancelPromo(id) {
+  await fetch(API + `/api/manager/promotions/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'CANCELLED' })
+  });
+  loadPromotions();
+}
+
 async function loadPromotions() {
   const data = await fetch(API + '/api/owner/promotions').then(r => r.json());
   const el = document.getElementById('promo-list');
   el.innerHTML = data.length ? '' : '<p class="muted">No promotions yet.</p>';
   data.forEach(p => {
     const row = document.createElement('div');
-    row.style.cssText = 'padding:6px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<b>${p.title}</b> <span class="badge">${p.status}</span><br><span class="muted">${p.description || ''}</span>`;
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${p.title}</b> <span class="badge">${p.status}</span><br><span class="muted">${p.description || ''}</span></div>
+      ${p.status === 'ACTIVE' ? `<button class="danger" style="padding:4px 10px;font-size:.78rem" onclick="cancelPromo(${p.promotionId})">Cancel</button>` : ''}`;
     el.appendChild(row);
   });
 }
@@ -1326,6 +1587,23 @@ async function saveAccount() {
   }
 }
 
+async function changePassword() {
+  const msg = document.getElementById('pw-msg');
+  const res = await fetch(API + '/api/manager/password', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: state.user.userId,
+      currentPassword: document.getElementById('pw-current').value,
+      newPassword: document.getElementById('pw-new').value })
+  }).then(r => r.json());
+  if (res.changed) { msg.className = 'msg success'; msg.textContent = 'Password updated ✓'; document.getElementById('pw-current').value = ''; document.getElementById('pw-new').value = ''; }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
+function toggleTheme() {
+  document.body.classList.toggle('dark-mode');
+  localStorage.setItem('servego-theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+}
+
 // ---------- public promotions ----------
 async function loadPublicPromotions() {
   const data = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
@@ -1355,7 +1633,8 @@ async function toggleFavorite(businessId, btn) {
   btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
-  loadBusinesses(); // refresh star states
+  if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+loadBusinesses(); // refresh star states
   loadFavorites();
 }
 
@@ -1426,6 +1705,7 @@ async function sendChat() {
   box.scrollTop = box.scrollHeight;
 }
 
+if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
 loadBusinesses();
 </script>
 

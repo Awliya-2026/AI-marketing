@@ -18,6 +18,7 @@ public class DemoDataLoader implements CommandLineRunner {
     private final StaffRepository staffRepository;
     private final AvailabilityRepository availabilityRepository;
     private final PromotionRepository promotionRepository;
+    private final NotificationRepository notificationRepository;
 
     public DemoDataLoader(UserRepository userRepository,
                           BusinessRepository businessRepository,
@@ -25,7 +26,8 @@ public class DemoDataLoader implements CommandLineRunner {
                           AppointmentRepository appointmentRepository,
                           StaffRepository staffRepository,
                           AvailabilityRepository availabilityRepository,
-                          PromotionRepository promotionRepository) {
+                          PromotionRepository promotionRepository,
+                          NotificationRepository notificationRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
@@ -33,6 +35,7 @@ public class DemoDataLoader implements CommandLineRunner {
         this.staffRepository = staffRepository;
         this.availabilityRepository = availabilityRepository;
         this.promotionRepository = promotionRepository;
+        this.notificationRepository = notificationRepository;
     }
 
     @Override
@@ -59,6 +62,7 @@ public class DemoDataLoader implements CommandLineRunner {
                 + "Our team of certified dentists focuses on gentle, modern care — from routine cleaning "
                 + "to whitening and braces. Walk-ins welcome, but booking ahead guarantees your slot.");
         clinic.setImageUrl("https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=800");
+        clinic.setMonthlySalesTarget(2500);
         businessRepository.save(clinic);
 
         var drHana = new Staff("Dr. Hana", "Dentist");
@@ -93,6 +97,7 @@ public class DemoDataLoader implements CommandLineRunner {
                 + "trained in the latest colour and treatment techniques, and we only use "
                 + "ammonia-free products. First-time customers get a free consultation.");
         salon.setImageUrl("https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800");
+        salon.setMonthlySalesTarget(3000);
         businessRepository.save(salon);
 
         var styKavitha = new Staff("Kavitha", "Senior Stylist");
@@ -172,6 +177,28 @@ public class DemoDataLoader implements CommandLineRunner {
                 availabilityRepository.save(av);
             }
         }
+
+        // completed bookings earlier this month for revenue analytics
+        LocalDate monthStart = today.withDayOfMonth(1);
+        for (int i = 0; i < 12; i++) {
+            Appointment done = new Appointment(ali, cleaning, monthStart.plusDays(i % 15), LocalTime.of(9, 0));
+            done.setEndTime(LocalTime.of(9, 45));
+            done.setStaff(drHana);
+            done.setStatus("COMPLETED");
+            appointmentRepository.save(done);
+        }
+        for (int i = 0; i < 8; i++) {
+            Appointment done = new Appointment(sara, haircut, monthStart.plusDays(i % 12), LocalTime.of(14, 0));
+            done.setEndTime(LocalTime.of(15, 0));
+            done.setStaff(styKavitha);
+            done.setStatus("COMPLETED");
+            appointmentRepository.save(done);
+        }
+
+        // notifications for the clinic dashboard
+        notificationRepository.save(new Notification(clinic, "BOOKING", "New booking", "Sara Lim booked Teeth Cleaning."));
+        notificationRepository.save(new Notification(clinic, "CANCELLATION", "Booking cancelled", "A customer cancelled a whitening appointment."));
+        notificationRepository.save(new Notification(salon, "REVIEW", "New 5-star review", "Kavitha received a 5-star review."));
 
         System.out.println("=== Seeded: dental + salon. Logins (password123): aina@dental.com (owner), hana@dental.com (staff), ali@example.com (customer) ===");
     }
