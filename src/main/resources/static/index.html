@@ -624,12 +624,6 @@ async function decideLeave(id, status) {
   renderLeaveList();
 }
 
-async function loadOwnerBookings() {
-  ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
-  renderUnassigned();
-  renderLeaveList();
-}
-
 async function loadOwnerMgr() {
   if (!state.user || state.user.role !== 'BusinessOwner') return;
   if (!ownerBiz) await loadDashboardData();
@@ -1355,6 +1349,7 @@ async function toggleFavorite(businessId, btn) {
   btn.style.color = res.favorited ? 'var(--text)' : '';
   loadBusinesses(); // refresh star states
   loadFavorites();
+}
 
 async function renderFavoriteCards(el, data) {
   el.innerHTML = data.length ? '' : '<div class="card muted">No favourites yet — tap ☆ on any business.</div>';
