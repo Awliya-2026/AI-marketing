@@ -86,6 +86,7 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <span class="logo">📅 BookFlow</span>
   <a onclick="showPage('browse')">Browse</a>
   <a onclick="showPage('mybookings')">My Bookings</a>
+  <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">Dashboard</a>
   <a onclick="showPage('auth')">Login</a>
   <span class="spacer"></span>
   <span id="nav-user"></span>
@@ -116,6 +117,45 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
     <div id="bookings-list"></div>
+  </section>
+
+  <!-- OWNER DASHBOARD -->
+  <section id="page-dashboard" class="page">
+    <h1>Owner Dashboard</h1>
+    <div id="dashboard-content">
+      <div class="card" id="biz-profile-card">
+        <h2>My Business</h2>
+        <div id="biz-profile"></div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;color:var(--primary)">Edit profile</summary>
+          <label>Name</label><input id="biz-name">
+          <label>Description</label><input id="biz-desc">
+          <label>Address</label><input id="biz-address">
+          <label>Contact</label><input id="biz-contact">
+          <button onclick="saveBusiness()">Save profile</button>
+        </details>
+      </div>
+      <div class="card">
+        <h2>My Services</h2>
+        <div id="owner-services"></div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
+          <label>Service name</label><input id="svc-name">
+          <label>Description</label><input id="svc-desc">
+          <label>Price (RM)</label><input id="svc-price" type="number">
+          <label>Category (determines cancellation policy &amp; slot length)</label>
+          <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
+          <option value="SALON">Salon (60-min slots, lenient fee)</option>
+          <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
+          <button onclick="addService()">Add service</button>
+          <div id="svc-msg" class="msg"></div>
+        </details>
+      </div>
+      <div class="card">
+        <h2>Incoming Bookings</h2>
+        <div id="owner-bookings"></div>
+      </div>
+    </div>
   </section>
 
   <!-- AUTH -->
@@ -168,6 +208,112 @@ function showPage(name) {
   document.getElementById('page-' + name).classList.add('active');
   if (name === 'browse') loadBusinesses();
   if (name === 'mybookings') loadMyBookings();
+  if (name === 'dashboard') loadDashboard();
+}
+
+// ---------- owner dashboard ----------
+let ownerBiz = null;
+
+async function loadDashboard() {
+  if (!state.user || state.user.role !== 'BusinessOwner') return;
+  try {
+    ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+    if (ownerBiz.error) {
+      document.getElementById('biz-profile').innerHTML = '<p class="muted">No business registered yet.</p>';
+      return;
+    }
+    renderBizProfile();
+    loadOwnerServices();
+    loadOwnerBookings();
+  } catch (e) {
+    document.getElementById('biz-profile').innerHTML = '<p class="muted">Failed to load business.</p>';
+  }
+}
+
+function renderBizProfile() {
+  document.getElementById('biz-profile').innerHTML =
+    `<b>${ownerBiz.businessName}</b> <span class="badge">${ownerBiz.businessCategory}</span>
+     <p class="muted">${ownerBiz.description || ''}</p>
+     <p class="muted">${ownerBiz.address || 'No address'} · ${ownerBiz.contactNumber || 'No contact'}</p>`;
+  document.getElementById('biz-name').value = ownerBiz.businessName || '';
+  document.getElementById('biz-desc').value = ownerBiz.description || '';
+  document.getElementById('biz-address').value = ownerBiz.address || '';
+  document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
+}
+
+async function saveBusiness() {
+  const res = await fetch(API + '/api/owner/business', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ownerId: state.user.userId,
+      name: document.getElementById('biz-name').value,
+      description: document.getElementById('biz-desc').value,
+      address: document.getElementById('biz-address').value,
+      contactNumber: document.getElementById('biz-contact').value })
+  });
+  ownerBiz = await res.json();
+  renderBizProfile();
+}
+
+async function loadOwnerServices() {
+  const data = await fetch(API + `/api/owner/services/${ownerBiz.businessId}`).then(r => r.json());
+  const el = document.getElementById('owner-services');
+  el.innerHTML = data.length ? '' : '<p class="muted">No services yet — add one below.</p>';
+  data.forEach(s => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${s.serviceName}</b> — RM ${s.price}
+      <span class="muted">(${s.constructor && s.constructor.name ? '' : ''}${slotLabel(s)})</span></div>
+      <button class="danger" onclick="deleteService(${s.serviceId})">Remove</button>`;
+    el.appendChild(row);
+  });
+}
+
+async function addService() {
+  const msg = document.getElementById('svc-msg');
+  const res = await fetch(API + '/api/owner/services', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: ownerBiz.businessId,
+      serviceName: document.getElementById('svc-name').value,
+      description: document.getElementById('svc-desc').value,
+      price: parseFloat(document.getElementById('svc-price').value || '0'),
+      category: document.getElementById('svc-category').value })
+  });
+  const body = await res.json();
+  if (res.ok) { msg.className = 'msg success'; msg.textContent = 'Service added.'; loadOwnerServices(); }
+  else { msg.className = 'msg error'; msg.textContent = body.error || 'Failed.'; }
+}
+
+async function deleteService(id) {
+  await fetch(API + `/api/owner/services/${id}`, { method: 'DELETE' });
+  loadOwnerServices();
+}
+
+async function loadOwnerBookings() {
+  const data = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+  const el = document.getElementById('owner-bookings');
+  el.innerHTML = data.length ? '' : '<p class="muted">No bookings yet.</p>';
+  data.forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
+    const svcName = a.service ? a.service.serviceName : '';
+    const cust = a.customer ? ` — ${a.customer.fullName}` : '';
+    row.innerHTML = `<div><b>#${a.appointmentId}</b> ${svcName}${cust}<br>
+      <span class="muted">${a.appointmentDate} at ${a.startTime.slice(0,5)}</span>
+      <span class="badge ${a.status}">${a.status}</span></div>
+      <div>${a.status === 'BOOKED' ? `
+        <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
+        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>` : ''}
+      </div>`;
+    el.appendChild(row);
+  });
+}
+
+async function setBookingStatus(id, status) {
+  await fetch(API + `/api/owner/bookings/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  loadOwnerBookings();
 }
 
 // ---------- browse & booking ----------
@@ -285,8 +431,14 @@ async function login() {
   if (res.ok) {
     state.user = body;
     document.getElementById('nav-user').textContent = `${body.role}: user #${body.userId}`;
+    // owners get the dashboard nav entry
+    if (body.role === 'BusinessOwner') {
+      document.getElementById('nav-dashboard').classList.remove('hidden');
+      setTimeout(() => showPage('dashboard'), 600);
+    } else {
+      setTimeout(() => showPage('browse'), 600);
+    }
     msg.className = 'msg success'; msg.textContent = 'Welcome! ' + body.dashboard;
-    setTimeout(() => showPage('browse'), 800);
   } else {
     msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.';
   }
