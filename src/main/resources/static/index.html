@@ -84,9 +84,9 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 <body>
 <nav>
   <span class="logo">📅 BookFlow</span>
-  <a onclick="showPage('browse')">Browse</a>
-  <a onclick="showPage('promotions')">Promotions</a>
-  <a onclick="showPage('mybookings')">My Bookings</a>
+  <a id="nav-browse" onclick="showPage('browse')">Browse</a>
+  <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
+  <a id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</a>
   <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">Dashboard</a>
   <span class="spacer"></span>
   <a id="nav-user" onclick="showPage('auth')">Login / Sign up</a>
@@ -145,42 +145,43 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 
   <!-- OWNER DASHBOARD -->
   <section id="page-dashboard" class="page">
-    <h1>Owner Dashboard</h1>
-    <div id="dashboard-content">
-      <div class="card" id="biz-profile-card">
-        <h2>My Business</h2>
-        <div id="biz-profile"></div>
-        <details style="margin-top:10px">
-          <summary style="cursor:pointer;color:var(--primary)">Edit profile</summary>
-          <label>Name</label><input id="biz-name">
-          <label>Description</label><input id="biz-desc">
-          <label>Address</label><input id="biz-address">
-          <label>Contact</label><input id="biz-contact">
-          <button onclick="saveBusiness()">Save profile</button>
-        </details>
-      </div>
-      <div class="card">
-        <h2>My Services</h2>
-        <div id="owner-services"></div>
-        <details style="margin-top:10px">
-          <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
-          <label>Service name</label><input id="svc-name">
-          <label>Description</label><input id="svc-desc">
-          <label>Price (RM)</label><input id="svc-price" type="number">
-          <label>Category (determines cancellation policy &amp; slot length)</label>
-          <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
-          <option value="SALON">Salon (60-min slots, lenient fee)</option>
-          <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
-          <button onclick="addService()">Add service</button>
-          <div id="svc-msg" class="msg"></div>
-        </details>
-      </div>
-      <div class="card">
-        <h2>Incoming Bookings</h2>
-        <div id="owner-bookings"></div>
-      </div>
-      <div class="card">
-        <h2>🤖 AI Marketing Assistant</h2>
+    <h1>Dashboard</h1>
+
+    <div class="card" id="biz-profile-card">
+      <h2>🏪 My Business</h2>
+      <div id="biz-profile"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Edit business info</summary>
+        <label>Name</label><input id="biz-name">
+        <label>Description (short)</label><input id="biz-desc">
+        <label>Address</label><input id="biz-address">
+        <label>Contact number</label><input id="biz-contact">
+        <label>Operating hours</label><input id="biz-hours" placeholder="Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed">
+        <label>About us (shown to customers)</label>
+        <textarea id="biz-about" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0 12px;font-size:.95rem"></textarea>
+        <button onclick="saveBusiness()">Save business info</button>
+        <div id="biz-msg" class="msg"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>✂️ Services</h2>
+      <div id="owner-services"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
+        <label>Service name</label><input id="svc-name">
+        <label>Description</label><input id="svc-desc">
+        <label>Price (RM)</label><input id="svc-price" type="number">
+        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
+        <label>Category (determines cancellation policy &amp; slot length)</label>
+        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
+        <option value="SALON">Salon (60-min slots, lenient fee)</option>
+        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
+        <button onclick="addService()">Add service</button>
+        <div id="svc-msg" class="msg"></div>
+      </details>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">🤖 AI Marketing Assistant</summary>
         <label>What do you want to achieve?</label>
         <input id="promo-instruction" placeholder="e.g. slow Mondays, attract new customers">
         <button onclick="suggestPromotion()">Generate promotion idea</button>
@@ -194,9 +195,26 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
           </div>
         </div>
         <div id="promo-msg" class="msg"></div>
-        <h2>Active Promotions</h2>
-        <div id="promo-list"></div>
+        <div id="promo-list" style="margin-top:10px"></div>
+      </details>
+    </div>
+
+    <div class="card">
+      <h2>📅 Incoming Bookings</h2>
+      <div style="display:flex;gap:10px;align-items:center;margin:10px 0">
+        <button id="cal-prev" onclick="changeMonth(-1)" class="secondary">◀</button>
+        <b id="cal-label" style="min-width:140px;text-align:center"></b>
+        <button id="cal-next" onclick="changeMonth(1)" class="secondary">▶</button>
+        <select id="cal-filter-staff" style="width:auto;margin:0" onchange="renderCalendar()"><option value="">All staff</option></select>
+        <select id="cal-filter-service" style="width:auto;margin:0" onchange="renderCalendar()"><option value="">All services</option></select>
       </div>
+      <div id="calendar"></div>
+      <div class="muted" style="margin-top:6px">
+        <span style="display:inline-block;width:12px;height:12px;background:#fee2e2;border:1px solid #fca5a5;border-radius:3px"></span> fully booked
+        &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#dcfce7;border:1px solid #86efac;border-radius:3px"></span> has bookings
+        &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#fff;border:1px solid var(--border);border-radius:3px"></span> empty
+      </div>
+      <div id="day-detail" style="margin-top:12px"></div>
     </div>
   </section>
 
@@ -276,11 +294,16 @@ function browseAsGuest() {
 
 function updateNavUser() {
   const el = document.getElementById('nav-user');
+  const owner = state.user && state.user.role === 'BusinessOwner';
+  // owners see only Dashboard; customers/guests see the customer tabs
+  document.getElementById('nav-browse').classList.toggle('hidden', !!owner);
+  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner);
+  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner);
+  document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
   if (state.user) {
-    el.textContent = state.user.fullName + ' (' + (state.user.role === 'BusinessOwner' ? 'Owner' : 'Customer') + ')';
+    el.textContent = state.user.fullName;
   } else {
     el.textContent = 'Login / Sign up';
-    document.getElementById('nav-dashboard').classList.add('hidden');
   }
 }
 
@@ -292,6 +315,9 @@ function logout() {
 
 // ---------- owner dashboard ----------
 let ownerBiz = null;
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-based
+let ownerBookings = [];
 
 async function loadDashboard() {
   if (!state.user || state.user.role !== 'BusinessOwner') return;
@@ -303,7 +329,10 @@ async function loadDashboard() {
     }
     renderBizProfile();
     loadOwnerServices();
-    loadOwnerBookings();
+    loadStaffAndServiceFilters();
+    await loadOwnerBookings();
+    renderCalendar();
+    loadPromotions();
   } catch (e) {
     document.getElementById('biz-profile').innerHTML = '<p class="muted">Failed to load business.</p>';
   }
@@ -312,12 +341,16 @@ async function loadDashboard() {
 function renderBizProfile() {
   document.getElementById('biz-profile').innerHTML =
     `<b>${ownerBiz.businessName}</b> <span class="badge">${ownerBiz.businessCategory}</span>
-     <p class="muted">${ownerBiz.description || ''}</p>
-     <p class="muted">${ownerBiz.address || 'No address'} · ${ownerBiz.contactNumber || 'No contact'}</p>`;
+     <p style="margin:8px 0">${ownerBiz.aboutUs || ownerBiz.description || ''}</p>
+     <p class="muted">📍 ${ownerBiz.address || 'No address set'}</p>
+     <p class="muted">📞 ${ownerBiz.contactNumber || 'No contact set'}</p>
+     <p class="muted">🕒 ${ownerBiz.operatingHours || 'No operating hours set'}</p>`;
   document.getElementById('biz-name').value = ownerBiz.businessName || '';
   document.getElementById('biz-desc').value = ownerBiz.description || '';
   document.getElementById('biz-address').value = ownerBiz.address || '';
   document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
+  document.getElementById('biz-hours').value = ownerBiz.operatingHours || '';
+  document.getElementById('biz-about').value = ownerBiz.aboutUs || '';
 }
 
 async function saveBusiness() {
@@ -327,10 +360,15 @@ async function saveBusiness() {
       name: document.getElementById('biz-name').value,
       description: document.getElementById('biz-desc').value,
       address: document.getElementById('biz-address').value,
-      contactNumber: document.getElementById('biz-contact').value })
+      contactNumber: document.getElementById('biz-contact').value,
+      operatingHours: document.getElementById('biz-hours').value,
+      aboutUs: document.getElementById('biz-about').value })
   });
   ownerBiz = await res.json();
   renderBizProfile();
+  const msg = document.getElementById('biz-msg');
+  msg.className = 'msg success'; msg.textContent = 'Business info saved.';
+  setTimeout(() => msg.className = 'msg', 2500);
 }
 
 async function loadOwnerServices() {
@@ -339,9 +377,11 @@ async function loadOwnerServices() {
   el.innerHTML = data.length ? '' : '<p class="muted">No services yet — add one below.</p>';
   data.forEach(s => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<div><b>${s.serviceName}</b> — RM ${s.price}
-      <span class="muted">(${s.constructor && s.constructor.name ? '' : ''}${slotLabel(s)})</span></div>
+    row.style.cssText = 'display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
+    const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:64px;height:64px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">` : '';
+    row.innerHTML = img +
+      `<div style="flex:1"><b>${s.serviceName}</b> — RM ${s.price}
+      <span class="muted">(${slotLabel(s)})</span><br><span class="muted">${s.description || ''}</span></div>
       <button class="danger" onclick="deleteService(${s.serviceId})">Remove</button>`;
     el.appendChild(row);
   });
@@ -355,10 +395,11 @@ async function addService() {
       serviceName: document.getElementById('svc-name').value,
       description: document.getElementById('svc-desc').value,
       price: parseFloat(document.getElementById('svc-price').value || '0'),
-      category: document.getElementById('svc-category').value })
+      category: document.getElementById('svc-category').value,
+      imageUrl: document.getElementById('svc-image').value })
   });
   const body = await res.json();
-  if (res.ok) { msg.className = 'msg success'; msg.textContent = 'Service added.'; loadOwnerServices(); }
+  if (res.ok) { msg.className = 'msg success'; msg.textContent = 'Service added.'; loadOwnerServices(); loadStaffAndServiceFilters(); }
   else { msg.className = 'msg error'; msg.textContent = body.error || 'Failed.'; }
 }
 
@@ -367,32 +408,112 @@ async function deleteService(id) {
   loadOwnerServices();
 }
 
+async function loadStaffAndServiceFilters() {
+  const staff = await fetch(API + `/api/owner/staff/${ownerBiz.businessId}`).then(r => r.json());
+  const staffSel = document.getElementById('cal-filter-staff');
+  staffSel.innerHTML = '<option value="">All staff</option>' + staff.map(s => `<option value="${s.staffId}">${s.staffName} (${s.role})</option>`).join('');
+  const svcs = await fetch(API + `/api/owner/services/${ownerBiz.businessId}`).then(r => r.json());
+  const svcSel = document.getElementById('cal-filter-service');
+  svcSel.innerHTML = '<option value="">All services</option>' + svcs.map(s => `<option value="${s.serviceId}">${s.serviceName}</option>`).join('');
+}
+
 async function loadOwnerBookings() {
-  const data = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
-  const el = document.getElementById('owner-bookings');
-  el.innerHTML = data.length ? '' : '<p class="muted">No bookings yet.</p>';
-  data.forEach(a => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
-    const svcName = a.service ? a.service.serviceName : '';
-    const cust = a.customer ? ` — ${a.customer.fullName}` : '';
-    row.innerHTML = `<div><b>#${a.appointmentId}</b> ${svcName}${cust}<br>
-      <span class="muted">${a.appointmentDate} at ${a.startTime.slice(0,5)}</span>
+  ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+}
+
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function filteredBookings() {
+  const staffF = document.getElementById('cal-filter-staff').value;
+  const svcF = document.getElementById('cal-filter-service').value;
+  return ownerBookings.filter(a => {
+    if (a.status === 'CANCELLED') return false;
+    if (staffF && (!a.staff || String(a.staff.staffId) !== staffF)) return false;
+    if (svcF && (!a.service || String(a.service.serviceId) !== svcF)) return false;
+    return true;
+  });
+}
+
+function renderCalendar() {
+  document.getElementById('cal-label').textContent = MONTHS[calMonth] + ' ' + calYear;
+  const first = new Date(calYear, calMonth, 1);
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7; // Monday-first
+  const bookings = filteredBookings();
+
+  const perDay = {};
+  bookings.forEach(a => {
+    const d = a.appointmentDate;
+    if (d.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`)) {
+      perDay[d] = (perDay[d] || 0) + 1;
+    }
+  });
+  const maxPerDay = Math.max(1, ...Object.values(perDay));
+
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const count = perDay[dateStr] || 0;
+    let bg = '#fff', border = 'var(--border)';
+    if (count >= maxPerDay && count > 0) { bg = '#fee2e2'; border = '#fca5a5'; }
+    else if (count > 0) { bg = '#dcfce7'; border = '#86efac'; }
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    html += `<div onclick="showDay('${dateStr}')" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.7rem">${count} booking${count>1?'s':''}</div>` : ''}</div>`;
+  }
+  html += '</div>';
+  document.getElementById('calendar').innerHTML = html;
+}
+
+function showDay(dateStr) {
+  if (dateStr) lastDayShown = dateStr;
+  const el = document.getElementById('day-detail');
+  if (!dateStr) { el.innerHTML = ''; return; }
+  const bookings = filteredBookings().filter(a => a.appointmentDate === dateStr);
+  if (!bookings.length) {
+    el.innerHTML = `<p class="muted">No bookings on ${dateStr} with the current filters.</p>
+      <button class="secondary" onclick="closeDay()">Close</button>`;
+    return;
+  }
+  let html = `<b>Bookings on ${dateStr}:</b>`;
+  bookings.forEach(a => {
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      with ${a.staff ? a.staff.staffName : 'unassigned'}<br>
+      <span class="muted">${a.customer ? a.customer.fullName : ''} · #${a.appointmentId}</span>
       <span class="badge ${a.status}">${a.status}</span></div>
       <div>${a.status === 'BOOKED' ? `
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
         <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>` : ''}
-      </div>`;
-    el.appendChild(row);
+      </div></div>`;
   });
+  html += '<button class="secondary" style="margin-top:8px" onclick="closeDay()">Close</button>';
+  el.innerHTML = html;
 }
+
+let lastDayShown = '';
+function closeDay() { lastDayShown = ''; document.getElementById('day-detail').innerHTML = ''; }
 
 async function setBookingStatus(id, status) {
   await fetch(API + `/api/owner/bookings/${id}/status`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status })
   });
-  loadOwnerBookings();
+  await loadOwnerBookings();
+  renderCalendar();
+  showDay(lastDayShown);
 }
 
 // ---------- AI marketing ----------
@@ -465,6 +586,8 @@ async function loadBusinesses() {
     card.innerHTML = `<h2>${b.businessName}</h2>
       <div class="badge">${b.businessCategory}</div>
       <p class="muted" style="margin-top:8px">${b.description || ''}</p>
+      <p class="muted" style="margin-top:6px">🕒 ${b.operatingHours || ''}</p>
+      <p style="margin-top:8px;font-size:.9rem">${b.aboutUs || ''}</p>
       <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services</button>`;
     el.appendChild(card);
   });
@@ -479,8 +602,8 @@ async function loadServices(businessId, name) {
   state.services.forEach(s => {
     const card = document.createElement('div');
     card.className = 'card';
-    const sub = s.serviceType || s.constructor || '';
-    card.innerHTML = `<h2>${s.serviceName}</h2>
+    const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<h2>${s.serviceName}</h2>
       <p class="muted">${s.description || ''}</p>
       <p style="margin:8px 0"><b>RM ${s.price}</b> · ${slotLabel(s)}</p>
       <button onclick="openBookingForm(${s.serviceId}, '${s.serviceName}')">Book</button>`;

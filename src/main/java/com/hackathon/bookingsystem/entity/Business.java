@@ -27,6 +27,11 @@ public class Business {
 
     private double monthlySalesTarget;
 
+    @Column(length = 500)
+    private String aboutUs;
+
+    private String operatingHours; // e.g. "Mon-Fri 9:00-18:00, Sat 10:00-14:00"
+
     @ManyToOne
     @JoinColumn(name = "owner_id")
     private BusinessOwner owner;
@@ -108,6 +113,22 @@ public class Business {
 
     public void setMonthlySalesTarget(double monthlySalesTarget) {
         this.monthlySalesTarget = monthlySalesTarget;
+    }
+
+    public String getAboutUs() {
+        return aboutUs;
+    }
+
+    public void setAboutUs(String aboutUs) {
+        this.aboutUs = aboutUs;
+    }
+
+    public String getOperatingHours() {
+        return operatingHours;
+    }
+
+    public void setOperatingHours(String operatingHours) {
+        this.operatingHours = operatingHours;
     }
 
     public BusinessOwner getOwner() {

@@ -9,6 +9,7 @@ import com.hackathon.bookingsystem.entity.Service;
 import com.hackathon.bookingsystem.repository.AppointmentRepository;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
 import com.hackathon.bookingsystem.repository.ServiceRepository;
+import com.hackathon.bookingsystem.repository.StaffRepository;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -35,6 +36,7 @@ public class OwnerController {
     private final ServiceRepository serviceRepository;
     private final AppointmentRepository appointmentRepository;
     private final com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository;
+    private final StaffRepository staffRepository;
 
     @Value("${app.ai.base-url}")
     private String baseUrl;
@@ -53,17 +55,20 @@ public class OwnerController {
     public OwnerController(BusinessRepository businessRepository,
                            ServiceRepository serviceRepository,
                            AppointmentRepository appointmentRepository,
-                           com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository) {
+                           com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository,
+                           StaffRepository staffRepository) {
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
         this.promotionRepository = promotionRepository;
+        this.staffRepository = staffRepository;
     }
 
     // ---------- business profile ----------
 
     public record BusinessRequest(Long ownerId, String name, String description,
-                                  String address, String contactNumber) {
+                                  String address, String contactNumber, String operatingHours,
+                                  String aboutUs) {
     }
 
     @GetMapping("/business/{ownerId}")
@@ -84,13 +89,21 @@ public class OwnerController {
         if (mine.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "No business for this owner"));
         Business b = mine.get(0);
         b.updateBusinessDetails(req.name(), req.description(), req.address(), req.contactNumber());
+        if (req.operatingHours() != null) b.setOperatingHours(req.operatingHours());
+        if (req.aboutUs() != null) b.setAboutUs(req.aboutUs());
         return ResponseEntity.ok(businessRepository.save(b));
+    }
+
+    /** Staff list for the dashboard filters. */
+    @GetMapping("/staff/{businessId}")
+    public List<com.hackathon.bookingsystem.entity.Staff> staff(@PathVariable Long businessId) {
+        return staffRepository.findByBusinessBusinessId(businessId);
     }
 
     // ---------- services ----------
 
     public record ServiceRequest(Long businessId, String serviceName, String description,
-                                 double price, String category) {
+                                 double price, String category, String imageUrl) {
     }
 
     @GetMapping("/services/{businessId}")
@@ -111,6 +124,7 @@ public class OwnerController {
             default -> null;
         };
         if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Unknown category"));
+        if (req.imageUrl() != null && !req.imageUrl().isBlank()) service.setImageUrl(req.imageUrl());
         service.setBusiness(business);
         return ResponseEntity.ok(serviceRepository.save(service));
     }

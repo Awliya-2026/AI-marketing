@@ -26,6 +26,9 @@ public abstract class Service {
 
     private String status = "ACTIVE";
 
+    @Column(length = 1000)
+    private String imageUrl; // picture for customer reference
+
     @ManyToOne
     @JoinColumn(name = "business_id")
     private Business business;
@@ -79,6 +82,14 @@ public abstract class Service {
 
     public void setStatus(String status) {
         this.status = status;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public Business getBusiness() {

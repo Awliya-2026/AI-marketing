@@ -34,6 +34,10 @@ public class Appointment {
     @JoinColumn(name = "service_id", nullable = false)
     private Service service; // FIX from review: appointment must reference the booked service
 
+    @ManyToOne
+    @JoinColumn(name = "staff_id")
+    private Staff staff; // assigned staff member (owner assigns or auto-allocated)
+
     public Appointment() {
     }
 
@@ -114,6 +118,14 @@ public class Appointment {
 
     public void setCustomer(Customer customer) {
         this.customer = customer;
+    }
+
+    public Staff getStaff() {
+        return staff;
+    }
+
+    public void setStaff(Staff staff) {
+        this.staff = staff;
     }
 
     public Service getService() {
