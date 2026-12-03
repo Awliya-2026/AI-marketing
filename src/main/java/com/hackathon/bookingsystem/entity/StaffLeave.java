@@ -20,7 +20,9 @@ public class StaffLeave {
     private Staff staff;
 
     @Column(nullable = false)
-    private LocalDate date;
+    private LocalDate date; // first day of leave
+
+    private LocalDate endDate; // last day of leave (same as date for a single day)
 
     @Column(length = 500)
     private String reason;
@@ -37,6 +39,14 @@ public class StaffLeave {
 
     public void setStaff(Staff staff) {
         this.staff = staff;
+    }
+
+    public LocalDate getEndDate() {
+        return endDate;
+    }
+
+    public void setEndDate(LocalDate endDate) {
+        this.endDate = endDate;
     }
 
     public LocalDate getDate() {

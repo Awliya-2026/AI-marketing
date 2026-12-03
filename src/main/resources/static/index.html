@@ -94,7 +94,9 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <a id="nav-browse" onclick="showPage('browse')">Browse</a>
   <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
   <a id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</a>
-  <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">Dashboard</a>
+  <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
+  <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
+  <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
   <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
   <span class="spacer"></span>
   <span id="nav-user-wrap" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;cursor:pointer" onclick="showPage(state.user ? 'account' : 'auth')">
@@ -135,6 +137,13 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
     <div id="bookings-list"></div>
+  </section>
+
+  <!-- FAVOURITES -->
+  <section id="page-favorites" class="page">
+    <h1>My favourite businesses</h1>
+    <p class="muted">Businesses you saved. Click one to view services and book again.</p>
+    <div id="favorites-page-list" class="grid"></div>
   </section>
 
   <!-- PROMOTIONS (public) -->
@@ -219,24 +228,15 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
       </details>
     </div>
 
+  </section>
+
+  <!-- MANAGER: BOOKINGS & SERVICES -->
+  <section id="page-ownermgr" class="page">
+    <h1>Bookings & Services</h1>
     <div class="card">
-      <h2>✂️ Services</h2>
-      <div id="owner-services"></div>
+      <h2>🤖 AI Marketing Assistant</h2>
       <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
-        <label>Service name</label><input id="svc-name">
-        <label>Description</label><input id="svc-desc">
-        <label>Price (RM)</label><input id="svc-price" type="number">
-        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
-        <label>Category (determines cancellation policy &amp; slot length)</label>
-        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
-        <option value="SALON">Salon (60-min slots, lenient fee)</option>
-        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
-        <button onclick="addService()">Add service</button>
-        <div id="svc-msg" class="msg"></div>
-      </details>
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--primary)">🤖 AI Marketing Assistant</summary>
+        <summary style="cursor:pointer;color:var(--primary)">Generate &amp; publish promotions</summary>
         <label>What do you want to achieve?</label>
         <input id="promo-instruction" placeholder="e.g. slow Mondays, attract new customers">
         <button onclick="suggestPromotion()">Generate promotion idea</button>
@@ -250,7 +250,7 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
           </div>
         </div>
         <div id="promo-msg" class="msg"></div>
-        <div id="promo-list" style="margin-top:10px"></div>
+        <div id="promo-list" style="margin-top:10px"></div></details>
       </details>
     </div>
 
@@ -277,16 +277,35 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
       <div style="margin-top:16px">
         <b>🌴 Staff leave / unavailable days</b>
         <details style="margin-top:6px">
-          <summary style="cursor:pointer;color:var(--primary)">Report a staff unavailable day</summary>
+          <summary style="cursor:pointer;color:var(--primary)">Report staff unavailable days</summary>
+          <p class="muted" style="font-size:.8rem">1. Pick staff → 2. Click start day, then click end day below (click the same day twice = single day). Whole day off.</p>
           <label>Staff</label>
           <select id="leave-staff" style="width:auto"></select>
-          <label>Date</label><input type="date" id="leave-date">
           <label>Reason (MC, family issue...)</label><input id="leave-reason">
-          <button onclick="reportLeave()">Submit</button>
+          <div class="muted" id="leave-range-label" style="margin:6px 0">Range: none selected</div>
+          <button onclick="submitLeaveRange()">Submit</button>
+          <button class="secondary" onclick="leaveStart=null;updateLeaveLabel()">Clear selection</button>
           <div id="leave-msg" class="msg"></div>
         </details>
         <div id="leave-list" style="margin-top:8px"></div>
       </div>
+    </div>
+    <div class="card">
+      <h2>✂️ Services</h2>
+      <div id="owner-services"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
+        <label>Service name</label><input id="svc-name">
+        <label>Description</label><input id="svc-desc">
+        <label>Price (RM)</label><input id="svc-price" type="number">
+        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
+        <label>Category (determines cancellation policy &amp; slot length)</label>
+        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
+        <option value="SALON">Salon (60-min slots, lenient fee)</option>
+        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
+        <button onclick="addService()">Add service</button>
+        <div id="svc-msg" class="msg"></div>
+      </details>
     </div>
   </section>
 
@@ -351,7 +370,9 @@ function showPage(name) {
   if (name === 'browse') loadBusinesses();
   if (name === 'mybookings') loadMyBookings();
   if (name === 'promotions') loadPublicPromotions();
+  if (name === 'favorites') loadFavoritesPage();
   if (name === 'dashboard') loadDashboard();
+  if (name === 'ownermgr') loadOwnerMgr();
   if (name === 'staffportal') loadStaffPortal();
   if (name === 'account') loadAccount();
   if (name === 'auth') { if (state.user) showPage('account'); }
@@ -375,6 +396,7 @@ async function updateNavUser() {
   document.getElementById('nav-browse').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-favorites').classList.toggle('hidden', !!owner || !!staffMember);
   if (staffMember) {
     const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
     document.getElementById('nav-rank').textContent = me.rank;
@@ -388,6 +410,7 @@ async function updateNavUser() {
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner);
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner);
   document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
+  document.getElementById('nav-ownermgr').classList.toggle('hidden', !owner);
   if (state.user) {
     el.textContent = state.user.fullName;
   } else {
@@ -409,6 +432,10 @@ let ownerBookings = [];
 
 async function loadDashboard() {
   if (!state.user || state.user.role !== 'BusinessOwner') return;
+  await loadDashboardData();
+}
+
+async function loadDashboardData() {
   try {
     ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
     if (ownerBiz.error) {
@@ -550,10 +577,11 @@ function renderLeaveList() {
     const el = document.getElementById('leave-list');
     el.innerHTML = data.length ? '' : '<p class="muted">No leave reported.</p>';
     data.filter(l => l.status === 'PENDING').forEach(l => {
+      const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
       const row = document.createElement('div');
       row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
-      row.innerHTML = `<div><b>${l.staff.staffName}</b> — ${l.date} <span class="badge PENDING">PENDING</span><br>
-        <span class="muted">${l.reason || ''}</span></div>
+      row.innerHTML = `<div><b>${l.staff.staffName}</b> — ${range} <span class="badge PENDING">PENDING</span><br>
+        <span class="muted">${l.reason || 'Whole day off'}</span></div>
         <div><button onclick="decideLeave(${l.leaveId},'APPROVED')">Approve</button>
         <button class="danger" onclick="decideLeave(${l.leaveId},'REJECTED')">Reject</button></div>`;
       el.appendChild(row);
@@ -567,18 +595,25 @@ function renderLeaveList() {
   });
 }
 
-async function reportLeave() {
+async function submitLeaveRange() {
   const msg = document.getElementById('leave-msg');
   const staffId = document.getElementById('leave-staff').value;
-  const date = document.getElementById('leave-date').value;
   const reason = document.getElementById('leave-reason').value;
-  if (!staffId || !date) { msg.className = 'msg error'; msg.textContent = 'Pick staff and date.'; return; }
+  if (!staffId || !leaveStart || !leaveEndDate) {
+    msg.className = 'msg error'; msg.textContent = 'Select the start day and end day on the calendar first (same day twice = one day).';
+    return;
+  }
   const res = await fetch(API + '/api/owner/leave', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ staffId: parseInt(staffId), date, reason })
+    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate, reason })
   }).then(r => r.json());
-  msg.className = 'msg success'; msg.textContent = 'Leave reported — approve it below to activate.';
-  renderLeaveList();
+  if (res.leaveId || res.staff) {
+    msg.className = 'msg success'; msg.textContent = 'Leave reported (' + leaveStart + ' → ' + leaveEndDate + ') — approve it below to activate.';
+    leaveStart = null; leaveEndDate = null; updateLeaveLabel();
+    renderLeaveList();
+  } else {
+    msg.className = 'msg error'; msg.textContent = res.error || 'Failed.';
+  }
 }
 
 async function decideLeave(id, status) {
@@ -593,6 +628,15 @@ async function loadOwnerBookings() {
   ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
   renderUnassigned();
   renderLeaveList();
+}
+
+async function loadOwnerMgr() {
+  if (!state.user || state.user.role !== 'BusinessOwner') return;
+  if (!ownerBiz) await loadDashboardData();
+  loadOwnerServices();
+  loadStaffAndServiceFilters();
+  await loadOwnerBookings();
+  renderCalendar();
 }
 
 function changeMonth(delta) {
@@ -644,11 +688,30 @@ function renderCalendar() {
     if (count >= maxPerDay && count > 0) { bg = '#fee2e2'; border = '#fca5a5'; }
     else if (count > 0) { bg = '#dcfce7'; border = '#86efac'; }
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
-    html += `<div onclick="showDay('${dateStr}')" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    html += `<div onclick="showDay('${dateStr}'); leaveClick && leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.7rem">${count} booking${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
   document.getElementById('calendar').innerHTML = html;
+}
+
+let leaveStart = null;
+function updateLeaveLabel() {
+  const el = document.getElementById('leave-range-label');
+  if (el) el.textContent = 'Range: ' + (leaveStart ? (leaveEndDate ? leaveStart + ' → ' + leaveEndDate : leaveStart + ' (click end day, or same day again for single day)') : 'none selected');
+}
+let leaveEndDate = null;
+function leaveClick(dateStr) {
+  if (!leaveStart || (leaveStart && leaveEndDate)) {
+    leaveStart = dateStr; leaveEndDate = null;
+  } else if (dateStr === leaveStart) {
+    leaveEndDate = dateStr; // single day: clicked twice
+  } else if (dateStr > leaveStart) {
+    leaveEndDate = dateStr;
+  } else {
+    leaveStart = dateStr; leaveEndDate = null; // restart with earlier date
+  }
+  updateLeaveLabel();
 }
 
 function showDay(dateStr) {
@@ -934,7 +997,7 @@ async function loadBusinesses() {
     const img = b.imageUrl ? `<img src="${b.imageUrl}" style="width:100%;height:130px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
     card.innerHTML = `${img}<div style="display:flex;justify-content:space-between;align-items:start">
       <h2>${b.businessName}</h2>
-      <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="toggleFavorite(${b.businessId}, this)">${isFav ? '★ Favourited' : '☆ Favourite'}</button>
+      <button type="button" class="secondary" style="padding:4px 10px;font-size:.8rem;pointer-events:auto" onclick="event.stopPropagation();toggleFavorite(${b.businessId}, this)">${isFav ? '★ Favourited' : '☆ Favourite'}</button>
     </div>
       <div class="badge">${b.businessCategory}</div>
       <p class="muted" style="margin-top:8px">${b.description || ''}</p>
@@ -1123,11 +1186,32 @@ async function loadMyBookings() {
         <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
         <span class="badge ${a.status}">${a.status}</span>
       </div>
-      ${a.status === 'BOOKED' ? `<button class="danger" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
+      <div style="display:flex;gap:6px">
+        ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
+        <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
+      </div>
     </div>
     <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
     el.appendChild(card);
   });
+}
+
+async function showBookingDetail(id) {
+  const a = (await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json())).find(x => x.appointmentId === id);
+  if (!a) return;
+  const svc = a.service || {};
+  const biz = svc.business || {};
+  alert(`Booking #${a.appointmentId}
+
+Business: ${biz.businessName || '—'}
+Address: ${biz.address || '—'}
+Contact: ${biz.contactNumber || '—'}
+
+Service: ${svc.serviceName || '—'} (RM ${svc.price || 0})
+Date: ${a.appointmentDate}
+Time: ${a.startTime.slice(0,5)} – ${(a.endTime || '').slice(0,5)}
+Staff: ${a.staff ? a.staff.staffName : 'to be assigned'}
+Status: ${a.status}`);
 }
 
 async function cancelBooking(id) {
@@ -1163,7 +1247,7 @@ async function login() {
     }
     msg.className = 'msg success'; msg.textContent = 'Welcome back, ' + body.fullName + '!';
   } else {
-    msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.';
+    msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.'; // backend sends specific messages
   }
 }
 
@@ -1269,6 +1353,22 @@ async function toggleFavorite(businessId, btn) {
   btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
+  loadBusinesses(); // refresh star states
+  loadFavorites();
+
+async function renderFavoriteCards(el, data) {
+  el.innerHTML = data.length ? '' : '<div class="card muted">No favourites yet — tap ☆ on any business.</div>';
+  data.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const img = b.imageUrl ? `<img src="${b.imageUrl}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<h2>${b.businessName}</h2>
+      <div class="badge">${b.category}</div>
+      <p class="muted" style="margin-top:8px">${b.description}</p>
+      <p class="muted">🕒 ${b.operatingHours || ''}</p>
+      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services & book</button>`;
+    el.appendChild(card);
+  });
 }
 
 async function loadFavorites() {
@@ -1276,17 +1376,14 @@ async function loadFavorites() {
   if (!el) return;
   if (!state.user) { el.innerHTML = '<div class="card muted">Login to save favourite businesses.</div>'; return; }
   const data = await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json());
-  el.innerHTML = data.length ? '' : '<div class="card muted">No favourites yet — tap ☆ on any business.</div>';
-  data.forEach(b => {
-    const card = document.createElement('div');
-    card.className = 'card';
-    card.innerHTML = `<h2>${b.businessName}</h2>
-      <div class="badge">${b.category}</div>
-      <p class="muted" style="margin-top:8px">${b.description}</p>
-      <p class="muted">🕒 ${b.operatingHours || ''}</p>
-      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services & book</button>`;
-    el.appendChild(card);
-  });
+  renderFavoriteCards(el, data);
+}
+
+async function loadFavoritesPage() {
+  const el = document.getElementById('favorites-page-list');
+  if (!state.user) { showPage('auth'); return; }
+  const data = await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json());
+  renderFavoriteCards(el, data);
 }
 
 // ---------- AI chat ----------

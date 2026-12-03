@@ -190,7 +190,8 @@ public class FeaturesController {
         // staff on approved leave that day are excluded
         Set<Long> onLeave = new HashSet<>();
         staffLeaveRepository.findByStaffBusinessBusinessId(businessId).stream()
-                .filter(l -> "APPROVED".equals(l.getStatus()) && date.equals(l.getDate()))
+                .filter(l -> "APPROVED".equals(l.getStatus()))
+                .filter(l -> !date.isBefore(l.getDate()) && (l.getEndDate() == null || !date.isAfter(l.getEndDate())))
                 .forEach(l -> onLeave.add(l.getStaff().getStaffId()));
 
         // workload per staff that day
@@ -270,7 +271,7 @@ public class FeaturesController {
 
     // ================= STAFF LEAVE (manager approves) =================
 
-    public record LeaveRequest(Long staffId, String date, String reason) {
+    public record LeaveRequest(Long staffId, String date, String endDate, String reason) {
     }
 
     @PostMapping("/api/owner/leave")
@@ -280,6 +281,7 @@ public class FeaturesController {
         StaffLeave leave = new StaffLeave();
         leave.setStaff(staff);
         leave.setDate(LocalDate.parse(req.date()));
+        leave.setEndDate(req.endDate() == null || req.endDate().isBlank() ? LocalDate.parse(req.date()) : LocalDate.parse(req.endDate()));
         leave.setReason(req.reason());
         leave.setStatus("PENDING");
         return ResponseEntity.ok(staffLeaveRepository.save(leave));
@@ -310,6 +312,7 @@ public class FeaturesController {
         StaffLeave leave = new StaffLeave();
         leave.setStaff(staff);
         leave.setDate(LocalDate.parse(req.date()));
+        leave.setEndDate(req.endDate() == null || req.endDate().isBlank() ? LocalDate.parse(req.date()) : LocalDate.parse(req.endDate()));
         leave.setReason(req.reason() == null ? "Unavailable" : req.reason());
         leave.setStatus("PENDING");
         return ResponseEntity.ok(staffLeaveRepository.save(leave));

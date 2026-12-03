@@ -1,6 +1,7 @@
 package com.hackathon.bookingsystem.controller;
 
 import com.hackathon.bookingsystem.entity.Business;
+import com.hackathon.bookingsystem.entity.User;
 import com.hackathon.bookingsystem.entity.BusinessOwner;
 import com.hackathon.bookingsystem.entity.Customer;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
@@ -40,14 +41,21 @@ public class UserController {
 
     @PostMapping("/login")
     public ResponseEntity<?> login(@RequestBody Map<String, String> body) {
-        return userRepository.findByEmailIgnoreCase(body.get("email"))
-                .filter(u -> u.login(body.get("email"), body.get("password")))
-                .<ResponseEntity<?>>map(u -> ResponseEntity.ok(Map.of(
-                        "userId", u.getUserId(),
-                        "role", u.getClass().getSimpleName(),
-                        "fullName", u.getFullName(),
-                        "dashboard", u.getDashboardSummary()))) // polymorphic method call
-                .orElseGet(() -> ResponseEntity.status(401).body(Map.of("error", "Invalid email or password")));
+        String email = body.get("email");
+        String password = body.get("password");
+        var found = userRepository.findByEmailIgnoreCase(email);
+        if (found.isEmpty()) {
+            return ResponseEntity.status(401).body(Map.of("error", "The email entered has not been registered"));
+        }
+        User u = found.get();
+        if (!u.login(email, password)) {
+            return ResponseEntity.status(401).body(Map.of("error", "Incorrect password"));
+        }
+        return ResponseEntity.ok(Map.of(
+                "userId", u.getUserId(),
+                "role", u.getClass().getSimpleName(),
+                "fullName", u.getFullName(),
+                "dashboard", u.getDashboardSummary())); // polymorphic method call
     }
 
     /** Account profile view (no password/card details returned). */
