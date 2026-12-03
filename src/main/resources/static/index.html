@@ -3,25 +3,29 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>BookFlow — Appointment Booking with AI Agent</title>
+<title>ServeGo — Business &amp; Productivity Booking Platform</title>
 <style>
 :root {
-  --primary: #2563eb;
-  --primary-dark: #1e40af;
-  --bg: #f8fafc;
-  --card: #ffffff;
-  --text: #0f172a;
-  --muted: #64748b;
-  --danger: #dc2626;
-  --success: #16a34a;
-  --border: #e2e8f0;
+  --primary: #6E0D25;        /* Dark Amaranth */
+  --primary-dark: #520A1C;
+  --secondary: #DCAB6B;      /* Sunlit Clay */
+  --bg: #FFFFFF;             /* Pure White */
+  --card: #FFFFB3;           /* Cream surface */
+  --text: #171717;           /* Near Black */
+  --muted: #5c5c66;
+  --danger: #C74343;
+  --success: #168653;
+  --warning: #D99027;
+  --info: #477B9E;
+  --border: #e8e0d4;
 }
 * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', system-ui, sans-serif; }
 body { background: var(--bg); color: var(--text); min-height: 100vh; }
 nav {
   background: var(--primary); color: #fff; padding: 14px 24px;
-  display: flex; align-items: center; gap: 24px; position: sticky; top: 0; z-index: 10;
+  display: flex; align-items: center; gap: 20px; position: sticky; top: 0; z-index: 10;
 }
+nav .logo { color: var(--secondary); }
 nav .logo { font-size: 1.3rem; font-weight: 700; }
 nav a { color: #dbeafe; text-decoration: none; cursor: pointer; padding: 6px 10px; border-radius: 6px; }
 nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
@@ -53,9 +57,12 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 .msg.error { background: #fee2e2; color: var(--danger); display: block; }
 .msg.success { background: #dcfce7; color: var(--success); display: block; }
 .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: .75rem; font-weight: 600; }
-.badge.BOOKED { background: #dbeafe; color: var(--primary-dark); }
-.badge.CANCELLED { background: #fee2e2; color: var(--danger); }
-.badge.COMPLETED { background: #dcfce7; color: var(--success); }
+.badge.BOOKED { background: #f3e3e9; color: var(--primary-dark); }
+.badge.CANCELLED { background: #f7dcdd; color: var(--danger); }
+.badge.COMPLETED { background: #dcf2e7; color: var(--success); }
+.badge.PENDING { background: #faecd6; color: var(--warning); }
+.badge.APPROVED { background: #dcf2e7; color: var(--success); }
+.badge.REJECTED { background: #f7dcdd; color: var(--danger); }
 .muted { color: var(--muted); font-size: .88rem; }
 /* AI chat widget */
 #chat-widget {
@@ -70,20 +77,20 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 #chat-messages { flex: 1; overflow-y: auto; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: var(--bg); }
 .msg-ai, .msg-user { max-width: 85%; padding: 9px 12px; border-radius: 12px; font-size: .88rem; line-height: 1.4; }
 .msg-ai { background: #e2e8f0; align-self: flex-start; border-bottom-left-radius: 3px; }
-.msg-user { background: var(--primary); color: #fff; align-self: flex-end; border-bottom-right-radius: 3px; }
+.msg-user { background: var(--secondary); color: var(--text); align-self: flex-end; border-bottom-right-radius: 3px; }
 #chat-input-row { display: flex; padding: 10px; gap: 8px; border-top: 1px solid var(--border); }
 #chat-input { flex: 1; margin: 0; }
 #chat-fab {
   position: fixed; bottom: 20px; right: 20px; width: 60px; height: 60px; border-radius: 50%;
   background: var(--primary); color: #fff; font-size: 1.6rem; border: none; cursor: pointer;
-  box-shadow: 0 6px 20px rgba(37,99,235,.4);
+  box-shadow: 0 6px 20px rgba(110,13,37,.4);
 }
 .hidden { display: none !important; }
 </style>
 </head>
 <body>
 <nav>
-  <span class="logo">📅 BookFlow</span>
+  <span class="logo">🛎️ ServeGo</span>
   <a id="nav-browse" onclick="showPage('browse')">Browse</a>
   <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
   <a id="nav-mybookings" onclick="showPage('mybookings')">My Bookings</a>
@@ -110,10 +117,14 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
     <div id="service-list" class="grid"></div>
     <div id="booking-form" class="card hidden">
         <h2>Book: <span id="booking-service-name"></span></h2>
-        <label>Date</label>
-        <input type="date" id="booking-date">
-        <label>Time</label>
-        <input type="time" id="booking-time">
+        <label>1. Pick a date (red = fully booked, yellow = one slot left, gray = closed)</label>
+        <div id="booking-calendar" style="margin-bottom:10px"></div>
+        <div id="slot-section" class="hidden">
+        <label>2. Pick a free time slot</label>
+        <div id="slot-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        </div>
+        <input type="hidden" id="booking-date">
+        <input type="hidden" id="booking-time">
         <button onclick="submitBooking()">Confirm booking</button>
         <button class="secondary" onclick="hideBookingForm()">Cancel</button>
         <div id="booking-msg" class="msg"></div>
@@ -130,6 +141,8 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-promotions" class="page">
     <h1>Current promotions</h1>
     <div id="public-promo-list" class="grid"></div>
+    <h2 style="margin-top:20px">⭐ Favourite businesses</h2>
+    <div id="favorites-list" class="grid"></div>
   </section>
 
   <!-- MY ACCOUNT -->
@@ -158,18 +171,24 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-staffportal" class="page">
     <h1 id="staff-hello">My schedule</h1>
     <div class="card">
-      <h2>🗓️ My availability (tick when you can work)</h2>
+      <h2>🌴 Report a day I can't work</h2>
+      <p class="muted">Pick a day you're unavailable (MC, family issue...). Your manager must approve it before it takes effect.</p>
       <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
         <div><label>Date</label><input type="date" id="avail-date" style="width:auto"></div>
-        <div><label>From</label><input type="time" id="avail-from" style="width:auto"></div>
-        <div><label>To</label><input type="time" id="avail-to" style="width:auto"></div>
-        <button onclick="addAvailability()">Add window</button>
+        <div><label>Reason</label><input id="avail-reason" placeholder="MC, family issue..." style="width:auto"></div>
+        <button onclick="addUnavailable()">Submit for approval</button>
       </div>
       <div id="avail-list" style="margin-top:10px"></div>
     </div>
     <div class="card">
-      <h2>📋 My appointments (times I'm booked)</h2>
-      <div id="staff-schedule"></div>
+      <h2>📋 My appointments</h2>
+      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+        <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(-1)">◀</button>
+        <b id="staff-cal-label" style="min-width:130px;text-align:center"></b>
+        <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(1)">▶</button>
+      </div>
+      <div id="staff-calendar"></div>
+      <div id="staff-day-detail" style="margin-top:10px"></div>
     </div>
     <div class="card hidden" id="staff-detail-card">
       <h2>👤 Appointment detail</h2>
@@ -192,6 +211,7 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
         <label>Address</label><input id="biz-address">
         <label>Contact number</label><input id="biz-contact">
         <label>Operating hours</label><input id="biz-hours" placeholder="Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed">
+        <label>Business picture URL (shown in customer browse)</label><input id="biz-image" placeholder="https://...">
         <label>About us (shown to customers)</label>
         <textarea id="biz-about" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0 12px;font-size:.95rem"></textarea>
         <button onclick="saveBusiness()">Save business info</button>
@@ -250,6 +270,23 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
         &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#fff;border:1px solid var(--border);border-radius:3px"></span> empty
       </div>
       <div id="day-detail" style="margin-top:12px"></div>
+      <div style="margin-top:16px">
+        <b>⚠️ Unassigned bookings</b> <span class="muted">(use 🤖 AI or pick manually)</span>
+        <div id="unassigned-list" style="margin-top:8px"></div>
+      </div>
+      <div style="margin-top:16px">
+        <b>🌴 Staff leave / unavailable days</b>
+        <details style="margin-top:6px">
+          <summary style="cursor:pointer;color:var(--primary)">Report a staff unavailable day</summary>
+          <label>Staff</label>
+          <select id="leave-staff" style="width:auto"></select>
+          <label>Date</label><input type="date" id="leave-date">
+          <label>Reason (MC, family issue...)</label><input id="leave-reason">
+          <button onclick="reportLeave()">Submit</button>
+          <div id="leave-msg" class="msg"></div>
+        </details>
+        <div id="leave-list" style="margin-top:8px"></div>
+      </div>
     </div>
   </section>
 
@@ -391,7 +428,10 @@ async function loadDashboard() {
 
 function renderBizProfile() {
   document.getElementById('biz-profile').innerHTML =
-    `<b>${ownerBiz.businessName}</b> <span class="badge">${ownerBiz.businessCategory}</span>
+    `<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">
+      ${ownerBiz.imageUrl ? `<img src="${ownerBiz.imageUrl}" style="width:80px;height:80px;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">` : ''}
+      <div><b>${ownerBiz.businessName}</b> <span class="badge">${ownerBiz.businessCategory}</span></div>
+    </div>
      <p style="margin:8px 0">${ownerBiz.aboutUs || ownerBiz.description || ''}</p>
      <p class="muted">📍 ${ownerBiz.address || 'No address set'}</p>
      <p class="muted">📞 ${ownerBiz.contactNumber || 'No contact set'}</p>
@@ -401,6 +441,7 @@ function renderBizProfile() {
   document.getElementById('biz-address').value = ownerBiz.address || '';
   document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
   document.getElementById('biz-hours').value = ownerBiz.operatingHours || '';
+  document.getElementById('biz-image').value = ownerBiz.imageUrl || '';
   document.getElementById('biz-about').value = ownerBiz.aboutUs || '';
 }
 
@@ -413,7 +454,8 @@ async function saveBusiness() {
       address: document.getElementById('biz-address').value,
       contactNumber: document.getElementById('biz-contact').value,
       operatingHours: document.getElementById('biz-hours').value,
-      aboutUs: document.getElementById('biz-about').value })
+      aboutUs: document.getElementById('biz-about').value,
+      imageUrl: document.getElementById('biz-image').value })
   });
   ownerBiz = await res.json();
   renderBizProfile();
@@ -466,10 +508,91 @@ async function loadStaffAndServiceFilters() {
   const svcs = await fetch(API + `/api/owner/services/${ownerBiz.businessId}`).then(r => r.json());
   const svcSel = document.getElementById('cal-filter-service');
   svcSel.innerHTML = '<option value="">All services</option>' + svcs.map(s => `<option value="${s.serviceId}">${s.serviceName}</option>`).join('');
+  const leaveSel = document.getElementById('leave-staff');
+  if (leaveSel) leaveSel.innerHTML = staff.map(s => `<option value="${s.staffId}">${s.staffName}</option>`).join('');
 }
 
 async function loadOwnerBookings() {
   ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+  renderUnassigned();
+  renderLeaveList();
+}
+
+async function aiAssign(appointmentId) {
+  const res = await fetch(API + `/api/owner/ai-assign/${appointmentId}`, { method: 'POST' }).then(r => r.json());
+  if (res.assigned) {
+    alert(`🤖 AI assigned ${res.staffName} (${res.role})\n\nReason: ${res.reason}`);
+  } else {
+    alert(res.message || 'No staff available.');
+  }
+  await loadOwnerBookings();
+  renderCalendar();
+  if (lastDayShown) showDay(lastDayShown);
+}
+
+function renderUnassigned() {
+  const el = document.getElementById('unassigned-list');
+  const pending = ownerBookings.filter(a => a.status === 'BOOKED' && !a.staff);
+  if (!pending.length) { el.innerHTML = '<p class="muted">All bookings have staff assigned ✓</p>'; return; }
+  pending.forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <span class="muted">(${a.customer ? a.customer.fullName : ''})</span></div>
+      <div><button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI assign</button>
+      <button class="secondary" onclick="openAssign(${a.appointmentId}, null)">Pick manually</button></div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderLeaveList() {
+  fetch(API + `/api/owner/leave/${ownerBiz.businessId}`).then(r => r.json()).then(data => {
+    const el = document.getElementById('leave-list');
+    el.innerHTML = data.length ? '' : '<p class="muted">No leave reported.</p>';
+    data.filter(l => l.status === 'PENDING').forEach(l => {
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+      row.innerHTML = `<div><b>${l.staff.staffName}</b> — ${l.date} <span class="badge PENDING">PENDING</span><br>
+        <span class="muted">${l.reason || ''}</span></div>
+        <div><button onclick="decideLeave(${l.leaveId},'APPROVED')">Approve</button>
+        <button class="danger" onclick="decideLeave(${l.leaveId},'REJECTED')">Reject</button></div>`;
+      el.appendChild(row);
+    });
+    data.filter(l => l.status !== 'PENDING').slice(-5).forEach(l => {
+      const row = document.createElement('div');
+      row.style.padding = '4px 0';
+      row.innerHTML = `<span class="muted">${l.staff.staffName} — ${l.date}</span> <span class="badge ${l.status}">${l.status}</span>`;
+      el.appendChild(row);
+    });
+  });
+}
+
+async function reportLeave() {
+  const msg = document.getElementById('leave-msg');
+  const staffId = document.getElementById('leave-staff').value;
+  const date = document.getElementById('leave-date').value;
+  const reason = document.getElementById('leave-reason').value;
+  if (!staffId || !date) { msg.className = 'msg error'; msg.textContent = 'Pick staff and date.'; return; }
+  const res = await fetch(API + '/api/owner/leave', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: parseInt(staffId), date, reason })
+  }).then(r => r.json());
+  msg.className = 'msg success'; msg.textContent = 'Leave reported — approve it below to activate.';
+  renderLeaveList();
+}
+
+async function decideLeave(id, status) {
+  await fetch(API + `/api/owner/leave/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  renderLeaveList();
+}
+
+async function loadOwnerBookings() {
+  ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+  renderUnassigned();
+  renderLeaveList();
 }
 
 function changeMonth(delta) {
@@ -547,6 +670,7 @@ function showDay(dateStr) {
       <span class="badge ${a.status}">${a.status}</span></div>
       <div>${a.status === 'BOOKED' ? `
         <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">Assign</button>
+        <button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI</button>
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
         <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>
         <button class="danger" onclick="openReschedule(${a.appointmentId})">Can't attend → reschedule</button>` : ''}
@@ -579,39 +703,95 @@ async function loadStaffPortal() {
   loadMySchedule();
 }
 
-async function addAvailability() {
+async function addUnavailable() {
+  const msg = document.getElementById('avail-list');
   const date = document.getElementById('avail-date').value;
-  const from = document.getElementById('avail-from').value;
-  const to = document.getElementById('avail-to').value;
-  if (!date || !from || !to) return;
-  await fetch(API + '/api/staff/availability', {
+  const reason = document.getElementById('avail-reason').value;
+  if (!date) return;
+  const res = await fetch(API + '/api/staff/unavailable', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ userId: state.user.userId, date, fromTime: from, toTime: to })
-  });
-  loadMyAvailability();
+    body: JSON.stringify({ staffId: await myStaffId(), date, reason })
+  }).then(r => r.json());
+  msg.insertAdjacentHTML('afterbegin', '<span class="badge PENDING">Submitted: ' + res.date + ' — awaiting manager approval</span> ');
+}
+
+let myStaffIdCache = null;
+async function myStaffId() {
+  if (myStaffIdCache) return myStaffIdCache;
+  const me = await fetch(API + `/api/staff/me/${state.user.userId}`).then(r => r.json());
+  myStaffIdCache = me.staffId;
+  return me.staffId;
 }
 
 async function loadMyAvailability() {
-  const data = await fetch(API + `/api/staff/availability/${state.user.userId}`).then(r => r.json());
+  const staffId = await myStaffId();
+  const data = await fetch(API + `/api/staff/unavailable/${staffId}`).then(r => r.json());
   const el = document.getElementById('avail-list');
-  if (!data.length) { el.innerHTML = '<p class="muted">No availability marked yet — add your working windows above.</p>'; return; }
-  el.innerHTML = data.map(a =>
-    `<span class="badge" style="background:#dbeafe;color:var(--primary-dark);margin:2px">${a.date}: ${a.fromTime.slice(0,5)}–${a.toTime.slice(0,5)}</span>`
-  ).join(' ');
+  el.innerHTML = data.length ? '' : '<p class="muted">No unavailable days reported — you are expected at work every business day. 🎉</p>';
+  data.slice().reverse().forEach(l => {
+    el.insertAdjacentHTML('beforeend',
+      `<div style="padding:4px 0"><b>${l.date}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>`);
+  });
+}
+
+let sCalYear = new Date().getFullYear();
+let sCalMonth = new Date().getMonth();
+let myAppointments = [];
+const SMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function staffCalChange(d) {
+  sCalMonth += d;
+  if (sCalMonth < 0) { sCalMonth = 11; sCalYear--; }
+  if (sCalMonth > 11) { sCalMonth = 0; sCalYear++; }
+  renderStaffCalendar();
 }
 
 async function loadMySchedule() {
-  const data = await fetch(API + `/api/staff/schedule/${state.user.userId}`).then(r => r.json());
-  const el = document.getElementById('staff-schedule');
-  el.innerHTML = data.length ? '' : '<p class="muted">Nothing assigned to you yet.</p>';
-  data.filter(a => a.status !== 'CANCELLED').forEach(a => {
-    const row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
-      <span class="badge ${a.status}">${a.status}</span></div>
-      <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button>`;
-    el.appendChild(row);
+  myAppointments = await fetch(API + `/api/staff/schedule/${state.user.userId}`).then(r => r.json());
+  renderStaffCalendar();
+}
+
+function renderStaffCalendar() {
+  document.getElementById('staff-cal-label').textContent = SMONTHS[sCalMonth] + ' ' + sCalYear;
+  const el = document.getElementById('staff-calendar');
+  const first = new Date(sCalYear, sCalMonth, 1);
+  const daysInMonth = new Date(sCalYear, sCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  const prefix = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}`;
+  const perDay = {};
+  myAppointments.filter(a => a.status !== 'CANCELLED').forEach(a => {
+    if (a.appointmentDate.startsWith(prefix)) perDay[a.appointmentDate] = (perDay[a.appointmentDate] || 0) + 1;
   });
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const count = perDay[dateStr] || 0;
+    const bg = count > 0 ? '#f3e3e9' : '#fff';
+    const border = count > 0 ? 'var(--primary)' : 'var(--border)';
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    html += `<div onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.65rem">${count} appt${count>1?'s':''}</div>` : ''}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function staffDay(dateStr) {
+  const el = document.getElementById('staff-day-detail');
+  const list = myAppointments.filter(a => a.appointmentDate === dateStr && a.status !== 'CANCELLED');
+  if (!list.length) { el.innerHTML = `<p class="muted">No appointments on ${dateStr}.</p>`; return; }
+  let html = `<b>${dateStr}:</b>`;
+  list.forEach(a => {
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
+      <div><b>${a.startTime.slice(0,5)}</b> ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
+      <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button></div>`;
+  });
+  el.innerHTML = html;
 }
 
 async function showAppointmentDetail(id) {
@@ -745,10 +925,17 @@ async function loadBusinesses() {
   const data = await fetch(API + '/api/users/businesses').then(r => r.json());
   const el = document.getElementById('business-list');
   el.innerHTML = '';
+  const favs = state.user ? await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json()).catch(() => []) : [];
+  const favIds = favs.map(x => x.businessId);
   data.forEach(b => {
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<h2>${b.businessName}</h2>
+    const isFav = favIds.includes(b.businessId);
+    const img = b.imageUrl ? `<img src="${b.imageUrl}" style="width:100%;height:130px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<div style="display:flex;justify-content:space-between;align-items:start">
+      <h2>${b.businessName}</h2>
+      <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="toggleFavorite(${b.businessId}, this)">${isFav ? '★ Favourited' : '☆ Favourite'}</button>
+    </div>
       <div class="badge">${b.businessCategory}</div>
       <p class="muted" style="margin-top:8px">${b.description || ''}</p>
       <p class="muted" style="margin-top:6px">🕒 ${b.operatingHours || ''}</p>
@@ -758,7 +945,9 @@ async function loadBusinesses() {
   });
 }
 
+let currentBusinessIdVar;
 async function loadServices(businessId, name) {
+  state.currentBusinessId = businessId;
   state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
   const biz = (await fetch(API + '/api/users/businesses').then(r => r.json())).find(b => b.businessId === businessId);
   document.getElementById('service-bizinfo').textContent =
@@ -785,15 +974,117 @@ function slotLabel(s) {
   return s.slotDurationMinutes ? `${s.slotDurationMinutes} min slots` : '';
 }
 
+let bCalYear = new Date().getFullYear();
+let bCalMonth = new Date().getMonth();
+let bookingBiz = null;
+let bookingServiceBusinessId = null;
+
 function openBookingForm(serviceId, name) {
   if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
   state.selectedService = serviceId;
+  bookingServiceBusinessId = state.currentBusinessId || null;
   document.getElementById('booking-service-name').textContent = name;
   document.getElementById('booking-form').classList.remove('hidden');
   document.getElementById('booking-msg').className = 'msg';
+  document.getElementById('slot-section').classList.add('hidden');
+  document.getElementById('booking-date').value = '';
+  document.getElementById('booking-time').value = '';
+  renderBookingCalendar();
 }
 
 function hideBookingForm() { document.getElementById('booking-form').classList.add('hidden'); }
+
+const BMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+async function renderBookingCalendar() {
+  document.getElementById('booking-cal-label').textContent = BMONTHS[bCalMonth] + ' ' + bCalYear;
+  const el = document.getElementById('booking-calendar');
+  el.innerHTML = '<p class="muted">Loading…</p>';
+  // per-day taken counts for this service
+  const data = await fetch(API + `/api/slots/calendar?businessId=${bookingServiceBusinessId}&serviceId=${state.selectedService}&year=${bCalYear}&month=${bCalMonth + 1}`).then(r => r.json());
+  const taken = data.takenPerDay || {};
+  const capacity = Math.max(4, Math.ceil(480 / (data.slotMinutes || 45))); // rough daily capacity
+  // parse closing days from operatingHours (very light heuristic: contains day names)
+  const closedDow = [];
+  const hours = (data.operatingHours || '').toLowerCase();
+  const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
+  const weekdays = ['mon-fri','mon-sat','tue-sun','mon-sun','daily'];
+  let hasRange = weekdays.some(w => hours.includes(w));
+  if (hasRange) {
+    // parse "a-b" style: closed days are those not covered
+    const covered = new Set();
+    if (hours.includes('mon-fri')) ['mon','tue','wed','thu','fri'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sat')) ['mon','tue','wed','thu','fri','sat'].forEach(d => covered.add(d));
+    if (hours.includes('tue-sun')) ['tue','wed','thu','fri','sat','sun'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sun') || hours.includes('daily')) dayNames.forEach(d => covered.add(d));
+    if (hours.includes('sat-sun')) ['sat','sun'].forEach(d => covered.add(d));
+    dayNames.forEach((d, i) => { if (!covered.has(d)) closedDow.push(i === 0 ? 7 : i); });
+  }
+  const first = new Date(bCalYear, bCalMonth, 1);
+  const daysInMonth = new Date(bCalYear, bCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${bCalYear}-${String(bCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dow = new Date(bCalYear, bCalMonth, day).getDay(); // 0=Sun
+    const dowNum = dow === 0 ? 7 : dow;
+    const count = taken[dateStr] || 0;
+    const past = dateStr < todayStr;
+    const closed = closedDow.includes(dowNum) || past;
+    const full = count >= capacity;
+    let bg = '#fff', border = 'var(--border)', color = 'var(--text)', action = `pickDay('${dateStr}')`;
+    if (closed) { bg = '#e5e5e0'; border = '#d8d8d2'; color = '#999'; action = 'void 0'; }
+    else if (full) { bg = '#C74343'; border = '#C74343'; color = '#fff'; action = 'void 0'; }
+    else if (count === capacity - 1) { bg = '#D99027'; border = '#D99027'; color = '#fff'; }
+    else if (count > 0) { bg = '#f3e3e9'; border = '#e5c8d2'; }
+    html += `<div onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;color:${color}">
+      <div>${day}</div>${count > 0 && !full && !closed ? `<div style="font-size:.65rem">${count} booked</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
+  }
+  html += '</div>';
+  html += `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+    <button id="bcal-prev" class="secondary" style="padding:4px 10px" onclick="bCalMonthChange(-1)">◀</button>
+    <span class="muted">${BMONTHS[bCalMonth]} ${bCalYear}</span>
+    <button id="bcal-next" class="secondary" style="padding:4px 10px" onclick="bCalMonthChange(1)">▶</button>
+  </div>`;
+  el.innerHTML = html;
+}
+
+function bCalMonthChange(d) {
+  bCalMonth += d;
+  if (bCalMonth < 0) { bCalMonth = 11; bCalYear--; }
+  if (bCalMonth > 11) { bCalMonth = 0; bCalYear++; }
+  renderBookingCalendar();
+}
+
+async function pickDay(dateStr) {
+  document.getElementById('booking-date').value = dateStr;
+  document.getElementById('slot-section').classList.remove('hidden');
+  const el = document.getElementById('slot-list');
+  el.innerHTML = '<p class="muted">Loading slots…</p>';
+  const data = await fetch(API + `/api/slots/day?serviceId=${state.selectedService}&date=${dateStr}`).then(r => r.json());
+  el.innerHTML = '';
+  const anyFree = data.slots.some(x => !x.taken);
+  if (!anyFree) { el.innerHTML = '<p class="muted">No free slots this day.</p>'; return; }
+  data.slots.forEach(x => {
+    const b = document.createElement('button');
+    b.textContent = x.time.slice(0, 5);
+    b.disabled = x.taken;
+    b.style.cssText = x.taken
+      ? 'background:#e5e5e0;color:#999;text-decoration:line-through;padding:6px 10px;font-size:.85rem'
+      : 'padding:6px 10px;font-size:.85rem';
+    if (!x.taken) b.onclick = () => {
+      document.getElementById('booking-time').value = x.time;
+      el.querySelectorAll('button').forEach(y => y.style.outline = '');
+      b.style.outline = '3px solid var(--primary)';
+    };
+    el.appendChild(b);
+  });
+}
 
 async function submitBooking() {
   const msg = document.getElementById('booking-msg');
@@ -825,8 +1116,10 @@ async function loadMyBookings() {
   data.forEach(a => {
     const card = document.createElement('div');
     card.className = 'card';
+    const bizName = a.service && a.service.business ? a.service.business.businessName : '';
     card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <div>
+        <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">${bizName}</div>
         <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
         <span class="badge ${a.status}">${a.status}</span>
       </div>
@@ -956,9 +1249,42 @@ async function loadPublicPromotions() {
   data.forEach(p => {
     const card = document.createElement('div');
     card.className = 'card';
-    card.innerHTML = `<h2>🎁 ${p.title}</h2>
+    const bizLink = p.businessId ? `<a href="#" onclick="loadServices(${p.businessId}, '${p.businessName}');return false" style="color:var(--primary);font-weight:600">${p.businessName}</a>` : '';
+    card.innerHTML = `<div class="muted" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em">${bizLink || p.businessName}</div>
+      <h2>🎁 ${p.title}</h2>
       <p style="margin:8px 0">${p.description || ''}</p>
       <p class="muted">Valid until ${p.expiryDate || '—'}</p>`;
+    el.appendChild(card);
+  });
+  loadFavorites();
+}
+
+// ---------- favourites ----------
+async function toggleFavorite(businessId, btn) {
+  if (!state.user) { showPage('auth'); return; }
+  const res = await fetch(API + '/api/favorites/toggle', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, businessId })
+  }).then(r => r.json());
+  btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
+  btn.style.background = res.favorited ? 'var(--secondary)' : '';
+  btn.style.color = res.favorited ? 'var(--text)' : '';
+}
+
+async function loadFavorites() {
+  const el = document.getElementById('favorites-list');
+  if (!el) return;
+  if (!state.user) { el.innerHTML = '<div class="card muted">Login to save favourite businesses.</div>'; return; }
+  const data = await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json());
+  el.innerHTML = data.length ? '' : '<div class="card muted">No favourites yet — tap ☆ on any business.</div>';
+  data.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2>${b.businessName}</h2>
+      <div class="badge">${b.category}</div>
+      <p class="muted" style="margin-top:8px">${b.description}</p>
+      <p class="muted">🕒 ${b.operatingHours || ''}</p>
+      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services & book</button>`;
     el.appendChild(card);
   });
 }

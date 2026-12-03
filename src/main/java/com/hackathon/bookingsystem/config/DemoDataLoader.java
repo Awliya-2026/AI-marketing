@@ -17,33 +17,38 @@ public class DemoDataLoader implements CommandLineRunner {
     private final AppointmentRepository appointmentRepository;
     private final StaffRepository staffRepository;
     private final AvailabilityRepository availabilityRepository;
+    private final PromotionRepository promotionRepository;
 
     public DemoDataLoader(UserRepository userRepository,
                           BusinessRepository businessRepository,
                           ServiceRepository serviceRepository,
                           AppointmentRepository appointmentRepository,
                           StaffRepository staffRepository,
-                          AvailabilityRepository availabilityRepository) {
+                          AvailabilityRepository availabilityRepository,
+                          PromotionRepository promotionRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
         this.staffRepository = staffRepository;
         this.availabilityRepository = availabilityRepository;
+        this.promotionRepository = promotionRepository;
     }
 
     @Override
     public void run(String... args) {
         if (userRepository.count() > 0) return; // only seed once
 
-        var owner = userRepository.save(new BusinessOwner("Dr. Aina", "aina@dental.com", "password123"));
+        // ---------- users ----------
+        var owner = userRepository.save(new BusinessOwner("Aina", "aina@dental.com", "password123"));
+        var salonOwner = userRepository.save(new BusinessOwner("Nadia", "nadia@salon.com", "password123"));
 
-        // several customers for demo filters/lists
         var ali = userRepository.save(new Customer("Ali bin Abu", "ali@example.com", "password123"));
         var sara = userRepository.save(new Customer("Sara Lim", "sara@example.com", "password123"));
         var mei = userRepository.save(new Customer("Mei Ling", "mei@example.com", "password123"));
         var ravi = userRepository.save(new Customer("Ravi Kumar", "ravi@example.com", "password123"));
 
+        // ---------- dental clinic ----------
         var clinic = businessRepository.save(new Business("Bright Smile Dental", "DENTAL"));
         clinic.setOwner(owner);
         clinic.setDescription("Friendly dental clinic in Kota Damansara");
@@ -52,29 +57,21 @@ public class DemoDataLoader implements CommandLineRunner {
         clinic.setOperatingHours("Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed");
         clinic.setAboutUs("Bright Smile Dental has served Kota Damansara since 2018. "
                 + "Our team of certified dentists focuses on gentle, modern care — from routine cleaning "
-                + "to whitening and braces. We believe a dental visit should be calm, clear and comfortable, "
-                + "and we use digital X-rays with 90% less radiation. Walk-ins welcome, but booking ahead "
-                + "guarantees your slot.");
+                + "to whitening and braces. Walk-ins welcome, but booking ahead guarantees your slot.");
+        clinic.setImageUrl("https://images.unsplash.com/photo-1629909613654-28e377c37b09?w=800");
         businessRepository.save(clinic);
 
-        // staff for calendar filters
-        var drHana = staffRepository.save(new Staff("Dr. Hana", "Dentist"));
-        var drFarid = staffRepository.save(new Staff("Dr. Farid", "Orthodontist"));
-        var nurseJoy = staffRepository.save(new Staff("Nurse Joy", "Dental Nurse"));
-        drHana.setBusiness(clinic);
-        drFarid.setBusiness(clinic);
-        nurseJoy.setBusiness(clinic);
-        staffRepository.save(drHana);
-        staffRepository.save(drFarid);
-        staffRepository.save(nurseJoy);
-
-        // staff login accounts (rank shown under their username in the app)
+        var drHana = new Staff("Dr. Hana", "Dentist");
+        var drFarid = new Staff("Dr. Farid", "Orthodontist");
+        var nurseJoy = new Staff("Nurse Joy", "Dental Nurse");
+        for (Staff st : new Staff[]{drHana, drFarid, nurseJoy}) {
+            st.setBusiness(clinic);
+            staffRepository.save(st);
+        }
         userRepository.save(new StaffAccount("Hana", "hana@dental.com", "password123", drHana));
         userRepository.save(new StaffAccount("Farid", "farid@dental.com", "password123", drFarid));
         userRepository.save(new StaffAccount("Joy", "joy@dental.com", "password123", nurseJoy));
 
-
-        // polymorphic subclasses so the demo shows different fee/slot behaviour
         DentalService cleaning = new DentalService("Teeth Cleaning", "Basic scaling and polish", 120);
         cleaning.setBusiness(clinic);
         cleaning.setImageUrl("https://images.unsplash.com/photo-1588776814546-1ffcf47167ed?w=600");
@@ -85,42 +82,101 @@ public class DemoDataLoader implements CommandLineRunner {
         whitening.setImageUrl("https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=600");
         serviceRepository.save(whitening);
 
-        SalonService haircut = new SalonService("Haircut", "Styling included", 45);
-        haircut.setBusiness(clinic);
+        // ---------- salon (second business) ----------
+        var salon = businessRepository.save(new Business("Glow Salon", "SALON"));
+        salon.setOwner(salonOwner);
+        salon.setDescription("Hair, nails and beauty in the heart of Shah Alam");
+        salon.setAddress("22, Persiaran Seleri, Seksyen 9, 40000 Shah Alam, Selangor");
+        salon.setContactNumber("03-5510 7788");
+        salon.setOperatingHours("Tue-Sun 10:00-19:00, Mon closed");
+        salon.setAboutUs("Glow Salon is your neighbourhood beauty escape. Our stylists are "
+                + "trained in the latest colour and treatment techniques, and we only use "
+                + "ammonia-free products. First-time customers get a free consultation.");
+        salon.setImageUrl("https://images.unsplash.com/photo-1560066984-138dadb4c035?w=800");
+        businessRepository.save(salon);
+
+        var styKavitha = new Staff("Kavitha", "Senior Stylist");
+        var styZul = new Staff("Zulkifli", "Hair Stylist");
+        var nailAina = new Staff("Aina B", "Nail Technician");
+        for (Staff st : new Staff[]{styKavitha, styZul, nailAina}) {
+            st.setBusiness(salon);
+            staffRepository.save(st);
+        }
+        userRepository.save(new StaffAccount("Kavitha", "kavitha@salon.com", "password123", styKavitha));
+        userRepository.save(new StaffAccount("Zul", "zul@salon.com", "password123", styZul));
+        userRepository.save(new StaffAccount("Aina B", "ainab@salon.com", "password123", nailAina));
+
+        SalonService haircut = new SalonService("Signature Haircut", "Consultation, wash, cut and style", 65);
+        haircut.setBusiness(salon);
+        haircut.setImageUrl("https://images.unsplash.com/photo-1562322140-8baeececf3df?w=600");
         serviceRepository.save(haircut);
 
-        // bookings spread across this month and next for the calendar view
-        LocalDate today = LocalDate.now();
-        saveBooking(ali, cleaning, today, LocalTime.of(10, 0), drHana);
-        saveBooking(sara, cleaning, today, LocalTime.of(14, 0), drFarid);
-        saveBooking(mei, whitening, today.plusDays(1), LocalTime.of(11, 0), drHana);
-        saveBooking(ravi, cleaning, today.plusDays(1), LocalTime.of(16, 0), drHana);
-        saveBooking(ali, whitening, today.plusDays(2), LocalTime.of(9, 30), drFarid);
-        saveBooking(sara, haircut, today.plusDays(3), LocalTime.of(15, 0), null);
-        saveBooking(mei, cleaning, today.plusDays(5), LocalTime.of(10, 0), drHana);
-        saveBooking(ravi, whitening, today.plusDays(10), LocalTime.of(13, 0), drFarid);
-        saveBooking(ali, cleaning, today.plusMonths(1), LocalTime.of(10, 0), drHana);
+        SalonService colour = new SalonService("Hair Colouring", "Full colour, ammonia-free", 180);
+        colour.setBusiness(salon);
+        colour.setImageUrl("https://images.unsplash.com/photo-1492106087820-71f1a00d2b11?w=600");
+        serviceRepository.save(colour);
 
-        // staff availability windows for the coming week (staff can edit these)
-        java.util.List.of(drHana, drFarid).forEach(staff -> {
+        SalonService manicure = new SalonService("Manicure & Pedicure", "Classic set with polish", 90);
+        manicure.setBusiness(salon);
+        manicure.setImageUrl("https://images.unsplash.com/photo-1604654894610-df63bc536371?w=600");
+        serviceRepository.save(manicure);
+
+        // ---------- bookings spread across days for slot calendar ----------
+        LocalDate today = LocalDate.now();
+        book(ali, cleaning, today, LocalTime.of(10, 0), drHana);
+        book(sara, cleaning, today, LocalTime.of(14, 0), drFarid);
+        book(mei, whitening, today, LocalTime.of(11, 0), drHana);
+        book(ravi, cleaning, today, LocalTime.of(16, 0), drHana);
+        book(ali, whitening, today.plusDays(1), LocalTime.of(9, 30), drFarid);
+        book(sara, haircut, today.plusDays(1), LocalTime.of(15, 0), styKavitha);
+        book(mei, haircut, today, LocalTime.of(11, 0), styZul);
+        book(ravi, colour, today.plusDays(3), LocalTime.of(13, 0), styKavitha);
+        book(ali, manicure, today.plusDays(2), LocalTime.of(10, 0), nailAina);
+        book(mei, manicure, today, LocalTime.of(16, 0), nailAina);
+        book(ali, cleaning, today.plusMonths(1), LocalTime.of(10, 0), drHana);
+
+        // one booking left UNASSIGNED for the AI-assign demo
+        Appointment needsStaff = new Appointment(sara, haircut, today.plusDays(2), LocalTime.of(14, 0));
+        needsStaff.setEndTime(LocalTime.of(15, 0));
+        appointmentRepository.save(needsStaff);
+
+        // ---------- promotions (with business links) ----------
+        var promo1 = new Promotion();
+        promo1.setTitle("Manic Monday Morning – 20% Off Cleaning");
+        promo1.setDescription("Start your week with a brighter smile! 20% off teeth cleaning every Monday morning.");
+        promo1.setStartDate(today);
+        promo1.setExpiryDate(today.plusDays(30));
+        promo1.setStatus("ACTIVE");
+        promo1.setBusiness(clinic);
+        promotionRepository.save(promo1);
+
+        var promo2 = new Promotion();
+        promo2.setTitle("Glow Colour Week – RM50 off any colour");
+        promo2.setDescription("Ammonia-free full colour at RM50 off for one week only. Free consultation included!");
+        promo2.setStartDate(today);
+        promo2.setExpiryDate(today.plusDays(14));
+        promo2.setStatus("ACTIVE");
+        promo2.setBusiness(salon);
+        promotionRepository.save(promo2);
+
+        // ---------- staff availability for the coming week ----------
+        for (Staff st : new Staff[]{drHana, drFarid, styKavitha, styZul}) {
             for (int i = 0; i < 14; i++) {
                 LocalDate d = today.plusDays(i);
-                if (d.getDayOfWeek().getValue() >= 6) continue; // weekends off
-                for (var window : new LocalTime[][]{{LocalTime.of(9,0), LocalTime.of(12,0)}, {LocalTime.of(14,0), LocalTime.of(18,0)}}) {
-                    Availability av = new Availability();
-                    av.setStaff(staff);
-                    av.setDate(d);
-                    av.setFromTime(window[0]);
-                    av.setToTime(window[1]);
-                    availabilityRepository.save(av);
-                }
+                if (d.getDayOfWeek().getValue() >= 6) continue;
+                Availability av = new Availability();
+                av.setStaff(st);
+                av.setDate(d);
+                av.setFromTime(LocalTime.of(9, 0));
+                av.setToTime(LocalTime.of(18, 0));
+                availabilityRepository.save(av);
             }
-        });
+        }
 
-        System.out.println("=== Demo data seeded: logins ali@example.com | aina@dental.com (password123) ===");
+        System.out.println("=== Seeded: dental + salon. Logins (password123): aina@dental.com (owner), hana@dental.com (staff), ali@example.com (customer) ===");
     }
 
-    private void saveBooking(Customer c, Service s, LocalDate date, LocalTime time, Staff staff) {
+    private void book(Customer c, Service s, LocalDate date, LocalTime time, Staff staff) {
         Appointment a = new Appointment(c, s, date, time);
         a.setEndTime(time.plusMinutes(s.getSlotDurationMinutes()));
         a.setStaff(staff);

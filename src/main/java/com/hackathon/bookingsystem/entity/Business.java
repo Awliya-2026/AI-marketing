@@ -32,6 +32,9 @@ public class Business {
 
     private String operatingHours; // e.g. "Mon-Fri 9:00-18:00, Sat 10:00-14:00"
 
+    @Column(length = 1000)
+    private String imageUrl; // shown to customers in browse
+
     @ManyToOne
     @JoinColumn(name = "owner_id")
     private BusinessOwner owner;
@@ -121,6 +124,14 @@ public class Business {
 
     public void setAboutUs(String aboutUs) {
         this.aboutUs = aboutUs;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
     }
 
     public String getOperatingHours() {

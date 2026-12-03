@@ -73,7 +73,7 @@ public class OwnerController {
 
     public record BusinessRequest(Long ownerId, String name, String description,
                                   String address, String contactNumber, String operatingHours,
-                                  String aboutUs) {
+                                  String aboutUs, String imageUrl) {
     }
 
     @GetMapping("/business/{ownerId}")
@@ -96,6 +96,7 @@ public class OwnerController {
         b.updateBusinessDetails(req.name(), req.description(), req.address(), req.contactNumber());
         if (req.operatingHours() != null) b.setOperatingHours(req.operatingHours());
         if (req.aboutUs() != null) b.setAboutUs(req.aboutUs());
+        if (req.imageUrl() != null) b.setImageUrl(req.imageUrl());
         return ResponseEntity.ok(businessRepository.save(b));
     }
 
@@ -302,40 +303,6 @@ public class OwnerController {
         return promotionRepository.findAll();
     }
 
-    /** Public endpoint: customers browse active promotions (only ACTIVE ones, not expired). */
-    @GetMapping("/public-promotions")
-    public List<com.hackathon.bookingsystem.entity.Promotion> publicPromotions() {
-        java.time.LocalDate today = java.time.LocalDate.now();
-        return promotionRepository.findAll().stream()
-                .filter(p -> "ACTIVE".equals(p.getStatus()))
-                .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
-                .toList();
-    }
-
-    private String callLlmForPromotion(String prompt) {
-        try {
-            String body = json.writeValueAsString(java.util.Map.of(
-                    "model", model,
-                    "messages", List.of(java.util.Map.of("role", "user", "content", prompt)),
-                    "temperature", 0.7));
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(baseUrl + "/chat/completions"))
-                    .header("Authorization", "Bearer " + apiKey)
-                    .header("Content-Type", "application/json")
-                    .timeout(Duration.ofSeconds(45))
-                    .POST(HttpRequest.BodyPublishers.ofString(body))
-                    .build();
-            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
-            JsonNode root = json.readTree(response.body());
-            String content = root.path("choices").path(0).path("message").path("content").asText();
-            int start = content.indexOf('{');
-            int end = content.lastIndexOf('}');
-            return (start >= 0 && end > start) ? content.substring(start, end + 1) : content;
-        } catch (Exception e) {
-            throw new RuntimeException(e.getMessage(), e);
-        }
-    }
-
     // ---------- incoming bookings ----------
 
     @GetMapping("/bookings/{businessId}")
@@ -357,5 +324,28 @@ public class OwnerController {
         }
         a.setStatus(status);
         return ResponseEntity.ok(appointmentRepository.save(a));
+    }
+    private String callLlmForPromotion(String prompt) {
+        try {
+            String body = json.writeValueAsString(java.util.Map.of(
+                    "model", model,
+                    "messages", java.util.List.of(java.util.Map.of("role", "user", "content", prompt)),
+                    "temperature", 0.7));
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/chat/completions"))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(45))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = json.readTree(response.body());
+            String content = root.path("choices").path(0).path("message").path("content").asText();
+            int start = content.indexOf('{');
+            int end = content.lastIndexOf('}');
+            return (start >= 0 && end > start) ? content.substring(start, end + 1) : content;
+        } catch (Exception e) {
+            throw new RuntimeException(e.getMessage(), e);
+        }
     }
 }

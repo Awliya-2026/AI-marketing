@@ -25,6 +25,10 @@ public class Promotion {
 
     private String status = "DRAFT"; // DRAFT, ACTIVE, EXPIRED
 
+    @ManyToOne
+    @JoinColumn(name = "business_id")
+    private Business business;
+
     public Long getPromotionId() {
         return promotionId;
     }
@@ -67,6 +71,14 @@ public class Promotion {
 
     public void setExpiryDate(LocalDate expiryDate) {
         this.expiryDate = expiryDate;
+    }
+
+    public Business getBusiness() {
+        return business;
+    }
+
+    public void setBusiness(Business business) {
+        this.business = business;
     }
 
     public String getStatus() {

@@ -1,0 +1,341 @@
+package com.hackathon.bookingsystem.controller;
+
+import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import com.hackathon.bookingsystem.entity.*;
+import com.hackathon.bookingsystem.repository.*;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.util.*;
+
+/**
+ * Cross-cutting customer & manager features: favourites, booking-slot calendar,
+ * AI staff assignment, staff leave management.
+ */
+@RestController
+public class FeaturesController {
+
+    private final BusinessRepository businessRepository;
+    private final ServiceRepository serviceRepository;
+    private final AppointmentRepository appointmentRepository;
+    private final FavoriteRepository favoriteRepository;
+    private final StaffRepository staffRepository;
+    private final StaffLeaveRepository staffLeaveRepository;
+    private final PromotionRepository promotionRepository;
+    private final UserRepository userRepository;
+
+    @Value("${app.ai.base-url}")
+    private String baseUrl;
+    @Value("${app.ai.api-key}")
+    private String apiKey;
+    @Value("${app.ai.model}")
+    private String model;
+    private final ObjectMapper json = new ObjectMapper();
+    private final HttpClient http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(15)).build();
+
+    public FeaturesController(BusinessRepository businessRepository,
+                              ServiceRepository serviceRepository,
+                              AppointmentRepository appointmentRepository,
+                              FavoriteRepository favoriteRepository,
+                              StaffRepository staffRepository,
+                              StaffLeaveRepository staffLeaveRepository,
+                              PromotionRepository promotionRepository,
+                              UserRepository userRepository) {
+        this.businessRepository = businessRepository;
+        this.serviceRepository = serviceRepository;
+        this.appointmentRepository = appointmentRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.staffRepository = staffRepository;
+        this.staffLeaveRepository = staffLeaveRepository;
+        this.promotionRepository = promotionRepository;
+        this.userRepository = userRepository;
+    }
+
+    // ================= FAVOURITES =================
+
+    @PostMapping("/api/favorites/toggle")
+    public ResponseEntity<?> toggleFavorite(@RequestBody Map<String, Long> body) {
+        Long customerId = body.get("customerId");
+        Long businessId = body.get("businessId");
+        if (favoriteRepository.existsByCustomerUserIdAndBusinessBusinessId(customerId, businessId)) {
+            favoriteRepository.deleteByCustomerUserIdAndBusinessBusinessId(customerId, businessId);
+            return ResponseEntity.ok(Map.of("favorited", false));
+        }
+        Favorite fav = new Favorite();
+        fav.setCustomer(customerRef(customerId));
+        fav.setBusiness(businessRepository.findById(businessId).orElse(null));
+        favoriteRepository.save(fav);
+        return ResponseEntity.ok(Map.of("favorited", true));
+    }
+
+    private Customer customerRef(Long id) {
+        User u = userRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("User not found"));
+        if (!(u instanceof Customer customer)) {
+            throw new IllegalArgumentException("Only customers can have favourites");
+        }
+        return customer;
+    }
+
+    public record FavoritesResponse(List<Map<String, Object>> businesses) {
+    }
+
+    @GetMapping("/api/favorites/{customerId}")
+    public List<Map<String, Object>> myFavorites(@PathVariable Long customerId) {
+        List<Map<String, Object>> out = new ArrayList<>();
+        favoriteRepository.findByCustomerUserId(customerId).forEach(fav -> {
+            Business b = fav.getBusiness();
+            out.add(Map.of(
+                    "favoriteId", fav.getFavoriteId(),
+                    "businessId", b.getBusinessId(),
+                    "businessName", b.getBusinessName(),
+                    "category", b.getBusinessCategory(),
+                    "description", b.getDescription() == null ? "" : b.getDescription(),
+                    "imageUrl", b.getImageUrl() == null ? "" : b.getImageUrl(),
+                    "operatingHours", b.getOperatingHours() == null ? "" : b.getOperatingHours()));
+        });
+        return out;
+    }
+
+    // ================= BOOKING SLOT CALENDAR (customer) =================
+
+    /**
+     * Day-by-day availability for one business+service+month:
+     * counts taken slots per day, so frontend colours red (full), yellow (one left), gray (closed).
+     */
+    @GetMapping("/api/slots/calendar")
+    public Map<String, Object> slotCalendar(@RequestParam Long businessId,
+                                            @RequestParam Long serviceId,
+                                            @RequestParam int year,
+                                            @RequestParam int month) {
+        Service service = serviceRepository.findById(serviceId).orElseThrow();
+        int slotMinutes = service.getSlotDurationMinutes();
+
+        List<Appointment> booked = appointmentRepository
+                .findByServiceBusinessBusinessId(businessId).stream()
+                .filter(a -> a.getService() != null && a.getService().getServiceId().equals(serviceId)
+                        && !"CANCELLED".equals(a.getStatus()))
+                .toList();
+
+        String prefix = String.format("%04d-%02d", year, month);
+        Map<String, Integer> takenPerDay = new TreeMap<>();
+        booked.forEach(a -> {
+            String d = a.getAppointmentDate().toString();
+            if (d.startsWith(prefix)) takenPerDay.merge(d, 1, Integer::sum);
+        });
+
+        // operating hours determine slot capacity per day
+        Business biz = businessRepository.findById(businessId).orElseThrow();
+        Map<String, Object> out = new HashMap<>();
+        out.put("slotMinutes", slotMinutes);
+        out.put("operatingHours", biz.getOperatingHours() == null ? "Mon-Sun 9:00-18:00" : biz.getOperatingHours());
+        out.put("takenPerDay", takenPerDay);
+        return out;
+    }
+
+    /** Free slots for one specific day (customer picks from these). */
+    @GetMapping("/api/slots/day")
+    public Map<String, Object> daySlots(@RequestParam Long serviceId, @RequestParam String date) {
+        Service service = serviceRepository.findById(serviceId).orElseThrow();
+        LocalDate d = LocalDate.parse(date);
+        int slotMinutes = service.getSlotDurationMinutes();
+
+        Set<LocalTime> taken = new HashSet<>();
+        appointmentRepository.findByServiceBusinessBusinessIdAndAppointmentDate(
+                        service.getBusiness().getBusinessId(), d).stream()
+                .filter(a -> a.getService() != null && a.getService().getServiceId().equals(serviceId)
+                        && !"CANCELLED".equals(a.getStatus()))
+                .forEach(a -> taken.add(a.getStartTime()));
+
+        // generate candidate slots 9:00-18:00
+        List<Map<String, Object>> slots = new ArrayList<>();
+        LocalTime t = LocalTime.of(9, 0);
+        while (!t.isAfter(LocalTime.of(18, 0).minusMinutes(slotMinutes))) {
+            boolean isTaken = taken.contains(t);
+            Map<String, Object> slot = new HashMap<>();
+            slot.put("time", t.toString());
+            slot.put("taken", isTaken);
+            slots.add(slot);
+            t = t.plusMinutes(slotMinutes);
+        }
+        return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots);
+    }
+
+    // ================= AI STAFF ASSIGNMENT (manager) =================
+
+    /**
+     * AI picks the best staff for an unassigned booking, considering approved
+     * leave (MC/family issue) so unavailable staff are skipped.
+     */
+    @PostMapping("/api/owner/ai-assign/{appointmentId}")
+    public ResponseEntity<?> aiAssign(@PathVariable Long appointmentId) {
+        Appointment a = appointmentRepository.findById(appointmentId).orElse(null);
+        if (a == null) return ResponseEntity.badRequest().body(Map.of("error", "Appointment not found"));
+        if (a.getService() == null) return ResponseEntity.badRequest().body(Map.of("error", "No service on appointment"));
+
+        Long businessId = a.getService().getBusiness().getBusinessId();
+        List<Staff> staffList = staffRepository.findByBusinessBusinessId(businessId);
+        if (staffList.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "No staff registered"));
+
+        LocalDate date = a.getAppointmentDate();
+
+        // staff on approved leave that day are excluded
+        Set<Long> onLeave = new HashSet<>();
+        staffLeaveRepository.findByStaffBusinessBusinessId(businessId).stream()
+                .filter(l -> "APPROVED".equals(l.getStatus()) && date.equals(l.getDate()))
+                .forEach(l -> onLeave.add(l.getStaff().getStaffId()));
+
+        // workload per staff that day
+        Map<Long, Integer> load = new HashMap<>();
+        appointmentRepository.findByServiceBusinessBusinessIdAndAppointmentDate(businessId, date).stream()
+                .filter(x -> !"CANCELLED".equals(x.getStatus()) && x.getStaff() != null)
+                .forEach(x -> load.merge(x.getStaff().getStaffId(), 1, Integer::sum));
+
+        // ask AI to choose among eligible staff
+        List<Map<String, Object>> eligible = new ArrayList<>();
+        for (Staff st : staffList) {
+            if (onLeave.contains(st.getStaffId())) continue;
+            Map<String, Object> info = new HashMap<>();
+            info.put("staffId", st.getStaffId());
+            info.put("name", st.getStaffName());
+            info.put("role", st.getRole());
+            info.put("loadThatDay", load.getOrDefault(st.getStaffId(), 0));
+            eligible.add(info);
+        }
+        if (eligible.isEmpty()) {
+            return ResponseEntity.ok(Map.of("assigned", false,
+                    "message", "All staff are on approved leave that day. Reschedule the appointment instead."));
+        }
+
+        try {
+            String prompt = """
+                    Booking: %s on %s at %s.
+                    Eligible staff (JSON): %s
+                    Pick the best staffId: prefer matching role to the service category and balancing workload.
+                    Respond ONLY: {"staffId": <number>, "reason": "short reason"}
+                    """.formatted(
+                    a.getService().getServiceName(), date, a.getStartTime(),
+                    json.writeValueAsString(eligible));
+            String resp = callLlm(prompt);
+            JsonNode node = json.readTree(resp);
+            int staffId = node.path("staffId").asInt();
+            String reason = node.path("reason").asText("");
+            Staff chosen = staffRepository.findById((long) staffId).orElse(null);
+            if (chosen == null) throw new IllegalStateException("AI picked unknown staff");
+            a.setStaff(chosen);
+            appointmentRepository.save(a);
+            return ResponseEntity.ok(Map.of("assigned", true, "staffName", chosen.getStaffName(),
+                    "role", chosen.getRole(), "reason", reason));
+        } catch (Exception e) {
+            // fallback: least-loaded eligible staff
+            Staff fallback = eligible.stream()
+                    .min(Comparator.comparingInt(m -> (int) m.get("loadThatDay")))
+                    .map(m -> staffRepository.findById((Long) m.get("staffId")).orElse(null))
+                    .orElse(null);
+            if (fallback == null) return ResponseEntity.status(502).body(Map.of("error", e.getMessage()));
+            a.setStaff(fallback);
+            appointmentRepository.save(a);
+            return ResponseEntity.ok(Map.of("assigned", true, "staffName", fallback.getStaffName(),
+                    "role", fallback.getRole(), "reason", "AI unavailable — assigned least-loaded staff as fallback"));
+        }
+    }
+
+    private String callLlm(String prompt) throws Exception {
+        String body = json.writeValueAsString(Map.of(
+                "model", model,
+                "messages", List.of(Map.of("role", "user", "content", prompt)),
+                "temperature", 0.2));
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(baseUrl + "/chat/completions"))
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .timeout(Duration.ofSeconds(45))
+                .POST(HttpRequest.BodyPublishers.ofString(body))
+                .build();
+        HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+        JsonNode root = json.readTree(response.body());
+        String content = root.path("choices").path(0).path("message").path("content").asText();
+        int start = content.indexOf('{');
+        int end = content.lastIndexOf('}');
+        return (start >= 0 && end > start) ? content.substring(start, end + 1) : "{}";
+    }
+
+    // ================= STAFF LEAVE (manager approves) =================
+
+    public record LeaveRequest(Long staffId, String date, String reason) {
+    }
+
+    @PostMapping("/api/owner/leave")
+    public ResponseEntity<?> reportLeave(@RequestBody LeaveRequest req) {
+        Staff staff = staffRepository.findById(req.staffId()).orElse(null);
+        if (staff == null) return ResponseEntity.badRequest().body(Map.of("error", "Staff not found"));
+        StaffLeave leave = new StaffLeave();
+        leave.setStaff(staff);
+        leave.setDate(LocalDate.parse(req.date()));
+        leave.setReason(req.reason());
+        leave.setStatus("PENDING");
+        return ResponseEntity.ok(staffLeaveRepository.save(leave));
+    }
+
+    @GetMapping("/api/owner/leave/{businessId}")
+    public List<StaffLeave> listLeave(@PathVariable Long businessId) {
+        return staffLeaveRepository.findByStaffBusinessBusinessId(businessId);
+    }
+
+    @PutMapping("/api/owner/leave/{leaveId}/status")
+    public ResponseEntity<?> decideLeave(@PathVariable Long leaveId, @RequestBody Map<String, String> body) {
+        StaffLeave leave = staffLeaveRepository.findById(leaveId).orElse(null);
+        if (leave == null) return ResponseEntity.badRequest().body(Map.of("error", "Leave not found"));
+        String status = body.get("status").toUpperCase();
+        if (!List.of("APPROVED", "REJECTED").contains(status)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid status"));
+        }
+        leave.setStatus(status);
+        return ResponseEntity.ok(staffLeaveRepository.save(leave));
+    }
+
+    /** Staff reports their own unavailable day. */
+    @PostMapping("/api/staff/unavailable")
+    public ResponseEntity<?> reportUnavailable(@RequestBody LeaveRequest req) {
+        Staff staff = staffRepository.findById(req.staffId()).orElse(null);
+        if (staff == null) return ResponseEntity.badRequest().body(Map.of("error", "Staff not found"));
+        StaffLeave leave = new StaffLeave();
+        leave.setStaff(staff);
+        leave.setDate(LocalDate.parse(req.date()));
+        leave.setReason(req.reason() == null ? "Unavailable" : req.reason());
+        leave.setStatus("PENDING");
+        return ResponseEntity.ok(staffLeaveRepository.save(leave));
+    }
+
+    @GetMapping("/api/staff/unavailable/{staffId}")
+    public List<StaffLeave> myUnavailable(@PathVariable Long staffId) {
+        return staffLeaveRepository.findByStaffStaffId(staffId);
+    }
+
+    // ================= PROMOTIONS with business name =================
+
+    @GetMapping("/api/owner/public-promotions")
+    public List<Map<String, Object>> publicPromotions() {
+        LocalDate today = LocalDate.now();
+        List<Map<String, Object>> out = new ArrayList<>();
+        promotionRepository.findAll().stream()
+                .filter(p -> "ACTIVE".equals(p.getStatus()))
+                .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
+                .forEach(p -> out.add(Map.of(
+                        "promotionId", p.getPromotionId(),
+                        "title", p.getTitle(),
+                        "description", p.getDescription() == null ? "" : p.getDescription(),
+                        "expiryDate", p.getExpiryDate() == null ? "" : p.getExpiryDate().toString(),
+                        "businessName", p.getBusiness() != null ? p.getBusiness().getBusinessName() : "",
+                        "businessId", p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0L)));
+        return out;
+    }
+}
