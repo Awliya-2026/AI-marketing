@@ -199,6 +199,16 @@ public class OwnerController {
         return promotionRepository.findAll();
     }
 
+    /** Public endpoint: customers browse active promotions (only ACTIVE ones, not expired). */
+    @GetMapping("/public-promotions")
+    public List<com.hackathon.bookingsystem.entity.Promotion> publicPromotions() {
+        java.time.LocalDate today = java.time.LocalDate.now();
+        return promotionRepository.findAll().stream()
+                .filter(p -> "ACTIVE".equals(p.getStatus()))
+                .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
+                .toList();
+    }
+
     private String callLlmForPromotion(String prompt) {
         try {
             String body = json.writeValueAsString(java.util.Map.of(

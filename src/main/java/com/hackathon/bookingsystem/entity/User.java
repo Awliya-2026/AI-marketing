@@ -26,6 +26,14 @@ public abstract class User {
 
     private String accountStatus = "ACTIVE";
 
+    // optional profile details (editable from the account page)
+    private String gender;
+
+    private Integer age;
+
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    private String cardNumber; // optional payment card, never shown back in JSON
+
     public User() {
     }
 
@@ -93,5 +101,29 @@ public abstract class User {
 
     public void setAccountStatus(String accountStatus) {
         this.accountStatus = accountStatus;
+    }
+
+    public String getGender() {
+        return gender;
+    }
+
+    public void setGender(String gender) {
+        this.gender = gender;
+    }
+
+    public Integer getAge() {
+        return age;
+    }
+
+    public void setAge(Integer age) {
+        this.age = age;
+    }
+
+    public String getCardNumber() {
+        return cardNumber;
+    }
+
+    public void setCardNumber(String cardNumber) {
+        this.cardNumber = cardNumber;
     }
 }

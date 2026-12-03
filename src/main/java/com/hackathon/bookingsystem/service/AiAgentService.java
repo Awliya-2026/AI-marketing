@@ -88,6 +88,11 @@ public class AiAgentService {
                 : new ChatSession(user);
         session = chatSessionRepository.save(session);
 
+        // Owners don't book — route them to the marketing/business helper instead
+        if (user instanceof com.hackathon.bookingsystem.entity.BusinessOwner) {
+            return marketingHelper(userMessage, userId);
+        }
+
         String decision = callLlm(user.getUserId(), userMessage);
         String actionType = extractField(decision, "action");
         if (actionType == null) actionType = "REPLY";
@@ -103,6 +108,41 @@ public class AiAgentService {
         }
         agentActionRepository.save(action);
         return reply;
+    }
+
+    /**
+     * Business-owner AI helper: business growth advisor instead of booking assistant.
+     * Suggests promos, pricing ideas, no-show reduction, etc.
+     */
+    private String marketingHelper(String ownerMessage, Long ownerId) {
+        String system = """
+                You are BookFlow's business assistant for a business owner (user #%d).
+                They do NOT book appointments — you advise on growing their business:
+                promotion ideas, pricing suggestions, reducing no-shows, filling quiet slots,
+                improving customer reviews. Keep answers practical and under 120 words.
+                If they ask to book something, remind them customers do the bookings and
+                redirect to business advice.
+                """.formatted(ownerId);
+        try {
+            String body = json.writeValueAsString(java.util.Map.of(
+                    "model", model,
+                    "messages", List.of(
+                            java.util.Map.of("role", "system", "content", system),
+                            java.util.Map.of("role", "user", "content", ownerMessage)),
+                    "temperature", 0.6));
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/chat/completions"))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(45))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = json.readTree(response.body());
+            return root.path("choices").path(0).path("message").path("content").asText();
+        } catch (Exception e) {
+            return "Business assistant unavailable: " + e.getMessage();
+        }
     }
 
     private String executeAction(String decision, String actionType, String userMessage, Long userId) {

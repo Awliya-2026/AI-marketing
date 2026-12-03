@@ -85,11 +85,11 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 <nav>
   <span class="logo">📅 BookFlow</span>
   <a onclick="showPage('browse')">Browse</a>
+  <a onclick="showPage('promotions')">Promotions</a>
   <a onclick="showPage('mybookings')">My Bookings</a>
   <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">Dashboard</a>
-  <a onclick="showPage('auth')">Login</a>
   <span class="spacer"></span>
-  <span id="nav-user"></span>
+  <a id="nav-user" onclick="showPage('auth')">Login / Sign up</a>
 </nav>
 
 <main>
@@ -117,6 +117,30 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
     <div id="bookings-list"></div>
+  </section>
+
+  <!-- PROMOTIONS (public) -->
+  <section id="page-promotions" class="page">
+    <h1>Current promotions</h1>
+    <div id="public-promo-list" class="grid"></div>
+  </section>
+
+  <!-- MY ACCOUNT -->
+  <section id="page-account" class="page">
+    <h1>My account</h1>
+    <div class="card" style="max-width:520px">
+      <p class="muted" id="acct-role"></p>
+      <label>Full name</label><input id="acct-name">
+      <label>Phone number</label><input id="acct-phone">
+      <label>Gender</label>
+      <select id="acct-gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select>
+      <label>Age</label><input id="acct-age" type="number" min="1" max="120">
+      <label>Payment card (optional — for faster checkout later)</label>
+      <input id="acct-card" placeholder="•••• •••• •••• ••••">
+      <button onclick="saveAccount()">Save profile</button>
+      <button class="danger" style="margin-left:8px" onclick="logout()">Logout</button>
+      <div id="acct-msg" class="msg"></div>
+    </div>
   </section>
 
   <!-- OWNER DASHBOARD -->
@@ -176,24 +200,33 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
     </div>
   </section>
 
-  <!-- AUTH -->
+  <!-- AUTH (guest view) -->
   <section id="page-auth" class="page">
-    <div class="grid">
-      <div class="card">
-        <h2>Login</h2>
+    <div style="max-width:420px;margin:0 auto">
+      <div class="card" id="login-card">
+        <h2>Welcome back</h2>
         <label>Email</label><input type="email" id="login-email">
         <label>Password</label><input type="password" id="login-password">
-        <button onclick="login()">Login</button>
+        <button onclick="login()" style="width:100%">Login</button>
+        <p class="muted" style="text-align:center;margin-top:12px">
+          No account yet? <a href="#" onclick="toggleAuth('register');return false" style="color:var(--primary)">Register here</a>
+        </p>
+        <p class="muted" style="text-align:center">
+          Just looking around? <a href="#" onclick="browseAsGuest();return false" style="color:var(--primary)">Browse as guest</a>
+        </p>
         <div id="login-msg" class="msg"></div>
       </div>
-      <div class="card">
-        <h2>Register</h2>
+      <div class="card hidden" id="register-card">
+        <h2>Create account</h2>
         <label>Full name</label><input id="reg-name">
         <label>Email</label><input type="email" id="reg-email">
         <label>Password</label><input type="password" id="reg-password">
         <label>Role</label>
-        <select id="reg-role"><option value="CUSTOMER">Customer</option><option value="OWNER">Business Owner</option></select>
-        <button class="secondary" onclick="register()">Create account</button>
+        <select id="reg-role"><option value="CUSTOMER">Customer — I want to book appointments</option><option value="OWNER">Business Owner — I want to offer services</option></select>
+        <button class="secondary" onclick="register()" style="width:100%">Create account</button>
+        <p class="muted" style="text-align:center;margin-top:12px">
+          Already have an account? <a href="#" onclick="toggleAuth('login');return false" style="color:var(--primary)">Login here</a>
+        </p>
         <div id="reg-msg" class="msg"></div>
       </div>
     </div>
@@ -204,11 +237,11 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 <button id="chat-fab" onclick="toggleChat()" title="AI Assistant">🤖</button>
 <div id="chat-widget">
   <div id="chat-header">
-    <span>AI Booking Assistant</span>
+    <span id="chat-title">AI Booking Assistant</span>
     <button id="chat-close" onclick="toggleChat()" title="Close">✕</button>
   </div>
   <div id="chat-messages">
-    <div class="msg-ai">Hi! I'm your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm" or "show my bookings".</div>
+    <div class="msg-ai" id="chat-greeting">Hi! I'm your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm" or "show my bookings".</div>
   </div>
   <div id="chat-input-row">
     <input id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
@@ -226,7 +259,35 @@ function showPage(name) {
   document.getElementById('page-' + name).classList.add('active');
   if (name === 'browse') loadBusinesses();
   if (name === 'mybookings') loadMyBookings();
+  if (name === 'promotions') loadPublicPromotions();
   if (name === 'dashboard') loadDashboard();
+  if (name === 'account') loadAccount();
+  if (name === 'auth') { if (state.user) showPage('account'); }
+}
+
+function toggleAuth(which) {
+  document.getElementById('login-card').classList.toggle('hidden', which !== 'login');
+  document.getElementById('register-card').classList.toggle('hidden', which !== 'register');
+}
+
+function browseAsGuest() {
+  showPage('browse');
+}
+
+function updateNavUser() {
+  const el = document.getElementById('nav-user');
+  if (state.user) {
+    el.textContent = state.user.fullName + ' (' + (state.user.role === 'BusinessOwner' ? 'Owner' : 'Customer') + ')';
+  } else {
+    el.textContent = 'Login / Sign up';
+    document.getElementById('nav-dashboard').classList.add('hidden');
+  }
+}
+
+function logout() {
+  state.user = null;
+  updateNavUser();
+  showPage('browse');
 }
 
 // ---------- owner dashboard ----------
@@ -507,15 +568,14 @@ async function login() {
   const body = await res.json();
   if (res.ok) {
     state.user = body;
-    document.getElementById('nav-user').textContent = `${body.role}: user #${body.userId}`;
-    // owners get the dashboard nav entry
+    updateNavUser();
     if (body.role === 'BusinessOwner') {
       document.getElementById('nav-dashboard').classList.remove('hidden');
-      setTimeout(() => showPage('dashboard'), 600);
+      setTimeout(() => showPage('dashboard'), 400);
     } else {
-      setTimeout(() => showPage('browse'), 600);
+      setTimeout(() => showPage('browse'), 400);
     }
-    msg.className = 'msg success'; msg.textContent = 'Welcome! ' + body.dashboard;
+    msg.className = 'msg success'; msg.textContent = 'Welcome back, ' + body.fullName + '!';
   } else {
     msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.';
   }
@@ -535,14 +595,74 @@ async function register() {
   const body = await res.json();
   if (res.ok) {
     msg.className = 'msg success'; msg.textContent = 'Account created! You can login now.';
+    setTimeout(() => toggleAuth('login'), 800);
   } else {
     msg.className = 'msg error'; msg.textContent = body.error || 'Registration failed.';
   }
 }
 
+// ---------- account profile ----------
+async function loadAccount() {
+  if (!state.user) { showPage('auth'); return; }
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  document.getElementById('acct-role').textContent = p.role + ' · ' + p.email;
+  document.getElementById('acct-name').value = p.fullName || '';
+  document.getElementById('acct-phone').value = p.phoneNumber || '';
+  document.getElementById('acct-gender').value = p.gender || '';
+  document.getElementById('acct-age').value = p.age || '';
+  document.getElementById('acct-card').value = '';
+  document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
+}
+
+async function saveAccount() {
+  const msg = document.getElementById('acct-msg');
+  const res = await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: document.getElementById('acct-name').value,
+      phoneNumber: document.getElementById('acct-phone').value,
+      gender: document.getElementById('acct-gender').value,
+      age: document.getElementById('acct-age').value ? parseInt(document.getElementById('acct-age').value) : null,
+      cardNumber: document.getElementById('acct-card').value || null })
+  });
+  if (res.ok) {
+    state.user.fullName = document.getElementById('acct-name').value;
+    updateNavUser();
+    msg.className = 'msg success'; msg.textContent = 'Profile saved.';
+  } else {
+    msg.className = 'msg error'; msg.textContent = 'Save failed.';
+  }
+}
+
+// ---------- public promotions ----------
+async function loadPublicPromotions() {
+  const data = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const el = document.getElementById('public-promo-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No active promotions right now — check back soon!</div>'; return; }
+  data.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.innerHTML = `<h2>🎁 ${p.title}</h2>
+      <p style="margin:8px 0">${p.description || ''}</p>
+      <p class="muted">Valid until ${p.expiryDate || '—'}</p>`;
+    el.appendChild(card);
+  });
+}
+
 // ---------- AI chat ----------
 function toggleChat() {
   document.getElementById('chat-widget').classList.toggle('open');
+  // adapt the agent persona to who's chatting
+  const title = document.getElementById('chat-title');
+  const greeting = document.getElementById('chat-greeting');
+  if (state.user && state.user.role === 'BusinessOwner') {
+    title.textContent = 'AI Business Assistant';
+    greeting.textContent = "Hi! I'm your business assistant — ask me for promotion ideas, pricing advice, or how to fill quiet slots.";
+  } else {
+    title.textContent = 'AI Booking Assistant';
+    greeting.textContent = 'Hi! I\'m your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm".';
+  }
 }
 
 async function sendChat() {

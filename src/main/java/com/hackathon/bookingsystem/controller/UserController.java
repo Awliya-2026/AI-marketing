@@ -45,8 +45,45 @@ public class UserController {
                 .<ResponseEntity<?>>map(u -> ResponseEntity.ok(Map.of(
                         "userId", u.getUserId(),
                         "role", u.getClass().getSimpleName(),
+                        "fullName", u.getFullName(),
                         "dashboard", u.getDashboardSummary()))) // polymorphic method call
                 .orElseGet(() -> ResponseEntity.status(401).body(Map.of("error", "Invalid email or password")));
+    }
+
+    /** Account profile view (no password/card details returned). */
+    @GetMapping("/{userId}")
+    public ResponseEntity<?> getProfile(@PathVariable Long userId) {
+        return userRepository.findById(userId)
+                .<ResponseEntity<?>>map(u -> ResponseEntity.ok(Map.of(
+                        "userId", u.getUserId(),
+                        "fullName", u.getFullName(),
+                        "email", u.getEmail(),
+                        "phoneNumber", u.getPhoneNumber() == null ? "" : u.getPhoneNumber(),
+                        "gender", u.getGender() == null ? "" : u.getGender(),
+                        "age", u.getAge() == null ? "" : u.getAge(),
+                        "hasCard", u.getCardNumber() != null && !u.getCardNumber().isBlank(),
+                        "role", u.getClass().getSimpleName())))
+                .orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    /** Profile update: name, phone, gender, age, card (optional payment detail). */
+    public record ProfileRequest(String fullName, String phoneNumber, String gender,
+                                 Integer age, String cardNumber) {
+    }
+
+    @PutMapping("/{userId}")
+    public ResponseEntity<?> updateProfile(@PathVariable Long userId, @RequestBody ProfileRequest req) {
+        return userRepository.findById(userId)
+                .<ResponseEntity<?>>map(u -> {
+                    if (req.fullName() != null && !req.fullName().isBlank()) u.setFullName(req.fullName());
+                    if (req.phoneNumber() != null) u.setPhoneNumber(req.phoneNumber());
+                    if (req.gender() != null && !req.gender().isBlank()) u.setGender(req.gender());
+                    if (req.age() != null) u.setAge(req.age());
+                    if (req.cardNumber() != null && !req.cardNumber().isBlank()) u.setCardNumber(req.cardNumber());
+                    userRepository.save(u);
+                    return ResponseEntity.ok(Map.of("updated", true));
+                })
+                .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/businesses")
