@@ -32,6 +32,30 @@ nav .logo { color: var(--secondary); }
 nav .logo { font-size: 1.3rem; font-weight: 700; }
 nav a { color: #dbeafe; text-decoration: none; cursor: pointer; padding: 6px 10px; border-radius: 6px; }
 nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
+nav a.nav-active { background: var(--secondary) !important; color: var(--text) !important; font-weight: 700; }
+body.dark-mode nav a.nav-active { background: var(--dark-accent) !important; color: #171717 !important; }
+#nav-theme { margin-left: 4px; font-size: 1rem; padding: 6px 10px; }
+/* calendar day hover for all calendar grids */
+#booking-calendar > div:hover:not([style*="not-allowed"]),
+#my-calendar > div:hover,
+#staff-calendar > div:hover,
+#calendar > div:hover,
+#leave-mini-calendar > div:hover,
+#unavail-mini-calendar > div:hover {
+  outline: 2px dashed var(--secondary);
+  outline-offset: -2px;
+}
+/* selected/viewed day: solid full highlight (per-calendar JS handles state) */
+#my-calendar > div.my-day-selected,
+#staff-calendar > div.my-day-selected {
+  outline: 3px solid var(--primary) !important;
+  outline-offset: -2px !important;
+  font-weight: 700;
+}
+body.dark-mode #my-calendar > div.my-day-selected,
+body.dark-mode #staff-calendar > div.my-day-selected {
+  outline-color: var(--dark-accent) !important;
+}
 nav .spacer { flex: 1; }
 nav #nav-user { font-size: .9rem; color: #bfdbfe; }
 main { max-width: 960px; margin: 0 auto; padding: 24px 16px; }
@@ -191,6 +215,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
   <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
   <span class="spacer"></span>
+  <button type="button" id="nav-theme" class="setting-control" aria-pressed="false" onclick="event.stopPropagation();toggleTheme()" title="Light / dark mode">🌙</button>
   <span id="nav-user-wrap" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;cursor:pointer" onclick="showPage(state.user ? 'account' : 'auth')">
     <a id="nav-user" style="padding:0">Login / Sign up</a>
     <span id="nav-rank" class="hidden" style="font-size:.68rem;color:#bfdbfe"></span>
@@ -681,6 +706,16 @@ let state = { user: null, services: [], selectedService: null };
 // ---------- navigation ----------
 function showPage(name) {
   state.currentPage = name;
+  // nav active state: highlight the tab for the current page
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('nav-active'));
+  const map = { browse: 'nav-browse', promotions: 'nav-promotions', mybookings: 'nav-mybookings',
+    vouchers: 'nav-vouchers', favorites: 'nav-favorites', dashboard: 'nav-dashboard',
+    services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
+  const activeId = map[name];
+  if (activeId) {
+    const el = document.getElementById(activeId);
+    if (el) el.classList.add('nav-active');
+  }
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
   const customerPage = ['browse', 'services', 'mybookings', 'favorites', 'promotions', 'vouchers'].includes(name)
@@ -688,6 +723,7 @@ function showPage(name) {
   document.body.classList.toggle('customer-view', customerPage);
   if (name === 'browse') {
     if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+document.addEventListener('DOMContentLoaded', () => { const dark = document.body.classList.contains('dark-mode'); const navBtn = document.getElementById('nav-theme'); if (navBtn) { navBtn.textContent = dark ? '☀️' : '🌙'; navBtn.setAttribute('aria-pressed', String(dark)); } });
     loadBusinesses();
   }
   if (name === 'mybookings') loadMyBookings();
@@ -1114,13 +1150,15 @@ function renderCalendar() {
     if (count >= maxPerDay && count > 0) { bg = '#fee2e2'; border = '#fca5a5'; }
     else if (count > 0) { bg = '#dcfce7'; border = '#86efac'; }
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
-    html += `<div onclick="showDay('${dateStr}'); leaveClick && leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    const selCls = ownerSelectedDay === dateStr ? 'my-day-selected' : '';
+    html += `<div data-date="${dateStr}" class="${selCls}" onclick="ownerSelectedDay='${dateStr}'; document.querySelectorAll('#calendar [data-date]').forEach(c=>c.classList.toggle('my-day-selected', c.dataset.date===ownerSelectedDay)); showDay('${dateStr}'); if (typeof leaveClick==='function') leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.7rem">${count} booking${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
   document.getElementById('calendar').innerHTML = html;
 }
 
+let ownerSelectedDay = null;
 let statusTabFilter = 'ALL';
 function setStatusTab(btn) {
   document.querySelectorAll('.status-tab').forEach(b => b.style.background = '');
@@ -1405,7 +1443,8 @@ function renderStaffCalendar() {
     const bg = count > 0 ? '#f3e3e9' : '#fff';
     const border = count > 0 ? 'var(--primary)' : 'var(--border)';
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
-    html += `<div data-date="${dateStr}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    const selCls = staffSelectedDay === dateStr ? 'my-day-selected' : '';
+    html += `<div data-date="${dateStr}" class="${selCls}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.65rem">${count} appt${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
@@ -1422,13 +1461,13 @@ function LocalDateTimeStub(a) {
   return new Date(a.appointmentDate + 'T' + t[0] + ':' + t[1]).getTime();
 }
 
+let staffSelectedDay = null;
 function staffDay(dateStr) {
   const el = document.getElementById('staff-day-detail');
-  // highlight the clicked day on the staff calendar
+  // remember selection; class-based highlight survives re-renders
+  staffSelectedDay = dateStr;
   document.querySelectorAll('#staff-calendar [data-date]').forEach(cell => {
-    const on = cell.dataset.date === dateStr;
-    cell.style.outline = on ? '3px solid var(--primary)' : '';
-    cell.style.outlineOffset = on ? '-2px' : '';
+    cell.classList.toggle('my-day-selected', cell.dataset.date === staffSelectedDay);
   });
   const list = myAppointments.filter(a => a.appointmentDate === dateStr && a.status !== 'CANCELLED');
   if (!list.length) { el.innerHTML = `<p class="muted">No appointments on ${dateStr}.</p>`; return; }
@@ -1918,12 +1957,14 @@ async function renderBookingCalendar() {
     const past = dateStr < todayStr;
     const closed = closedDow.includes(dowNum) || past;
     const full = count >= capacity;
+    const selected = bookingSelectedDay === dateStr;
     let bg = '#fff', border = 'var(--border)', color = 'var(--text)', action = `pickDay('${dateStr}')`;
     if (closed) { bg = '#e5e5e0'; border = '#d8d8d2'; color = '#999'; action = 'void 0'; }
     else if (full) { bg = '#C74343'; border = '#C74343'; color = '#fff'; action = 'void 0'; }
     else if (count === capacity - 1) { bg = '#D99027'; border = '#D99027'; color = '#fff'; }
     else if (count > 0) { bg = '#f3e3e9'; border = '#e5c8d2'; }
-    html += `<div onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;color:${color}">
+    const selStyle = selected ? 'outline:3px solid var(--primary);outline-offset:-2px;font-weight:700;' : '';
+    html += `<div onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;color:${color};${selStyle}">
       <div>${day}</div>${count > 0 && !full && !closed ? `<div style="font-size:.65rem">${count} booked</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
   }
   html += '</div>';
@@ -1942,7 +1983,9 @@ function bCalMonthChange(d) {
   renderBookingCalendar();
 }
 
+let bookingSelectedDay = null;
 async function pickDay(dateStr) {
+  bookingSelectedDay = dateStr;
   document.getElementById('booking-date').value = dateStr;
   document.getElementById('slot-section').classList.remove('hidden');
   const el = document.getElementById('slot-list');
@@ -2065,7 +2108,8 @@ function renderMyCalendar() {
     }
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
     const label = info ? `<div class="muted" style="font-size:.65rem">${info.ok + info.warn} appt</div>` : '';
-    html += `<div onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    const selCls = mySelectedDay === dateStr ? 'my-day-selected' : '';
+    html += `<div data-date="${dateStr}" class="${selCls}" onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${label}</div>`;
   }
   html += '</div>';
@@ -2073,6 +2117,10 @@ function renderMyCalendar() {
 }
 
 function myCalDay(dateStr) {
+  mySelectedDay = dateStr;
+  document.querySelectorAll('#my-calendar [data-date]').forEach(cell => {
+    cell.classList.toggle('my-day-selected', cell.dataset.date === mySelectedDay);
+  });
   setBookingFilter('ALL');
   const el = document.getElementById('bookings-list');
   const list = (customerBookings || []).filter(a => a.appointmentDate === dateStr);
@@ -2376,6 +2424,8 @@ function toggleTheme() {
   const enabled = document.body.classList.toggle('dark-mode');
   localStorage.setItem('servego-theme', enabled ? 'dark' : 'light');
   setSettingControl(document.getElementById('theme-toggle'), enabled);
+  const navBtn = document.getElementById('nav-theme');
+  if (navBtn) { navBtn.textContent = enabled ? '☀️' : '🌙'; navBtn.setAttribute('aria-pressed', String(enabled)); }
 }
 
 // ---------- public promotions ----------
