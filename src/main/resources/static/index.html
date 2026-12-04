@@ -551,6 +551,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
             <b id="promo-title"></b>
             <p id="promo-content" style="margin:6px 0"></p>
             <p class="muted">📅 Best time to publish: <span id="promo-time"></span></p>
+            <p class="muted">📆 Applicable: <span id="promo-day"></span> · ⏰ <span id="promo-when"></span></p>
             <p class="muted">💡 <span id="promo-reason"></span></p>
             <button onclick="approvePromotion()">Approve &amp; publish</button>
           </div>
@@ -564,6 +565,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <label>Description</label><input id="mp-desc">
         <label>Discount (RM)</label><input id="mp-discount" type="number">
         <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
+        <label>Applicable day (optional rule)</label>
+        <select id="mp-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+        <label>Applicable time window (optional)</label>
+        <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div>
         <label>Start date</label><input id="mp-start" type="date">
         <label>Expiry date</label><input id="mp-expiry" type="date">
         <button onclick="createPromoManually()">Publish promotion</button>
@@ -593,6 +598,12 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <h1>Bookings</h1>
     
 
+    <div class="card" style="border:2px solid var(--warning)">
+      <h2>⚠️ Unassigned bookings</h2>
+      <p class="muted">These need a staff member. Use 🤖 AI or pick manually.</p>
+      <div id="unassigned-list" style="margin-top:8px"></div>
+    </div>
+
     <div class="card">
       <h2>📅 Incoming Bookings</h2>
       <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
@@ -619,10 +630,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <b>📋 By status</b>
         <div id="status-list" style="margin-top:8px"></div>
       </div>
-      <div style="margin-top:16px">
-        <b>⚠️ Unassigned bookings</b> <span class="muted">(use 🤖 AI or pick manually)</span>
-        <div id="unassigned-list" style="margin-top:8px"></div>
-      </div>
+      
       <div style="margin-top:16px">
         <b>🌴 Staff leave / unavailable days</b>
         <details style="margin-top:6px">
@@ -983,7 +991,14 @@ async function loadStaffAndServiceFilters() {
 }
 
 async function loadOwnerBookings() {
+  const statusRank = s => s === 'BOOKED' ? 0 : s === 'RESCHEDULED' ? 1 : s === 'COMPLETED' ? 2 : s === 'NO_SHOW' ? 3 : 4;
   ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+  ownerBookings.sort((x, y) => {
+    const rx = statusRank(x.status), ry = statusRank(y.status);
+    if (rx !== ry) return rx - ry;
+    const dx = `${x.appointmentDate}T${x.startTime}`, dy = `${y.appointmentDate}T${y.startTime}`;
+    return dx.localeCompare(dy);
+  });
   renderUnassigned();
   renderLeaveList();
   renderStatusList();
@@ -1245,7 +1260,8 @@ function showDay(dateStr) {
   if (dateStr) lastDayShown = dateStr;
   const el = document.getElementById('day-detail');
   if (!dateStr) { el.innerHTML = ''; return; }
-  const bookings = filteredBookings().filter(a => a.appointmentDate === dateStr);
+  const bookings = filteredBookings().filter(a => a.appointmentDate === dateStr)
+    .sort((x, y) => x.startTime.localeCompare(y.startTime));
   if (!bookings.length) {
     el.innerHTML = `<p class="muted">No bookings on ${dateStr} with the current filters.</p>
       <button class="secondary" onclick="closeDay()">Close</button>`;
@@ -1259,7 +1275,7 @@ function showDay(dateStr) {
       <span class="muted">${a.customer ? a.customer.fullName : ''} · #${a.appointmentId}</span>
       <span class="badge ${a.status}">${a.status}</span></div>
       <div>${a.status === 'BOOKED' ? `
-        <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">Assign</button>
+        <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">${a.staff ? 'Re-assign' : 'Assign'}</button>
         <button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI</button>
         ${slotPassed(a) ? `
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
@@ -1417,7 +1433,13 @@ function staffCalChange(d) {
 }
 
 async function loadMySchedule() {
+  const statusRank = s2 => s2 === 'BOOKED' ? 0 : s2 === 'RESCHEDULED' ? 1 : s2 === 'COMPLETED' ? 2 : s2 === 'NO_SHOW' ? 3 : 4;
   myAppointments = await fetch(API + `/api/staff/schedule/${state.user.userId}`).then(r => r.json());
+  myAppointments.sort((x, y) => {
+    const rx = statusRank(x.status), ry = statusRank(y.status);
+    if (rx !== ry) return rx - ry;
+    return `${x.appointmentDate}T${x.startTime}`.localeCompare(`${y.appointmentDate}T${y.startTime}`);
+  });
   renderStaffCalendar();
 }
 
@@ -1650,7 +1672,7 @@ let rescheduleTarget = null;
 function openAssign(appointmentId, currentStaffId) {
   const sel = document.getElementById('cal-filter-staff');
   const dialog = document.getElementById('assign-dialog');
-  document.getElementById('assign-title').textContent = 'Assign staff for booking #' + appointmentId;
+  document.getElementById('assign-title').textContent = (currentStaffId ? 'Re-assign staff' : 'Assign staff') + ' for booking #' + appointmentId;
   const assignSel = document.getElementById('assign-staff-select');
   assignSel.innerHTML = '<option value="">Unassigned</option>' + sel.innerHTML;
   if (currentStaffId) assignSel.value = String(currentStaffId);
@@ -1719,6 +1741,8 @@ async function suggestPromotion() {
     document.getElementById('promo-title').textContent = body.title || 'Promotion';
     document.getElementById('promo-content').textContent = body.content || '';
     document.getElementById('promo-time').textContent = body.recommendedTime || '—';
+    document.getElementById('promo-day').textContent = body.applicableDay || 'Any day';
+    document.getElementById('promo-when').textContent = body.applicableTime || 'Any time';
     document.getElementById('promo-reason').textContent = body.reason || '';
     document.getElementById('promo-result').style.display = 'block';
     loadPromotions();
@@ -1736,7 +1760,8 @@ async function approvePromotion() {
   const res = await fetch(API + '/api/owner/promotions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      title: lastSuggestion.title, description: lastSuggestion.content,
+      title: lastSuggestion.title,
+      description: lastSuggestion.content + ' | Applicable: ' + (lastSuggestion.applicableDay || 'Any day') + ' ' + (lastSuggestion.applicableTime || ''),
       discountValue: 0, startDate: today, expiryDate: nextMonth })
   });
   if (res.ok) {
@@ -1756,7 +1781,9 @@ async function createPromoManually() {
   const res = await fetch(API + '/api/manager/promotions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ businessId: ownerBiz.businessId,
-      title, description: document.getElementById('mp-desc').value,
+      title, description: document.getElementById('mp-desc').value
+        + (document.getElementById('mp-day').value ? ' | Applicable: ' + document.getElementById('mp-day').value
+          + (document.getElementById('mp-from').value ? ' ' + document.getElementById('mp-from').value + '-' + document.getElementById('mp-to').value : '') : ''),
       discountValue: parseFloat(document.getElementById('mp-discount').value || '0'),
       voucherCode: document.getElementById('mp-code').value,
       startDate: start, expiryDate: expiry })

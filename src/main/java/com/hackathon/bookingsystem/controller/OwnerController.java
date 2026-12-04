@@ -267,7 +267,7 @@ public class OwnerController {
                 Owner instruction: "%s"
 
                 Respond with ONLY a JSON object:
-                {"title": "...", "content": "short promo message with a discount if appropriate", "recommendedTime": "e.g. Friday 7-9pm", "reason": "why this timing/content"}
+                {"title": "...", "content": "short promo message with a discount if appropriate", "applicableDay": "e.g. Monday (or Any day)", "applicableTime": "e.g. 8:00-10:00 (or Any time)", "recommendedTime": "e.g. publish Friday 7-9pm", "reason": "why this timing/content"}
                 """
                 .formatted(business.getBusinessName(), business.getBusinessCategory(),
                         serviceRepository.findByBusinessBusinessId(businessId).stream()
@@ -309,7 +309,15 @@ public class OwnerController {
 
     @GetMapping("/bookings/{businessId}")
     public List<Appointment> businessBookings(@PathVariable Long businessId) {
-        return appointmentRepository.findByServiceBusinessBusinessId(businessId);
+        List<Appointment> list = appointmentRepository.findByServiceBusinessBusinessId(businessId);
+        // upcoming first (by date+time), completed/no-show/cancelled last
+        Map<String, Integer> rank = Map.of("BOOKED", 0, "RESCHEDULED", 1, "COMPLETED", 2, "NO_SHOW", 3, "CANCELLED", 4);
+        list.sort((x, y) -> {
+            int rx = rank.getOrDefault(x.getStatus(), 5), ry = rank.getOrDefault(y.getStatus(), 5);
+            if (rx != ry) return rx - ry;
+            return (x.getAppointmentDate() + "T" + x.getStartTime()).compareTo(y.getAppointmentDate() + "T" + y.getStartTime());
+        });
+        return list;
     }
 
     public record StatusRequest(String status) {

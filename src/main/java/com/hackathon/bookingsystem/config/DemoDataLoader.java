@@ -181,17 +181,22 @@ public class DemoDataLoader implements CommandLineRunner {
             }
         }
 
-        // completed bookings earlier this month for revenue analytics
+        // completed bookings for revenue analytics — ONLY on dates in the past,
+        // so no completed appointment can appear in the future (business rule)
         LocalDate monthStart = today.withDayOfMonth(1);
+        long daysIntoMonth = java.time.temporal.ChronoUnit.DAYS.between(monthStart, today);
         for (int i = 0; i < 12; i++) {
-            Appointment done = new Appointment(ali, cleaning, monthStart.plusDays(i % 15), LocalTime.of(9, 0));
+            // spread within days already passed this month (day 0 = today counted as past-evening booking)
+            int offset = (int) (daysIntoMonth > 0 ? (i % Math.max(1, daysIntoMonth)) : 0);
+            Appointment done = new Appointment(ali, cleaning, monthStart.plusDays(offset), LocalTime.of(9, 0));
             done.setEndTime(LocalTime.of(9, 45));
             done.setStaff(drHana);
             done.setStatus("COMPLETED");
             appointmentRepository.save(done);
         }
         for (int i = 0; i < 8; i++) {
-            Appointment done = new Appointment(sara, haircut, monthStart.plusDays(i % 12), LocalTime.of(14, 0));
+            int offset = (int) (daysIntoMonth > 0 ? (i % Math.max(1, daysIntoMonth)) : 0);
+            Appointment done = new Appointment(sara, haircut, monthStart.plusDays(offset), LocalTime.of(14, 0));
             done.setEndTime(LocalTime.of(15, 0));
             done.setStaff(styKavitha);
             done.setStatus("COMPLETED");
