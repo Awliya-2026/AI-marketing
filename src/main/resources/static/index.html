@@ -187,6 +187,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
   <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
   <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
+  <a id="nav-services" class="hidden" onclick="showPage('services')">Services</a>
   <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
   <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
   <span class="spacer"></span>
@@ -509,8 +510,9 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   </section>
 
   <!-- MANAGER: BOOKINGS & SERVICES -->
-  <section id="page-ownermgr" class="page">
-    <h1>Bookings & Services</h1>
+  <section id="page-servicesmgr" class="page">
+    <h1>Services</h1>
+    <p class="muted">Manage your service catalogue and let the AI draft marketing ideas.</p>
     <div class="card">
       <h2>🤖 AI Marketing Assistant</h2>
       <details style="margin-top:10px">
@@ -542,6 +544,28 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <div id="mp-msg" class="msg"></div>
       </details>
     </div>
+    <div class="card">
+      <h2>✂️ Services</h2>
+      <div id="owner-services"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
+        <label>Service name</label><input id="svc-name">
+        <label>Description</label><input id="svc-desc">
+        <label>Price (RM)</label><input id="svc-price" type="number">
+        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
+        <label>Category (determines cancellation policy &amp; slot length)</label>
+        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
+        <option value="SALON">Salon (60-min slots, lenient fee)</option>
+        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
+        <button onclick="addService()">Add service</button>
+        <div id="svc-msg" class="msg"></div>
+      </details>
+    </div>
+  </section>
+
+  <section id="page-ownermgr" class="page">
+    <h1>Bookings</h1>
+    
 
     <div class="card">
       <h2>📅 Incoming Bookings</h2>
@@ -593,23 +617,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <h2>⭐ Customer Reviews</h2>
       <div id="reviews-list"><p class="muted">Loading…</p></div>
     </div>
-    <div class="card">
-      <h2>✂️ Services</h2>
-      <div id="owner-services"></div>
-      <details style="margin-top:10px">
-        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
-        <label>Service name</label><input id="svc-name">
-        <label>Description</label><input id="svc-desc">
-        <label>Price (RM)</label><input id="svc-price" type="number">
-        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
-        <label>Category (determines cancellation policy &amp; slot length)</label>
-        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
-        <option value="SALON">Salon (60-min slots, lenient fee)</option>
-        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
-        <button onclick="addService()">Add service</button>
-        <div id="svc-msg" class="msg"></div>
-      </details>
-    </div>
+    
   </section>
 
   <!-- AUTH (guest view) -->
@@ -688,6 +696,7 @@ function showPage(name) {
   if (name === 'vouchers') loadVoucherPage();
   if (name === 'dashboard') loadDashboard();
   if (name === 'ownermgr') loadOwnerMgr();
+  if (name === 'services') loadServicesPage();
   if (name === 'staffportal') loadStaffPortal();
   if (name === 'account') { loadAccount(); loadMarketingPref(); }
   if (name === 'auth') { if (state.user) showPage('account'); }
@@ -726,6 +735,7 @@ async function updateNavUser() {
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner);
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner);
   document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
+  document.getElementById('nav-services').classList.toggle('hidden', !owner);
   document.getElementById('nav-ownermgr').classList.toggle('hidden', !owner);
   if (state.user) {
     el.textContent = state.user.fullName;
@@ -1037,7 +1047,14 @@ async function loadReviews() {
   });
 }
 
-async function loadOwnerMgr() {
+async function loadServicesPage() {
+    if (!state.user || state.user.role !== 'BusinessOwner') return;
+    if (!ownerBiz) await loadDashboardData();
+    loadOwnerServices();
+    loadPromotions();
+  }
+
+  async function loadOwnerMgr() {
   renderLeaveMiniCalendar();
   if (!state.user || state.user.role !== 'BusinessOwner') return;
   if (!ownerBiz) await loadDashboardData();
