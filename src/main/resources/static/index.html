@@ -92,8 +92,86 @@ label { font-size: .85rem; color: var(--muted); font-weight: 600; }
 
 .stat-card { flex:1; min-width:140px; background:rgba(220,171,107,.15); border-radius:10px; padding:12px 16px; }
 .stat-num { font-size:1.5rem; font-weight:800; color:var(--primary-dark); }
-body.dark-mode { --bg:#1a1518; --card:#241d21; --text:#f3eef0; --muted:#b9a9b0; --border:#3d3238; }
+body.dark-mode {
+  --bg:#1a1518;
+  --card:#241d21;
+  --text:#f3eef0;
+  --muted:#F79EB4;
+  --border:#3d3238;
+  --dark-accent:#FDCD30;
+  --dark-secondary:#F79EB4;
+}
 body.dark-mode .card { box-shadow:0 1px 3px rgba(0,0,0,.4); }
+body.dark-mode h1,
+body.dark-mode h2,
+body.dark-mode .logo,
+body.dark-mode .promo-title,
+body.dark-mode .stat-num { color:var(--dark-accent); }
+body.dark-mode summary { color:var(--dark-accent) !important; }
+body.dark-mode .badge:not(.BOOKED):not(.CANCELLED):not(.COMPLETED):not(.PENDING):not(.APPROVED):not(.REJECTED):not(.RESCHEDULED) {
+  color:var(--dark-secondary);
+  background:rgba(247,158,180,.12);
+}
+body.dark-mode .voucher-code,
+body.dark-mode .promo-code { color:var(--dark-secondary); }
+body.dark-mode a { color:var(--dark-accent) !important; }
+body.dark-mode button:hover { background:var(--dark-accent); color:#171717; }
+body.dark-mode nav a:hover,
+body.dark-mode a:hover { background:rgba(253,205,48,.16); color:var(--dark-accent); }
+body.dark-mode button.secondary { color:#171717; }
+body.dark-mode #chat-fab { background:var(--dark-accent); color:#171717; }
+body:not(.dark-mode) .setting-control {
+  background:rgba(110,13,37,.1);
+  color:var(--primary);
+}
+.setting-control {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-width:64px;
+  padding:6px 12px;
+  border:0;
+  border-radius:999px;
+  font-size:.8rem;
+  font-weight:700;
+  line-height:1.2;
+}
+button.setting-control { cursor:pointer; }
+button.setting-control:hover { background:var(--secondary); color:var(--text); }
+body.dark-mode .setting-control {
+  background:rgba(247,158,180,.12);
+  color:var(--dark-secondary);
+}
+body.customer-view:not(.dark-mode) { --bg:#FFFEF5; --card:#FFFFFF; }
+.booking-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
+.booking-filter {
+  --filter-color:var(--info);
+  --filter-text:var(--info);
+  background:transparent;
+  color:var(--filter-text);
+  border:1px solid var(--filter-color);
+  padding:8px 14px;
+}
+.booking-filter[data-filter="RESCHEDULED"] { --filter-color:var(--warning); --filter-text:#754500; }
+.booking-filter[data-filter="COMPLETED"] { --filter-color:var(--success); --filter-text:var(--success); }
+.booking-filter[aria-pressed="true"] { background:var(--filter-color); color:#fff; }
+.booking-filter[aria-pressed="true"]:hover { background:var(--filter-color); }
+.booking-filter[data-filter="RESCHEDULED"][aria-pressed="true"] { color:var(--text); }
+.booking-count { margin-left:4px; font-size:.8em; }
+.booking-card .badge.BOOKED { background:rgba(71,123,158,.14); color:var(--info); }
+.booking-card .badge.RESCHEDULED { background:rgba(217,144,39,.18); color:#754500; }
+@media (max-width: 1100px) {
+  body.customer-view nav { flex-wrap:wrap; gap:8px; padding:10px 14px; }
+  body.customer-view nav .spacer { display:none; }
+  body.customer-view nav #nav-user-wrap { margin-left:auto; }
+}
+@media (max-width: 640px) {
+  body.customer-view nav .logo { flex-basis:100%; }
+  body.customer-view nav a { padding:6px 8px; font-size:.85rem; }
+  body.customer-view main { padding:16px 12px; }
+  body.customer-view #chat-widget { width:calc(100vw - 24px); right:12px; bottom:12px; }
+  body.customer-view #chat-fab { right:12px; bottom:12px; }
+}
 /* font roles */
 h1, h2, .logo, .promo-title { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; }
 .voucher-code, .promo-code { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.06em; background: rgba(220,171,107,.18); padding: 2px 8px; border-radius: 6px; font-weight: 700; }
@@ -167,11 +245,27 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <button class="secondary" onclick="hideBookingForm()">Cancel</button>
         <div id="booking-msg" class="msg"></div>
     </div>
+    <div id="booking-receipt" class="card hidden" aria-live="polite">
+        <h2>Booking confirmed</h2>
+        <p id="booking-receipt-summary"></p>
+        <button style="margin-top:10px" onclick="showPage('mybookings')">View calendar</button>
+    </div>
   </section>
 
   <!-- MY BOOKINGS -->
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
+    <div class="booking-filters" role="group" aria-label="Filter appointments by status">
+      <button type="button" class="booking-filter" data-filter="UPCOMING" aria-pressed="true" onclick="setBookingFilter('UPCOMING')">
+        Upcoming <span class="booking-count" id="booking-count-upcoming">0</span>
+      </button>
+      <button type="button" class="booking-filter" data-filter="RESCHEDULED" aria-pressed="false" onclick="setBookingFilter('RESCHEDULED')">
+        Reschedule <span class="booking-count" id="booking-count-rescheduled">0</span>
+      </button>
+      <button type="button" class="booking-filter" data-filter="COMPLETED" aria-pressed="false" onclick="setBookingFilter('COMPLETED')">
+        Completed <span class="booking-count" id="booking-count-completed">0</span>
+      </button>
+    </div>
     <div id="bookings-list"></div>
   </section>
 
@@ -245,23 +339,23 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <h2>⚙️ Settings & Support</h2>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>💌 Marketing & promotions</span>
-        <button class="secondary" id="mkt-toggle" style="padding:4px 10px;font-size:.8rem" onclick="toggleMarketing()">…</button>
+        <button type="button" class="setting-control" id="mkt-toggle" aria-pressed="false" onclick="toggleMarketing()">OFF</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>🌙 Dark mode</span>
-        <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="toggleTheme()">Toggle</button>
+        <button type="button" class="setting-control" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">OFF</button>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>🔔 Push notifications</span>
-        <span class="badge">ON</span>
+        <span class="setting-control">ON</span>
       </div>
       <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>📧 Email notifications</span>
-        <span class="badge">ON</span>
+        <span class="setting-control">ON</span>
       </div>
       <details style="margin-top:8px">
         <summary style="cursor:pointer;color:var(--primary)">📄 Terms of Service / business rules</summary>
-        <p class="muted" style="font-size:.85rem">ServeGo connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
+        <p class="muted" style="font-size:.85rem">ServeGo connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Vouchers are valid until their listed expiry date. Reviews can be submitted only for completed appointments. Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
       </details>
       <p class="muted" style="margin-top:10px">⭐ Rate ServeGo: <span style="color:var(--secondary)">★★★★☆</span> (we're flattered)</p>
     </div>
@@ -519,23 +613,13 @@ let state = { user: null, services: [], selectedService: null };
 function showPage(name) {
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
-  if (name === 'browse') if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
-loadBusinesses();
-
-async function doSearch() {
-  const q = document.getElementById('search-q').value;
-  const cat = document.getElementById('search-cat').value;
-  const price = document.getElementById('search-price').value;
-  const params = new URLSearchParams();
-  if (q) params.set('q', q);
-  if (cat) params.set('category', cat);
-  if (price) params.set('maxPrice', price);
-  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
-  const el = document.getElementById('business-list');
-  el.innerHTML = '';
-  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
-  renderBizCards(el, data);
-}
+  const customerPage = ['browse', 'services', 'mybookings', 'favorites', 'promotions', 'vouchers'].includes(name)
+    || (['account', 'auth'].includes(name) && (!state.user || state.user.role === 'Customer'));
+  document.body.classList.toggle('customer-view', customerPage);
+  if (name === 'browse') {
+    if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+    loadBusinesses();
+  }
   if (name === 'mybookings') loadMyBookings();
   if (name === 'promotions') loadPublicPromotions();
   if (name === 'favorites') loadFavoritesPage();
@@ -602,11 +686,18 @@ async function loadVoucherPage() {
   const aEl = document.getElementById('voucher-active');
   aEl.innerHTML = active.length ? '' : '<p class="muted">No active vouchers — claim one below or enter a code.</p>';
   active.forEach(v => {
-    const biz = v.business ? v.business.businessName : '';
-    aEl.insertAdjacentHTML('beforeend', `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-      <div><span class="voucher-code">${v.code}</span> <b>${v.title}</b> — RM${v.discountValue} off
-      <span class="muted">${biz} · valid until ${v.expiryDate || '—'}</span></div>
-      <span class="badge">${v.status}</span></div>`);
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><span class="voucher-code">${v.code}</span> <b>${v.title}</b> — RM${v.discountValue} off
+      <div class="muted">${v.business ? v.business.businessName : ''} · valid until ${v.expiryDate || '—'}</div></div>
+      <span class="badge">${v.status}</span>`;
+    if (v.business && v.business.businessId) {
+      const useButton = document.createElement('button');
+      useButton.textContent = 'Use now';
+      useButton.addEventListener('click', () => useVoucherNow(v.voucherId, v.business.businessId, v.business.businessName));
+      row.appendChild(useButton);
+    }
+    aEl.appendChild(row);
   });
   const rEl = document.getElementById('voucher-redeemed');
   rEl.innerHTML = redeemed.length ? '' : '<p class="muted">No redeemed vouchers yet.</p>';
@@ -637,7 +728,7 @@ async function claimVoucher(promoId) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customerId: state.user.userId, promotionId: promoId })
   }).then(r => r.json());
-  if (res.code) { alert('Voucher claimed! Code: ' + res.code); loadVoucherPage(); }
+  if (res.code) { alert('Voucher claimed! Code: ' + res.code); showPage('vouchers'); }
   else alert(res.error || 'Failed');
 }
 
@@ -651,6 +742,17 @@ async function claimByCode() {
   }).then(r => r.json());
   if (res.code) { msg.className = 'msg success'; msg.textContent = 'Voucher claimed: ' + res.code; loadVoucherPage(); }
   else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
+}
+
+async function useVoucherNow(voucherId, businessId, businessName) {
+  await loadServices(businessId, businessName);
+  if (!state.services.length) {
+    alert('This business has no services available to book.');
+    return;
+  }
+  const service = state.services[0];
+  await openBookingForm(service.serviceId, service.serviceName);
+  document.getElementById('booking-voucher').value = String(voucherId);
 }
 
 // ---------- owner dashboard ----------
@@ -1390,15 +1492,21 @@ async function loadBusinesses() {
         <b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
         <span class="muted">(${a.service && a.service.business ? a.service.business.businessName : ''})</span></div>`);
     });
-    const feed = await fetch(API + `/api/customer/feed/${state.user.userId}`).then(r => r.json());
+    const [feed, publicPromotions] = await Promise.all([
+      fetch(API + `/api/customer/feed/${state.user.userId}`).then(r => r.json()),
+      fetch(API + '/api/owner/public-promotions').then(r => r.json())
+    ]);
     feedCard.classList.toggle('hidden', feed.length === 0);
     const hf = document.getElementById('home-feed');
     hf.innerHTML = '';
     feed.slice(0, 4).forEach(p => {
+      const promotion = publicPromotions.find(item =>
+        item.businessId === p.businessId && item.title === p.title);
       hf.insertAdjacentHTML('beforeend', `<div class="card" style="min-width:220px;flex:1">
         <div class="muted" style="font-size:.75rem">${p.businessName}</div>
         <b class="promo-title">${p.title}</b>
-        <p class="muted" style="font-size:.85rem">${p.description.slice(0, 80)}</p></div>`);
+        <p class="muted" style="font-size:.85rem">${p.description.slice(0, 80)}</p>
+        ${promotion ? `<button onclick="claimVoucher(${promotion.promotionId})">Claim voucher</button>` : ''}</div>`);
     });
   } else {
     reminderCard.classList.add('hidden');
@@ -1437,7 +1545,7 @@ async function loadServices(businessId, name) {
   state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
   const biz = (await fetch(API + '/api/users/businesses').then(r => r.json())).find(b => b.businessId === businessId);
   document.getElementById('service-bizinfo').textContent =
-    biz ? `${biz.description || ''} · 🕒 ${biz.operatingHours || ''}` : '';
+    biz ? `${biz.description || ''} · 📍 ${biz.address || ''} · 🕒 ${biz.operatingHours || ''}` : '';
   document.getElementById('service-title').textContent = 'Services at ' + name;
   document.getElementById('booking-form').classList.add('hidden');
   const el = document.getElementById('service-list');
@@ -1448,6 +1556,7 @@ async function loadServices(businessId, name) {
     const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
     card.innerHTML = `${img}<h2>${s.serviceName}</h2>
       <p class="muted">${s.description || ''}</p>
+      <p class="muted">${biz && biz.businessCategory ? biz.businessCategory : ''}</p>
       <p style="margin:8px 0"><b>RM ${s.price}</b> · ${slotLabel(s)}</p>
       <button onclick="openBookingForm(${s.serviceId}, '${s.serviceName}')">Book</button>`;
     el.appendChild(card);
@@ -1467,6 +1576,7 @@ let bookingServiceBusinessId = null;
 
 async function openBookingForm(serviceId, name) {
   if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
+  document.getElementById('booking-receipt').classList.add('hidden');
   // load claimable vouchers into the dropdown
   const vSel = document.getElementById('booking-voucher');
   vSel.innerHTML = '<option value="">No voucher</option>';
@@ -1493,7 +1603,6 @@ function hideBookingForm() { document.getElementById('booking-form').classList.a
 const BMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 async function renderBookingCalendar() {
-  document.getElementById('booking-cal-label').textContent = BMONTHS[bCalMonth] + ' ' + bCalYear;
   const el = document.getElementById('booking-calendar');
   el.innerHTML = '<p class="muted">Loading…</p>';
   // per-day taken counts for this service
@@ -1591,36 +1700,85 @@ async function submitBooking() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customerId: state.user.userId, serviceId: state.selectedService, date, time })
   });
-  const voucherId = document.getElementById('booking-voucher').value;
-  if (voucherId) {
-    await fetch(API + `/api/customer/vouchers/${voucherId}/redeem`, { method: 'PUT' });
-  }
   const body = await res.json();
-  if (res.ok) {
-    msg.className = 'msg success';
-    msg.textContent = `Booked! ${date} at ${time}. Confirmation #${body.appointmentId}${voucherId ? ' · voucher redeemed 🎟️' : ''}`;
-    hideBookingForm();
-  } else {
+  if (!res.ok) {
     msg.className = 'msg error';
     msg.textContent = body.error || 'Booking failed.';
+    return;
   }
+  const voucherId = document.getElementById('booking-voucher').value;
+  let voucherMessage = '';
+  if (voucherId) {
+    const voucherResponse = await fetch(API + `/api/customer/vouchers/${voucherId}/redeem`, { method: 'PUT' });
+    if (voucherResponse.ok) {
+      voucherMessage = ' · voucher redeemed';
+    } else {
+      const voucherError = await voucherResponse.json();
+      voucherMessage = ` · booking confirmed, but voucher could not be redeemed: ${voucherError.error || 'please contact support'}`;
+    }
+  }
+  const bookedAt = body.bookingDateTime
+    ? new Date(body.bookingDateTime).toLocaleString(undefined, {
+      day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+    })
+    : 'confirmation time unavailable';
+  document.getElementById('booking-receipt-summary').textContent =
+    `Appointment ${body.appointmentId} · ${date} at ${time} · Booked on ${bookedAt}${voucherMessage}`;
+  document.getElementById('booking-receipt').classList.remove('hidden');
+  hideBookingForm();
+  if (voucherId && !voucherMessage.includes('could not')) loadVoucherPage();
 }
 
 // ---------- my bookings ----------
+let customerBookings = [];
+let bookingFilter = 'UPCOMING';
+
 async function loadMyBookings() {
   const el = document.getElementById('bookings-list');
   if (!state.user) { el.innerHTML = '<div class="card muted">Please login first.</div>'; return; }
-  const data = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
+  customerBookings = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
+  renderMyBookings();
+}
+
+function setBookingFilter(filter) {
+  bookingFilter = filter;
+  renderMyBookings();
+}
+
+function renderMyBookings() {
+  const el = document.getElementById('bookings-list');
+  const matchesFilter = {
+    UPCOMING: a => a.status === 'BOOKED',
+    RESCHEDULED: a => a.status === 'RESCHEDULED',
+    COMPLETED: a => a.status === 'COMPLETED'
+  };
+  const filters = Object.keys(matchesFilter);
+  filters.forEach(filter => {
+    const count = customerBookings.filter(matchesFilter[filter]).length;
+    document.getElementById(`booking-count-${filter.toLowerCase()}`).textContent = count;
+    const button = document.querySelector(`.booking-filter[data-filter="${filter}"]`);
+    const selected = filter === bookingFilter;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+
+  const data = customerBookings.filter(matchesFilter[bookingFilter]);
   el.innerHTML = '';
-  if (!data.length) { el.innerHTML = '<div class="card muted">No bookings yet. Go browse!</div>'; return; }
+  if (!customerBookings.length) { el.innerHTML = '<div class="card muted">No bookings yet. Go browse!</div>'; return; }
+  if (!data.length) {
+    const label = bookingFilter === 'UPCOMING' ? 'upcoming' : bookingFilter.toLowerCase();
+    el.innerHTML = `<div class="card muted">No ${label} appointments.</div>`;
+    return;
+  }
   data.forEach(a => {
     const card = document.createElement('div');
-    card.className = 'card';
+    card.className = 'card booking-card';
     const bizName = a.service && a.service.business ? a.service.business.businessName : '';
     card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <div>
         <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">${bizName}</div>
         <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
+        <div class="muted">Booked on ${a.bookingDateTime ? new Date(a.bookingDateTime).toLocaleString() : '—'}</div>
         <span class="badge ${a.status}">${a.status}</span>
       </div>
       <div style="display:flex;gap:6px">
@@ -1685,6 +1843,7 @@ async function submitReview(id) {
 }
 
 async function cancelBooking(id) {
+  if (!confirm('Cancel this appointment? A fee may apply under the business cancellation policy (Dental: 50% within 24 hours; Salon: RM10 for same-day cancellations; Hotel: full price within 48 hours).')) return;
   const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
   const body = await res.json();
   const feeEl = document.getElementById('fee-' + id);
@@ -1810,7 +1969,12 @@ async function loadMarketingPref() {
   if (!state.user) return;
   const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
   const btn = document.getElementById('mkt-toggle');
-  if (btn) btn.textContent = p.marketingPreference ? 'ON' : 'OFF';
+  if (btn) setSettingControl(btn, p.marketingPreference);
+}
+
+function setSettingControl(control, enabled) {
+  control.textContent = enabled ? 'ON' : 'OFF';
+  control.setAttribute('aria-pressed', String(enabled));
 }
 
 async function toggleMarketing() {
@@ -1820,12 +1984,13 @@ async function toggleMarketing() {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ marketingPreference: next })
   });
-  document.getElementById('mkt-toggle').textContent = next ? 'ON' : 'OFF';
+  setSettingControl(document.getElementById('mkt-toggle'), next);
 }
 
 function toggleTheme() {
-  document.body.classList.toggle('dark-mode');
-  localStorage.setItem('servego-theme', document.body.classList.contains('dark-mode') ? 'dark' : 'light');
+  const enabled = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('servego-theme', enabled ? 'dark' : 'light');
+  setSettingControl(document.getElementById('theme-toggle'), enabled);
 }
 
 // ---------- public promotions ----------
@@ -1857,23 +2022,6 @@ async function toggleFavorite(businessId, btn) {
   btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
-  if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
-loadBusinesses();
-
-async function doSearch() {
-  const q = document.getElementById('search-q').value;
-  const cat = document.getElementById('search-cat').value;
-  const price = document.getElementById('search-price').value;
-  const params = new URLSearchParams();
-  if (q) params.set('q', q);
-  if (cat) params.set('category', cat);
-  if (price) params.set('maxPrice', price);
-  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
-  const el = document.getElementById('business-list');
-  el.innerHTML = '';
-  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
-  renderBizCards(el, data);
-} // refresh star states
   loadFavorites();
 }
 
@@ -1944,7 +2092,10 @@ async function sendChat() {
   box.scrollTop = box.scrollHeight;
 }
 
-if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+document.body.classList.add('customer-view');
+const darkModeEnabled = localStorage.getItem('servego-theme') === 'dark';
+document.body.classList.toggle('dark-mode', darkModeEnabled);
+setSettingControl(document.getElementById('theme-toggle'), darkModeEnabled);
 loadBusinesses();
 
 async function doSearch() {
