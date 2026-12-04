@@ -181,7 +181,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 <body>
 <nav>
   <span class="logo">🛎️ TapBook</span>
-  <a id="nav-browse" onclick="showPage('browse')">Home</a>
+  <a id="nav-browse" onclick="servicesFromPage='browse';showPage('browse')">Home</a>
   <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
   <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
   <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
@@ -225,13 +225,14 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   </section>
 
   <section id="page-services" class="page">
-    <button class="secondary" onclick="showPage('browse')" style="margin-bottom:12px">◀ Back to businesses</button>
+    <button class="secondary" onclick="servicesBack()" style="margin-bottom:12px">◀ Back</button>
     <h1 id="service-title">Services</h1>
     <p class="muted" id="service-bizinfo"></p>
     <div id="service-list" class="grid"></div>
     <div id="booking-form" class="card hidden">
         <h2>Book: <span id="booking-service-name"></span></h2>
         <label>1. Pick a date (red = fully booked, yellow = one slot left, gray = closed)</label>
+        <b id="booking-cal-label" style="display:block;margin-bottom:6px"></b>
         <div id="booking-calendar" style="margin-bottom:10px"></div>
         <div id="slot-section" class="hidden">
         <label>2. Pick a free time slot</label>
@@ -255,7 +256,18 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <!-- MY BOOKINGS -->
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="myCalChange(-1)">◀</button>
+      <b id="my-cal-label" style="min-width:140px;text-align:center"></b>
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="myCalChange(1)">▶</button>
+    </div>
+    <div id="my-calendar"></div>
+    <div class="muted" style="margin:6px 0">
+      <span style="display:inline-block;width:12px;height:12px;background:#dcfce7;border:1px solid #86efac;border-radius:3px"></span> upcoming
+      &nbsp;<span style="display:inline-block;width:12px;height:12px;background:#faecd6;border:1px solid var(--warning);border-radius:3px"></span> rescheduled / needs attention
+    </div>
     <div class="booking-filters" role="group" aria-label="Filter appointments by status">
+      <button type="button" class="booking-filter" data-filter="ALL" aria-pressed="false" onclick="setBookingFilter('ALL')">All <span class="booking-count" id="booking-count-all">0</span></button>
       <button type="button" class="booking-filter" data-filter="UPCOMING" aria-pressed="true" onclick="setBookingFilter('UPCOMING')">
         Upcoming <span class="booking-count" id="booking-count-upcoming">0</span>
       </button>
@@ -283,6 +295,23 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <h2 style="margin-top:20px">⭐ Favourite businesses</h2>
     <div id="favorites-list" class="grid"></div>
   </section>
+
+  <!-- BOOKING DETAIL PAGE -->
+  <section id="page-bookingdetail" class="page">
+    <button class="secondary" onclick="backFromBookingDetail()" style="margin-bottom:12px">◀ Back to my bookings</button>
+    <h1>Booking detail</h1>
+    <div id="booking-detail-body"></div>
+  </section>
+
+  <!-- Customer reschedule dialog -->
+  <div id="resched-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>Reschedule appointment</h2>
+    <label>New date</label><input type="date" id="resched-date">
+    <label>New time</label><input type="time" id="resched-time">
+    <button onclick="confirmRescheduleCustomer()">Confirm new time</button>
+    <button type="button" class="secondary" onclick="document.getElementById('resched-dialog').classList.add('hidden')">Cancel</button>
+    <div id="resched-msg" class="msg"></div>
+  </div>
 
   <!-- VOUCHERS -->
   <section id="page-vouchers" class="page">
@@ -330,8 +359,16 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
     <div class="card" style="max-width:520px">
       <h2>🔒 Change password</h2>
-      <label>Current password</label><input type="password" id="pw-current">
-      <label>New password</label><input type="password" id="pw-new">
+      <label>Current password</label>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="pw-current" style="flex:1;margin:0">
+        <button type="button" class="setting-control" onclick="togglePw('pw-current', this)">👁</button>
+      </div>
+      <label>New password</label>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="pw-new" style="flex:1;margin:0">
+        <button type="button" class="setting-control" onclick="togglePw('pw-new', this)">👁</button>
+      </div>
       <button onclick="changePassword()">Update password</button>
       <div id="pw-msg" class="msg"></div>
     </div>
@@ -413,16 +450,18 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
 
     <div class="card">
+      <h2>🔔 Notifications
+        <button type="button" class="secondary" style="padding:3px 10px;font-size:.75rem;margin-left:8px" onclick="markAllRead()">Mark all read</button>
+      </h2>
+      <div id="notif-list"></div>
+    </div>
+
+    <div class="card">
       <h2>📆 Today's appointments <span class="muted" id="today-count" style="font-weight:400"></span></h2>
       <div id="today-list"></div>
     </div>
 
-    <div class="card">
-      <h2>🔔 Notifications
-        <button class="secondary" style="padding:3px 10px;font-size:.75rem;margin-left:8px" onclick="markAllRead()">Mark all read</button>
-      </h2>
-      <div id="notif-list"></div>
-    </div>
+    
 
     <div class="card">
       <h2>💡 Smart Recommendations</h2>
@@ -561,7 +600,11 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <div class="card" id="login-card">
         <h2>Welcome back</h2>
         <label>Email</label><input type="email" id="login-email">
-        <label>Password</label><input type="password" id="login-password">
+        <label>Password</label>
+        <div style="display:flex;gap:6px">
+          <input type="password" id="login-password" style="flex:1;margin:0">
+          <button type="button" class="setting-control" onclick="togglePw('login-password', this)">👁</button>
+        </div>
         <button onclick="login()" style="width:100%">Login</button>
         <p class="muted" style="text-align:center;margin-top:12px">
           No account yet? <a href="#" onclick="toggleAuth('register');return false" style="color:var(--primary)">Register here</a>
@@ -611,6 +654,7 @@ let state = { user: null, services: [], selectedService: null };
 
 // ---------- navigation ----------
 function showPage(name) {
+  state.currentPage = name;
   document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
   document.getElementById('page-' + name).classList.add('active');
   const customerPage = ['browse', 'services', 'mybookings', 'favorites', 'promotions', 'vouchers'].includes(name)
@@ -924,7 +968,10 @@ function renderLeaveList() {
     data.filter(l => l.status !== 'PENDING').slice(-5).forEach(l => {
       const row = document.createElement('div');
       row.style.padding = '4px 0';
-      row.innerHTML = `<span class="muted">${l.staff.staffName} — ${l.date}</span> <span class="badge ${l.status}">${l.status}</span>`;
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 0;cursor:pointer';
+      row.onclick = () => viewLeaveDetail(l.leaveId);
+      const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
+      row.innerHTML = `<span>${l.staff.staffName} — ${range}</span> <span class="badge ${l.status}">${l.status}</span>`;
       el.appendChild(row);
     });
   });
@@ -940,7 +987,7 @@ async function submitLeaveRange() {
   }
   const res = await fetch(API + '/api/owner/leave', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate, reason })
+    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate, reason, reportedByManager: true })
   }).then(r => r.json());
   if (res.leaveId || res.staff) {
     msg.className = 'msg success'; msg.textContent = 'Leave reported (' + leaveStart + ' → ' + leaveEndDate + ') — approve it below to activate.';
@@ -973,6 +1020,7 @@ async function loadReviews() {
 }
 
 async function loadOwnerMgr() {
+  renderLeaveMiniCalendar();
   if (!state.user || state.user.role !== 'BusinessOwner') return;
   if (!ownerBiz) await loadDashboardData();
   loadOwnerServices();
@@ -1067,6 +1115,44 @@ function updateLeaveLabel() {
   if (el) el.textContent = 'Range: ' + (leaveStart ? (leaveEndDate ? leaveStart + ' → ' + leaveEndDate : leaveStart + ' (click end day, or same day again for single day)') : 'none selected');
 }
 let leaveEndDate = null;
+function renderLeaveMiniCalendar() {
+  const el = document.getElementById('leave-mini-calendar');
+  if (!el) return;
+  const first = new Date(leaveCalYear, leaveCalMonth, 1);
+  const daysInMonth = new Date(leaveCalYear, leaveCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="leaveCalChange(-1)">◀</button>'
+    + '<b>' + LEAVEMONTHS[leaveCalMonth] + ' ' + leaveCalYear + '</b>'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="leaveCalChange(1)">▶</button></div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += '<div class="muted" style="text-align:center;font-weight:600;font-size:.7rem">' + d + '</div>';
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = leaveCalYear + '-' + String(leaveCalMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
+    const isStart = dateStr === leaveStart;
+    const isEnd = dateStr === leaveEndDate && leaveEndDate !== leaveStart;
+    const inRange = leaveStart && leaveEndDate && dateStr > leaveStart && dateStr < leaveEndDate;
+    if (isStart || isEnd || (leaveStart && leaveEndDate === leaveStart && isStart)) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
+    else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
+    html += `<div onclick="leaveClick('${dateStr}');renderLeaveMiniCalendar();" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+let leaveCalYear = new Date().getFullYear();
+let leaveCalMonth = new Date().getMonth();
+const LEAVEMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function leaveCalChange(d) {
+  leaveCalMonth += d;
+  if (leaveCalMonth < 0) { leaveCalMonth = 11; leaveCalYear--; }
+  if (leaveCalMonth > 11) { leaveCalMonth = 0; leaveCalYear++; }
+  renderLeaveMiniCalendar();
+}
+
 function leaveClick(dateStr) {
   if (!leaveStart || (leaveStart && leaveEndDate)) {
     leaveStart = dateStr; leaveEndDate = null;
@@ -1078,6 +1164,7 @@ function leaveClick(dateStr) {
     leaveStart = dateStr; leaveEndDate = null; // restart with earlier date
   }
   updateLeaveLabel();
+  renderLeaveMiniCalendar();
 }
 
 function showDay(dateStr) {
@@ -1540,6 +1627,11 @@ async function renderBizCards(el, data) {
 }
 
 let currentBusinessIdVar;
+let servicesFromPage = 'browse';
+function servicesBack() {
+  showPage(servicesFromPage === 'promotions' ? 'promotions' : 'browse');
+}
+
 async function loadServices(businessId, name) {
   state.currentBusinessId = businessId;
   state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
@@ -1603,6 +1695,8 @@ function hideBookingForm() { document.getElementById('booking-form').classList.a
 const BMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 
 async function renderBookingCalendar() {
+  const labelEl = document.getElementById('booking-cal-label');
+  if (labelEl) labelEl.textContent = BMONTHS[bCalMonth] + ' ' + bCalYear;
   const el = document.getElementById('booking-calendar');
   el.innerHTML = '<p class="muted">Loading…</p>';
   // per-day taken counts for this service
@@ -1741,13 +1835,110 @@ async function loadMyBookings() {
 }
 
 function setBookingFilter(filter) {
+  if (filter === 'ALL') { bookingFilter = 'ALL'; renderMyBookings(); return; }
+  if (filter === 'ALL') { bookingFilter = 'ALL'; renderMyBookings(); return; }
   bookingFilter = filter;
   renderMyBookings();
 }
 
+let myCalYear = new Date().getFullYear();
+let myCalMonth = new Date().getMonth();
+const MYMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function myCalChange(d) {
+  myCalMonth += d;
+  if (myCalMonth < 0) { myCalMonth = 11; myCalYear--; }
+  if (myCalMonth > 11) { myCalMonth = 0; myCalYear++; }
+  renderMyBookings();
+}
+
+function renderMyCalendar() {
+  const el = document.getElementById('my-calendar');
+  if (!el) return;
+  document.getElementById('my-cal-label').textContent = MYMONTHS[myCalMonth] + ' ' + myCalYear;
+  const prefix = `${myCalYear}-${String(myCalMonth+1).padStart(2,'0')}`;
+  const perDay = {};
+  (customerBookings || []).filter(a => a.status !== 'CANCELLED').forEach(a => {
+    if ((a.appointmentDate || '').startsWith(prefix)) {
+      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { ok: 0, warn: 0 };
+      if (a.status === 'RESCHEDULED') perDay[a.appointmentDate].warn++;
+      else perDay[a.appointmentDate].ok++;
+    }
+  });
+  const first = new Date(myCalYear, myCalMonth, 1);
+  const daysInMonth = new Date(myCalYear, myCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${myCalYear}-${String(myCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const info = perDay[dateStr];
+    let bg = '#fff', border = 'var(--border)';
+    if (info) {
+      if (info.warn > 0) { bg = '#faecd6'; border = 'var(--warning)'; }
+      else { bg = '#dcfce7'; border = '#86efac'; }
+    }
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    const label = info ? `<div class="muted" style="font-size:.65rem">${info.ok + info.warn} appt</div>` : '';
+    html += `<div onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${label}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function myCalDay(dateStr) {
+  setBookingFilter('ALL');
+  const el = document.getElementById('bookings-list');
+  const list = (customerBookings || []).filter(a => a.appointmentDate === dateStr);
+  el.innerHTML = '';
+  if (!list.length) { el.innerHTML = '<div class="card muted">No appointments that day.</div>'; return; }
+  list.forEach(a => {
+    const svc = a.service || {};
+    const biz = svc.business || {};
+    const card = document.createElement('div');
+    card.className = 'card booking-card';
+    card.innerHTML = `<div class="muted" style="font-size:.75rem">${biz.businessName || ''}</div>
+      <b>${svc.serviceName || ''}</b> — ${a.appointmentDate} ${a.startTime.slice(0,5)}
+      <span class="badge ${a.status}">${a.status}</span>
+      <div style="margin-top:6px">${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
+      <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}</div>`;
+    el.appendChild(card);
+  });
+}
+
+let reschedTarget = null;
+function openRescheduleCustomer(id) {
+  reschedTarget = id;
+  document.getElementById('resched-date').value = '';
+  document.getElementById('resched-msg').className = 'msg';
+  document.getElementById('resched-dialog').classList.remove('hidden');
+}
+
+async function confirmRescheduleCustomer() {
+  const msg = document.getElementById('resched-msg');
+  const newDate = document.getElementById('resched-date').value;
+  const newTime = document.getElementById('resched-time').value;
+  if (!newDate || !newTime) { msg.className = 'msg error'; msg.textContent = 'Pick a new date and time.'; return; }
+  const res = await fetch(API + `/api/owner/bookings/${reschedTarget}/reschedule`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newDate, newTime, note: 'Customer rescheduled.' })
+  }).then(r => r.json());
+  if (res.appointmentId) {
+    document.getElementById('resched-dialog').classList.add('hidden');
+    alert('Rescheduled to ' + res.newDate + ' at ' + res.newTime.slice(0, 5));
+    loadMyBookings();
+  } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
 function renderMyBookings() {
+  renderMyCalendar();
   const el = document.getElementById('bookings-list');
   const matchesFilter = {
+    ALL: a => true,
     UPCOMING: a => a.status === 'BOOKED',
     RESCHEDULED: a => a.status === 'RESCHEDULED',
     COMPLETED: a => a.status === 'COMPLETED'
@@ -1755,7 +1946,8 @@ function renderMyBookings() {
   const filters = Object.keys(matchesFilter);
   filters.forEach(filter => {
     const count = customerBookings.filter(matchesFilter[filter]).length;
-    document.getElementById(`booking-count-${filter.toLowerCase()}`).textContent = count;
+    const countEl = document.getElementById(`booking-count-${filter.toLowerCase()}`);
+    if (countEl) countEl.textContent = count;
     const button = document.querySelector(`.booking-filter[data-filter="${filter}"]`);
     const selected = filter === bookingFilter;
     button.classList.toggle('active', selected);
@@ -1783,6 +1975,7 @@ function renderMyBookings() {
       </div>
       <div style="display:flex;gap:6px">
         ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
+        <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
         <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
       ${a.status === 'COMPLETED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openReview(${a.appointmentId})">⭐ Rate</button>` : ''}
       </div>
@@ -1903,6 +2096,7 @@ async function register() {
 // ---------- account profile ----------
 async function loadAccount() {
   if (!state.user) { showPage('auth'); return; }
+  cardSavedFor = null;
   // payment card is a customer-only feature
   document.getElementById('acct-card-row').classList.toggle('hidden',
     !(state.user.role === 'Customer'));
@@ -1916,6 +2110,8 @@ async function loadAccount() {
   document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
 }
 
+let cardSavedFor = null;
+
 async function saveCard() {
   const msg = document.getElementById('acct-msg');
   const card = document.getElementById('acct-card').value.trim();
@@ -1925,7 +2121,7 @@ async function saveCard() {
     body: JSON.stringify({ cardNumber: card })
   });
   if (res.ok) {
-    msg.className = 'msg success'; msg.textContent = 'Card saved ✓';
+    msg.className = 'msg success'; msg.textContent = 'Card saved ✓'; cardSavedFor = state.user.userId;
     document.getElementById('acct-card').value = '';
     document.getElementById('acct-card').placeholder = 'Card saved ✓ (enter to replace)';
   } else {
@@ -1987,6 +2183,13 @@ async function toggleMarketing() {
   setSettingControl(document.getElementById('mkt-toggle'), next);
 }
 
+function togglePw(id, btn) {
+  const input = document.getElementById(id);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+}
+
 function toggleTheme() {
   const enabled = document.body.classList.toggle('dark-mode');
   localStorage.setItem('servego-theme', enabled ? 'dark' : 'light');
@@ -2002,7 +2205,7 @@ async function loadPublicPromotions() {
   data.forEach(p => {
     const card = document.createElement('div');
     card.className = 'card';
-    const bizLink = p.businessId ? `<a href="#" onclick="loadServices(${p.businessId}, '${p.businessName}');return false" style="color:var(--primary);font-weight:600">${p.businessName}</a>` : '';
+    const bizLink = p.businessId ? `<a href="#" onclick="servicesFromPage='promotions';loadServices(${p.businessId}, '${p.businessName}');return false" style="color:var(--primary);font-weight:600">${p.businessName}</a>` : '';
     card.innerHTML = `<div class="muted" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em">${bizLink || p.businessName}</div>
       <h2 class="promo-title">🎁 ${p.title}</h2>
       <p style="margin:8px 0">${p.description || ''}</p>
