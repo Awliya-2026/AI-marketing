@@ -332,8 +332,9 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <!-- Customer reschedule dialog -->
   <div id="resched-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <h2>Reschedule appointment</h2>
-    <label>New date</label><input type="date" id="resched-date">
-    <label>New time</label><input type="time" id="resched-time">
+    <label>1. Pick a new date</label><input type="date" id="resched-date" onchange="loadReschedSlots()">
+    <div id="resched-slots" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><span class="muted">Pick a date to see free slots.</span></div>
+    <input type="hidden" id="resched-time">
     <button onclick="confirmRescheduleCustomer()">Confirm new time</button>
     <button type="button" class="secondary" onclick="document.getElementById('resched-dialog').classList.add('hidden')">Cancel</button>
     <div id="resched-msg" class="msg"></div>
@@ -1853,6 +1854,17 @@ function servicesBack() {
   showPage(servicesFromPage === 'promotions' ? 'promotions' : 'browse');
 }
 
+let selectedServiceCardId = null;
+function highlightServiceCard(serviceId) {
+  selectedServiceCardId = serviceId;
+  document.querySelectorAll('#service-list .card').forEach(c => {
+    const isSel = c.dataset.serviceId === String(serviceId);
+    c.style.outline = isSel ? '3px solid var(--primary)' : '';
+    c.style.outlineOffset = isSel ? '-2px' : '';
+    c.style.background = isSel ? 'rgba(220,171,107,.15)' : '';
+  });
+}
+
 async function loadServices(businessId, name) {
   state.currentBusinessId = businessId;
   state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
@@ -1863,9 +1875,12 @@ async function loadServices(businessId, name) {
   document.getElementById('booking-form').classList.add('hidden');
   const el = document.getElementById('service-list');
   el.innerHTML = '';
+  selectedServiceCardId = null;
   state.services.forEach(s => {
+    // (card created below in this iteration)
     const card = document.createElement('div');
     card.className = 'card';
+    card.dataset.serviceId = s.serviceId;
     const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
     card.innerHTML = `${img}<h2>${s.serviceName}</h2>
       <p class="muted">${s.description || ''}</p>
@@ -1896,11 +1911,15 @@ async function openBookingForm(serviceId, name) {
   try {
     const v = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
     (v.active || []).forEach(x => {
+      // scope: only vouchers for THIS business (or universal ones with no business)
+      const matchesBiz = !x.business || !x.business.businessId || !bookingServiceBusinessId || Number(x.business.businessId) === Number(bookingServiceBusinessId);
+      if (!matchesBiz) return;
       const scope = x.business ? ` (${x.business.businessName})` : '';
       vSel.insertAdjacentHTML('beforeend', `<option value="${x.voucherId}">🎟️ ${x.code} — RM${x.discountValue} off${scope}</option>`);
     });
   } catch (e) { /* vouchers optional */ }
   state.selectedService = serviceId;
+  highlightServiceCard(serviceId);
   bookingServiceBusinessId = state.currentBusinessId || null;
   document.getElementById('booking-service-name').textContent = name;
   document.getElementById('booking-form').classList.remove('hidden');
@@ -2028,7 +2047,17 @@ async function submitBooking() {
   const voucherId = document.getElementById('booking-voucher').value;
   let voucherMessage = '';
   if (voucherId) {
-    const voucherResponse = await fetch(API + `/api/customer/vouchers/${voucherId}/redeem`, { method: 'PUT' });
+    const redeemParams = new URLSearchParams();
+    if (bookingServiceBusinessId) redeemParams.set('businessId', bookingServiceBusinessId);
+    if (document.getElementById('booking-date').value) redeemParams.set('date', document.getElementById('booking-date').value);
+    const voucherResponse = await fetch(API + `/api/customer/vouchers/${voucherId}/redeem?${redeemParams.toString()}`, { method: 'PUT' });
+    if (!voucherResponse.ok) {
+      const err = await voucherResponse.json().catch(() => ({}));
+      msg.className = 'msg error';
+      msg.textContent = err.error || 'Voucher could not be applied.';
+      document.getElementById('booking-voucher').value = '';
+      return;
+    }
     if (voucherResponse.ok) {
       voucherMessage = ' · voucher redeemed';
     } else {
@@ -2141,8 +2170,35 @@ function myCalDay(dateStr) {
 }
 
 let reschedTarget = null;
+async function loadReschedSlots() {
+  const date = document.getElementById('resched-date').value;
+  const el = document.getElementById('resched-slots');
+  if (!date || !reschedTarget) return;
+  // find the appointment's service
+  const appt = (customerBookings || []).find(a => a.appointmentId === reschedTarget);
+  if (!appt || !appt.service) { el.innerHTML = '<span class="muted">No service info.</span>'; return; }
+  const data = await fetch(API + `/api/slots/day?serviceId=${appt.service.serviceId}&date=${date}`).then(r => r.json());
+  el.innerHTML = '';
+  const anyFree = data.slots.some(x => !x.taken);
+  if (!anyFree) { el.innerHTML = '<span class="muted">No free slots that day — pick another.</span>'; return; }
+  data.slots.forEach(x => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = x.time.slice(0, 5);
+    b.disabled = x.taken;
+    b.style.cssText = x.taken ? 'background:#e5e5e0;color:#999;text-decoration:line-through;padding:5px 9px;font-size:.85rem' : 'padding:5px 9px;font-size:.85rem';
+    if (!x.taken) b.onclick = () => {
+      document.getElementById('resched-time').value = x.time;
+      el.querySelectorAll('button').forEach(y => y.style.outline = '');
+      b.style.outline = '3px solid var(--primary)';
+    };
+    el.appendChild(b);
+  });
+}
+
 function openRescheduleCustomer(id) {
   reschedTarget = id;
+  document.getElementById('resched-slots').innerHTML = '<span class="muted">Pick a date to see free slots.</span>';
   document.getElementById('resched-date').value = '';
   document.getElementById('resched-msg').className = 'msg';
   document.getElementById('resched-dialog').classList.remove('hidden');
@@ -2272,7 +2328,10 @@ async function cancelBooking(id) {
   const feeEl = document.getElementById('fee-' + id);
   if (res.ok) {
     feeEl.textContent = `Cancelled. Cancellation fee: RM ${body.cancellationFee} (policy depends on business type)`;
-    loadMyBookings();
+    // full refresh: remove the cancelled card immediately and update calendar counts
+    await loadMyBookings();
+    const removed = document.getElementById('fee-' + id);
+    if (removed) removed.closest('.card') && (removed.closest('.card').style.opacity = 0.5);
   } else {
     feeEl.textContent = body.error || 'Cancel failed.';
   }
@@ -2455,6 +2514,7 @@ async function toggleFavorite(businessId, btn) {
     body: JSON.stringify({ customerId: state.user.userId, businessId })
   }).then(r => r.json());
   btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
+  if (res.error) { alert(res.error || 'Failed'); return; }
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
   loadFavorites();

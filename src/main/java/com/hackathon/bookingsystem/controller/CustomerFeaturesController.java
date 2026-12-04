@@ -178,15 +178,62 @@ public class CustomerFeaturesController {
 
     /** Redeem a voucher during booking (called by booking flow with voucherId). */
     @PutMapping("/api/customer/vouchers/{voucherId}/redeem")
-    public ResponseEntity<?> redeem(@PathVariable Long voucherId) {
+    public ResponseEntity<?> redeem(@PathVariable Long voucherId,
+                                    @RequestParam(required = false) Long businessId,
+                                    @RequestParam(required = false) String date) {
         Voucher v = voucherRepository.findById(voucherId).orElse(null);
         if (v == null || !"CLAIMED".equals(v.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("error", "Voucher not redeemable"));
+        }
+        // business-match: voucher usable only at its own business
+        if (businessId != null && v.getBusiness() != null && !v.getBusiness().getBusinessId().equals(businessId)) {
+            return ResponseEntity.badRequest().body(Map.of("error", "This voucher is for " + v.getBusiness().getBusinessName() + " only"));
+        }
+        if (date != null) {
+            LocalDate bookingDate = LocalDate.parse(date);
+            // expiry
+            if (v.getExpiryDate() != null && bookingDate.isAfter(v.getExpiryDate())) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Voucher expired on " + v.getExpiryDate()));
+            }
+            // day rule: description mentioning a weekday restricts the voucher to that day
+            String desc = (v.getTitle() + " " + v.getDescription()).toLowerCase();
+            java.time.DayOfWeek dow = bookingDate.getDayOfWeek();
+            String[] names = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"};
+            for (int k = 0; k < names.length; k++) {
+                if (desc.contains(names[k]) && dow != java.time.DayOfWeek.of(k + 1)) {
+                    return ResponseEntity.badRequest().body(Map.of("error", "This voucher is only valid on " + names[k].substring(0, 1).toUpperCase() + names[k].substring(1) + "s"));
+                }
+            }
         }
         v.setStatus("USED");
         v.setRedeemedAt(LocalDate.now());
         voucherRepository.save(v);
         return ResponseEntity.ok(v);
+    }
+
+    /** Voucher validity check before booking (business match + day rule + expiry). */
+    @GetMapping("/api/customer/vouchers/validate")
+    public Map<String, Object> validateVoucher(@RequestParam Long voucherId,
+                                               @RequestParam Long businessId,
+                                               @RequestParam String date) {
+        Voucher v = voucherRepository.findById(voucherId).orElse(null);
+        if (v == null) return Map.of("ok", false, "reason", "Voucher not found");
+        if (!"CLAIMED".equals(v.getStatus())) return Map.of("ok", false, "reason", "Voucher already used or expired");
+        if (v.getBusiness() != null && !v.getBusiness().getBusinessId().equals(businessId)) {
+            return Map.of("ok", false, "reason", "This voucher is for " + v.getBusiness().getBusinessName() + " only");
+        }
+        if (v.getExpiryDate() != null && LocalDate.parse(date).isAfter(v.getExpiryDate())) {
+            return Map.of("ok", false, "reason", "Voucher expired on " + v.getExpiryDate());
+        }
+        String desc = (v.getTitle() + " " + v.getDescription()).toLowerCase();
+        java.time.DayOfWeek dow = LocalDate.parse(date).getDayOfWeek();
+        String[] names = {"monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"};
+        for (int k = 0; k < names.length; k++) {
+            if (desc.contains(names[k]) && dow != java.time.DayOfWeek.of(k + 1)) {
+                return Map.of("ok", false, "reason", "This voucher is only valid on " + names[k].substring(0, 1).toUpperCase() + names[k].substring(1) + "s");
+            }
+        }
+        return Map.of("ok", true);
     }
 
     // ================= REVIEWS =================
