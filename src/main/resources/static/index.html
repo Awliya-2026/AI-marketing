@@ -776,9 +776,9 @@ async function updateNavUser() {
     document.getElementById('nav-rank').classList.add('hidden');
   }
   // owners see only Dashboard; customers/guests see the customer tabs
-  document.getElementById('nav-browse').classList.toggle('hidden', !!owner);
-  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner);
-  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner);
+  document.getElementById('nav-browse').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
   document.getElementById('nav-services').classList.toggle('hidden', !owner);
   document.getElementById('nav-ownermgr').classList.toggle('hidden', !owner);
