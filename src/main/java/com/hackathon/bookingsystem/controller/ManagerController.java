@@ -1,6 +1,7 @@
 package com.hackathon.bookingsystem.controller;
 
 import com.hackathon.bookingsystem.entity.*;
+import com.hackathon.bookingsystem.exception.InvalidPromotionException;
 import com.hackathon.bookingsystem.repository.*;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -206,6 +207,10 @@ public class ManagerController {
         p.setDiscountValue(req.discountValue());
         p.setStartDate(LocalDate.parse(req.startDate()));
         p.setExpiryDate(LocalDate.parse(req.expiryDate()));
+        // BR11: expiry must be later than start before publishing
+        if (!p.getExpiryDate().isAfter(p.getStartDate())) {
+            throw new InvalidPromotionException("Promotion expiry date (" + p.getExpiryDate() + ") must be after the start date (" + p.getStartDate() + ")");
+        }
         p.setStatus("ACTIVE");
         promotionRepository.save(p);
         return ResponseEntity.ok(p);

@@ -31,8 +31,8 @@ public class BookingController {
         try {
             Appointment a = bookingService.createBooking(req.customerId(), req.serviceId(), req.date(), req.time());
             return ResponseEntity.ok(a);
-        } catch (IllegalStateException e) {
-            return ResponseEntity.status(409).body(Map.of("error", e.getMessage())); // slot taken
+        } catch (com.hackathon.bookingsystem.exception.DoubleBookingException e) {
+            return ResponseEntity.status(409).body(Map.of("error", e.getMessage())); // slot taken (custom exception caught)
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(Map.of("error", e.getMessage()));
         }

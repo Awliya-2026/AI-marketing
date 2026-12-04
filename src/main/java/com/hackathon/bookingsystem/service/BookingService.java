@@ -2,9 +2,12 @@ package com.hackathon.bookingsystem.service;
 
 import com.hackathon.bookingsystem.entity.Appointment;
 import com.hackathon.bookingsystem.entity.Customer;
+import com.hackathon.bookingsystem.entity.User;
 import com.hackathon.bookingsystem.repository.AppointmentRepository;
 import com.hackathon.bookingsystem.repository.ServiceRepository;
 import com.hackathon.bookingsystem.repository.UserRepository;
+import com.hackathon.bookingsystem.exception.DoubleBookingException;
+import com.hackathon.bookingsystem.exception.NotCustomerException;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
@@ -17,13 +20,16 @@ public class BookingService {
     private final AppointmentRepository appointmentRepository;
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
+    private final BookingStatsStore statsStore;
 
     public BookingService(AppointmentRepository appointmentRepository,
                           ServiceRepository serviceRepository,
-                          UserRepository userRepository) {
+                          UserRepository userRepository,
+                          BookingStatsStore statsStore) {
         this.appointmentRepository = appointmentRepository;
         this.serviceRepository = serviceRepository;
         this.userRepository = userRepository;
+        this.statsStore = statsStore;
     }
 
     /**
@@ -38,15 +44,21 @@ public class BookingService {
                 .existsByServiceServiceIdAndAppointmentDateAndStartTimeAndStatusNot(
                         serviceId, date, time, "CANCELLED");
         if (taken) {
-            throw new IllegalStateException("That time slot is already booked. Please pick another time.");
+            throw new DoubleBookingException("That time slot is already booked. Please pick another time.");
         }
 
-        Customer customer = (Customer) userRepository.findById(customerId)
+        User found = userRepository.findById(customerId)
                 .orElseThrow(() -> new IllegalArgumentException("Customer not found: " + customerId));
+        if (!(found instanceof Customer customer)) {
+            throw new NotCustomerException("Only customer accounts can create bookings");
+        }
 
         Appointment appointment = new Appointment(customer, service, date, time);
         appointment.setEndTime(time.plusMinutes(service.getSlotDurationMinutes()));
-        return appointmentRepository.save(appointment);
+        Appointment saved = appointmentRepository.save(appointment);
+        // record into the plain-array + file-backed stats store
+        statsStore.recordBooking(date.toString());
+        return saved;
     }
 
     /** POLYMORPHISM in action: the fee depends on which Service subclass was booked. */

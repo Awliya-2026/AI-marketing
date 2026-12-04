@@ -10,6 +10,7 @@ import com.hackathon.bookingsystem.repository.AppointmentRepository;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
 import com.hackathon.bookingsystem.repository.ServiceRepository;
 import com.hackathon.bookingsystem.repository.StaffRepository;
+import com.hackathon.bookingsystem.exception.SlotNotFinishedException;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -329,9 +330,8 @@ public class OwnerController {
             LocalDateTime slotEnd = LocalDateTime.of(a.getAppointmentDate(),
                     a.getEndTime() != null ? a.getEndTime() : a.getStartTime());
             if (slotEnd.isAfter(LocalDateTime.now())) {
-                return ResponseEntity.badRequest().body(Map.of(
-                        "error",
-                        "This appointment hasn't finished yet (slot ends " + slotEnd.toLocalDate() + " " + slotEnd.toLocalTime() + "). It can be marked completed only after that time."));
+                // THROW a custom exception (caught by GlobalExceptionHandler)
+                throw new SlotNotFinishedException("This appointment hasn't finished yet (slot ends " + slotEnd.toLocalDate() + " " + slotEnd.toLocalTime() + "). It can be marked completed only after that time.");
             }
         }
         a.setStatus(status);
