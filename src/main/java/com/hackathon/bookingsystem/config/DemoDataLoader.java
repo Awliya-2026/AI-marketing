@@ -6,6 +6,7 @@ import org.springframework.boot.CommandLineRunner;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 
 @Component
@@ -43,6 +44,7 @@ public class DemoDataLoader implements CommandLineRunner {
 
     @Override
     public void run(String... args) {
+        normalizeFutureCompletedBookings();
         if (userRepository.count() > 0) return; // only seed once
 
         // ---------- users ----------
@@ -183,20 +185,15 @@ public class DemoDataLoader implements CommandLineRunner {
 
         // completed bookings for revenue analytics — ONLY on dates in the past,
         // so no completed appointment can appear in the future (business rule)
-        LocalDate monthStart = today.withDayOfMonth(1);
-        long daysIntoMonth = java.time.temporal.ChronoUnit.DAYS.between(monthStart, today);
         for (int i = 0; i < 12; i++) {
-            // spread within days already passed this month (day 0 = today counted as past-evening booking)
-            int offset = (int) (daysIntoMonth > 0 ? (i % Math.max(1, daysIntoMonth)) : 0);
-            Appointment done = new Appointment(ali, cleaning, monthStart.plusDays(offset), LocalTime.of(9, 0));
+            Appointment done = new Appointment(ali, cleaning, today.minusDays(i + 1L), LocalTime.of(9, 0));
             done.setEndTime(LocalTime.of(9, 45));
             done.setStaff(drHana);
             done.setStatus("COMPLETED");
             appointmentRepository.save(done);
         }
         for (int i = 0; i < 8; i++) {
-            int offset = (int) (daysIntoMonth > 0 ? (i % Math.max(1, daysIntoMonth)) : 0);
-            Appointment done = new Appointment(sara, haircut, monthStart.plusDays(offset), LocalTime.of(14, 0));
+            Appointment done = new Appointment(sara, haircut, today.minusDays(i + 1L), LocalTime.of(14, 0));
             done.setEndTime(LocalTime.of(15, 0));
             done.setStaff(styKavitha);
             done.setStatus("COMPLETED");
@@ -222,6 +219,19 @@ public class DemoDataLoader implements CommandLineRunner {
         notificationRepository.save(new Notification(salon, "REVIEW", "New 5-star review", "Kavitha received a 5-star review."));
 
         System.out.println("=== Seeded: dental + salon. Logins (password123): aina@dental.com (owner), hana@dental.com (staff), ali@example.com (customer) ===");
+    }
+
+    private void normalizeFutureCompletedBookings() {
+        LocalDateTime now = LocalDateTime.now();
+        var futureCompleted = appointmentRepository.findAll().stream()
+                .filter(appointment -> "COMPLETED".equals(appointment.getStatus()))
+                .filter(appointment -> LocalDateTime.of(
+                        appointment.getAppointmentDate(),
+                        appointment.getEndTime() != null ? appointment.getEndTime() : appointment.getStartTime())
+                        .isAfter(now))
+                .toList();
+        futureCompleted.forEach(appointment -> appointment.setStatus("BOOKED"));
+        appointmentRepository.saveAll(futureCompleted);
     }
 
     private void book(Customer c, Service s, LocalDate date, LocalTime time, Staff staff) {

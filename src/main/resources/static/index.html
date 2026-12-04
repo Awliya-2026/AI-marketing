@@ -30,11 +30,23 @@ nav {
 }
 nav .logo { color: var(--secondary); }
 nav .logo { font-size: 1.3rem; font-weight: 700; }
+nav .nav-links { display:flex; align-items:center; gap:20px; }
 nav a { color: #dbeafe; text-decoration: none; cursor: pointer; padding: 6px 10px; border-radius: 6px; }
 nav a:hover { background: rgba(255,255,255,.15); color: #fff; }
 nav a.nav-active { background: var(--secondary) !important; color: var(--text) !important; font-weight: 700; }
 body.dark-mode nav a.nav-active { background: var(--dark-accent) !important; color: #171717 !important; }
 #nav-theme { margin-left: 4px; font-size: 1rem; padding: 6px 10px; }
+#nav-menu-toggle {
+  display:none;
+  align-items:center;
+  gap:6px;
+  padding:8px 10px;
+  border:1px solid rgba(255,255,255,.3);
+  background:rgba(255,255,255,.12);
+  color:#fff;
+  font-size:.9rem;
+  font-weight:700;
+}
 /* calendar day hover for all calendar grids */
 #booking-calendar > div:hover:not([style*="not-allowed"]),
 #my-calendar > div:hover,
@@ -76,7 +88,7 @@ button:hover { background: var(--primary-dark); }
 button.secondary { background: #e2e8f0; color: var(--text); }
 button.danger { background: var(--danger); }
 input, select {
-  width: 100%; padding: 10px; gap: 12px; border: 1px solid var(--border); border-radius: 8px;
+  width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px;
   margin: 6px 0 12px; font-size: .95rem; background: #fff;
 }
 label { font-size: .85rem; color: var(--muted); font-weight: 600; }
@@ -167,34 +179,307 @@ body.dark-mode .setting-control {
   color:var(--dark-secondary);
 }
 body.customer-view:not(.dark-mode) { --bg:#FFFEF5; --card:#FFFFFF; }
+.business-search {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(150px,1.2fr) auto;
+  align-items:end;
+  gap:12px;
+}
+.business-search .search-field { min-width:0; }
+.business-search label { display:block; margin-bottom:6px; }
+.business-search input,
+.business-search select { width:100%; margin:0; }
+.business-search button { min-height:44px; }
+#home-feed .promo-title { display:block; margin:4px 0 8px; }
+#home-feed .card p { line-height:1.45; margin-bottom:8px; }
+.voucher-code-form {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:end;
+  gap:10px;
+}
+.voucher-code-form label { display:block; margin-bottom:6px; }
+.voucher-code-form input { width:100%; margin:0; }
+.voucher-code-form button { min-height:44px; }
+.account-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:12px; }
+.account-password label { display:block; margin:6px 0; }
+.password-input-row { display:flex; align-items:center; gap:6px; margin-bottom:12px; }
+.password-input-row input { flex:1; margin:0; }
+.account-password .account-submit { margin-top:0; }
 .booking-filters { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:14px; }
 .booking-filter {
   --filter-color:var(--info);
   --filter-text:var(--info);
-  background:transparent;
+  background:rgba(71,123,158,.1);
   color:var(--filter-text);
   border:1px solid var(--filter-color);
+  min-height:44px;
   padding:8px 14px;
+  font-weight:700;
 }
-.booking-filter[data-filter="RESCHEDULED"] { --filter-color:var(--warning); --filter-text:#754500; }
-.booking-filter[data-filter="COMPLETED"] { --filter-color:var(--success); --filter-text:var(--success); }
-.booking-filter[aria-pressed="true"] { background:var(--filter-color); color:#fff; }
+.booking-filter[data-filter="RESCHEDULED"] { --filter-color:var(--warning); --filter-text:#754500; background:rgba(217,144,39,.12); }
+.booking-filter[data-filter="COMPLETED"] { --filter-color:var(--success); --filter-text:var(--success); background:rgba(22,134,83,.1); }
+.booking-filter.active,
+.booking-filter[aria-pressed="true"] {
+  background:var(--filter-color);
+  color:#fff;
+  box-shadow:0 0 0 2px var(--card),0 0 0 4px var(--filter-color);
+}
 .booking-filter[aria-pressed="true"]:hover { background:var(--filter-color); }
 .booking-filter[data-filter="RESCHEDULED"][aria-pressed="true"] { color:var(--text); }
 .booking-count { margin-left:4px; font-size:.8em; }
+.booking-filter:focus-visible { outline:3px solid var(--primary); outline-offset:2px; }
 .booking-card .badge.BOOKED { background:rgba(71,123,158,.14); color:var(--info); }
 .booking-card .badge.RESCHEDULED { background:rgba(217,144,39,.18); color:#754500; }
+#slot-list .slot-option { min-height:42px; padding:6px 12px; font-size:.9rem; }
+#slot-list .slot-option:disabled { background:#e5e5e0; color:#777; text-decoration:line-through; cursor:not-allowed; }
+#slot-list .slot-option.selected,
+#slot-list .slot-option.selected:hover { background:#F79EB4; color:#171717; outline:3px solid var(--primary-dark); outline-offset:1px; }
+#my-calendar [data-date] { background:var(--card); border:1px solid var(--border); color:var(--text); }
+#my-calendar [data-date].my-calendar-upcoming { background:#dcfce7; border-color:#86efac; }
+#my-calendar [data-date].my-calendar-rescheduled { background:#faecd6; border-color:var(--warning); }
+#my-calendar [data-date].my-calendar-completed { background:#e9f4f8; border-color:#a8c9d6; }
+.calendar-legend { display:flex; flex-wrap:wrap; gap:12px; margin:6px 0; color:var(--muted); font-size:.88rem; }
+.calendar-legend-item { display:inline-flex; align-items:center; gap:4px; }
+.calendar-legend-swatch { display:inline-block; width:12px; height:12px; border:1px solid; border-radius:3px; }
+.calendar-legend-swatch.my-calendar-upcoming { background:#dcfce7; border-color:#86efac; }
+.calendar-legend-swatch.my-calendar-rescheduled { background:#faecd6; border-color:var(--warning); }
+.calendar-legend-swatch.my-calendar-completed { background:#e9f4f8; border-color:#a8c9d6; }
+body.dark-mode .booking-filter {
+  --filter-color:#78c9eb;
+  --filter-text:#b7e7fa;
+  background:rgba(120,201,235,.16);
+}
+body.dark-mode .booking-filter[data-filter="RESCHEDULED"] {
+  --filter-color:#ffd166;
+  --filter-text:#ffe4a3;
+  background:rgba(255,209,102,.16);
+}
+body.dark-mode .booking-filter[data-filter="COMPLETED"] {
+  --filter-color:#85dfa2;
+  --filter-text:#b8f1c8;
+  background:rgba(133,223,162,.16);
+}
+body.dark-mode .booking-filter[aria-pressed="true"] { color:#171717; }
+body.dark-mode .booking-filter.active,
+body.dark-mode .booking-filter[aria-pressed="true"] {
+  background:var(--filter-color);
+  color:#171717;
+  box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--filter-color);
+}
+body.dark-mode #my-calendar [data-date].my-calendar-upcoming { background:#173c2a; border-color:#47bd77; color:#edfff3; }
+body.dark-mode #my-calendar [data-date].my-calendar-rescheduled { background:#493514; border-color:#e1ad4b; color:#fff3d4; }
+body.dark-mode #my-calendar [data-date].my-calendar-completed { background:#243744; border-color:#78aeca; color:#e8f7ff; }
+body.dark-mode #slot-list .slot-option:disabled { background:#3a3337; color:#a99da2; }
+body.dark-mode #slot-list .slot-option.selected,
+body.dark-mode #slot-list .slot-option.selected:hover { background:var(--dark-secondary); color:#171717; outline-color:var(--dark-accent); }
+.owner-page > h1 { margin-bottom:18px; }
+.owner-page > .card { padding:20px; margin-bottom:16px; }
+.owner-page .card > h2 { margin:0 0 12px; line-height:1.3; }
+.owner-page .card > p { margin:0 0 12px; line-height:1.5; }
+.sales-progress-label { display:block; margin-bottom:8px; }
+#smart-recommendations-card > p { margin:0 0 12px; line-height:1.5; }
+#smart-recommendations-card > button { min-height:44px; }
+#smart-recommendations-card #rec-list { display:grid; gap:10px; margin-top:12px !important; }
+#smart-recommendations-card #rec-list > div { padding:10px 0 !important; line-height:1.5; }
+.owner-booking-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) minmax(220px,360px);
+  align-items:center;
+  gap:12px;
+  padding:12px 0;
+  border-bottom:1px solid var(--border);
+}
+.owner-booking-info { min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+.owner-booking-actions { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.owner-booking-actions button { min-height:44px; padding:10px 12px; white-space:normal; }
+.owner-calendar-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin:12px 0; }
+.owner-calendar-controls #cal-label { min-width:0 !important; }
+.status-tab.active { background:var(--secondary) !important; color:var(--text); font-weight:700; }
+#calendar > div,
+#booking-calendar > div,
+#my-calendar > div,
+#staff-calendar > div,
+#leave-mini-calendar > div,
+#unavail-mini-calendar > div {
+  width:100%;
+  min-width:0;
+  grid-template-columns:repeat(7,minmax(0,1fr)) !important;
+}
+#calendar [data-date],
+#booking-calendar [data-date],
+#my-calendar [data-date],
+#staff-calendar [data-date],
+#leave-mini-calendar [data-date],
+#unavail-mini-calendar [data-date] {
+  min-width:0;
+  overflow-wrap:anywhere;
+}
+#calendar [data-date].owner-calendar-full { background:#fee2e2; border-color:#fca5a5; }
+#calendar [data-date].owner-calendar-has-bookings { background:#dcfce7; border-color:#86efac; }
+#booking-calendar [data-date] { background:var(--card); border-color:var(--border); color:var(--text); }
+#booking-calendar [data-date].booking-day-closed { background:#e5e5e0; border-color:#d8d8d2; color:#777; }
+#booking-calendar [data-date].booking-day-full { background:#C74343; border-color:#C74343; color:#fff; }
+#booking-calendar [data-date].booking-day-last-slot { background:#D99027; border-color:#D99027; color:#fff; }
+#booking-calendar [data-date].booking-day-booked { background:#f3e3e9; border-color:#e5c8d2; }
+#booking-calendar [data-date].booking-day-selected { outline:3px solid var(--primary); outline-offset:-2px; font-weight:700; }
+body.dark-mode #calendar [data-date] {
+  background:#241d21 !important;
+  border-color:#4b3b44 !important;
+  color:#f3eef0 !important;
+}
+body.dark-mode #calendar [data-date].owner-calendar-full {
+  background:#4d2029 !important;
+  border-color:#df788d !important;
+  color:#ffe8ed !important;
+}
+body.dark-mode #calendar [data-date].owner-calendar-has-bookings {
+  background:#173c2a !important;
+  border-color:#47bd77 !important;
+  color:#edfff3 !important;
+}
+body.dark-mode #booking-calendar [data-date] {
+  background:#241d21 !important;
+  border-color:#4b3b44 !important;
+  color:#f3eef0 !important;
+}
+body.dark-mode #booking-calendar [data-date].booking-day-closed {
+  background:#343034 !important;
+  border-color:#51484e !important;
+  color:#c0b9bd !important;
+}
+body.dark-mode #booking-calendar [data-date].booking-day-full {
+  background:#4d2029 !important;
+  border-color:#df788d !important;
+  color:#ffe8ed !important;
+}
+body.dark-mode #booking-calendar [data-date].booking-day-last-slot {
+  background:#493514 !important;
+  border-color:#e1ad4b !important;
+  color:#fff3d4 !important;
+}
+body.dark-mode #booking-calendar [data-date].booking-day-booked {
+  background:#442331 !important;
+  border-color:#b85b78 !important;
+  color:#ffe9f0 !important;
+}
+body.dark-mode #booking-calendar [data-date].booking-day-selected {
+  background:var(--dark-secondary) !important;
+  border-color:var(--dark-accent) !important;
+  color:#171717 !important;
+}
+#staff-calendar [data-date] { background:var(--card); border:1px solid var(--border); color:var(--text); }
+#staff-calendar [data-date].staff-calendar-has-appointments { background:#dcfce7; border-color:#86efac; }
+#staff-calendar [data-date].staff-calendar-completed { background:#e9f4f8; border-color:#a8c9d6; }
+body.dark-mode .status-tab.active { background:var(--dark-accent) !important; color:#171717 !important; }
+.staff-mode-options { display:flex; gap:14px; align-items:center; flex-wrap:wrap; margin-top:10px; }
+.staff-mode-options label { display:flex; gap:6px; align-items:center; }
+.staff-page input[type="radio"] { width:auto; margin:0; }
+.staff-unavailability-form { display:flex; gap:10px; align-items:end; flex-wrap:wrap; margin-top:12px; }
+.staff-reason-field { flex:1 1 200px; min-width:0; }
+.staff-reason-field label { display:block; margin-bottom:6px; }
+.staff-reason-field input { width:100% !important; margin:0; }
+.staff-month-controls { display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:10px; }
+.staff-month-controls #staff-cal-label { flex:0 1 130px; min-width:0 !important; }
+.staff-appointment-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:start;
+  gap:12px;
+  padding:10px 0;
+  border-bottom:1px solid var(--border);
+}
+.staff-appointment-info { min-width:0; overflow-wrap:anywhere; line-height:1.45; }
+.staff-appointment-actions { display:flex; flex-wrap:wrap; justify-content:flex-end; gap:8px; }
+.staff-appointment-actions button { min-height:40px; }
+#staff-detail p:not(:last-child) { margin-bottom:4px; }
+#staff-detail-card > button { margin-top:16px; }
+body.dark-mode #staff-calendar [data-date] {
+  background:#241d21 !important;
+  border-color:#4b3b44 !important;
+  color:#f3eef0 !important;
+}
+body.dark-mode #staff-calendar [data-date].staff-calendar-has-appointments {
+  background:#173c2a !important;
+  border-color:#47bd77 !important;
+  color:#edfff3 !important;
+}
+body.dark-mode #staff-calendar [data-date].staff-calendar-completed {
+  background:#243744 !important;
+  border-color:#78aeca !important;
+  color:#e8f7ff !important;
+}
+body.dark-mode #staff-calendar [data-date] .muted { color:inherit !important; }
+body.dark-mode #unavail-mini-calendar [data-date] {
+  background:#241d21 !important;
+  border-color:#4b3b44 !important;
+  color:#f3eef0 !important;
+}
+body.dark-mode #unavail-mini-calendar [data-date].unavail-range-endpoint {
+  background:var(--dark-accent) !important;
+  border-color:var(--dark-accent) !important;
+  color:#171717 !important;
+}
+body.dark-mode #unavail-mini-calendar [data-date].unavail-range-middle {
+  background:#442331 !important;
+  border-color:#b85b78 !important;
+  color:#ffe9f0 !important;
+}
 @media (max-width: 1100px) {
-  body.customer-view nav { flex-wrap:wrap; gap:8px; padding:10px 14px; }
-  body.customer-view nav .spacer { display:none; }
-  body.customer-view nav #nav-user-wrap { margin-left:auto; }
+  nav { flex-wrap:wrap; gap:8px; padding:10px 14px; }
+  nav .spacer { display:none; }
+  nav .nav-links { flex-wrap:wrap; gap:4px; }
+  nav #nav-user-wrap { margin-left:auto; }
 }
 @media (max-width: 640px) {
-  body.customer-view nav .logo { flex-basis:100%; }
-  body.customer-view nav a { padding:6px 8px; font-size:.85rem; }
+  nav {
+    display:grid;
+    grid-template-columns:minmax(0,1fr) auto auto;
+    align-items:center;
+    gap:8px;
+    padding:10px 12px;
+  }
+  nav .logo { grid-column:1; grid-row:1; }
+  #nav-menu-toggle { display:inline-flex; grid-column:2; grid-row:1; }
+  #nav-theme { grid-column:3; grid-row:1; margin-left:0; }
+  nav #nav-user-wrap { grid-column:1 / -1; grid-row:2; margin-left:0; }
+  nav .spacer { display:none; }
+  nav .nav-links {
+    display:none;
+    grid-column:1 / -1;
+    grid-row:3;
+    flex-direction:column;
+    align-items:stretch;
+    gap:4px;
+    width:100%;
+    padding:6px;
+    border-top:1px solid rgba(255,255,255,.2);
+    border-radius:8px;
+    background:rgba(0,0,0,.12);
+  }
+  nav.menu-open .nav-links { display:flex; }
+  nav .nav-links a { padding:10px 12px; font-size:.95rem; }
+  body.customer-view nav a { padding:10px 12px; }
+  nav #nav-user-wrap { max-width:100%; text-align:right; }
+  .business-search { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .business-search .search-query-field,
+  .business-search button { grid-column:1 / -1; }
+  .voucher-code-form { grid-template-columns:1fr; }
+  .voucher-code-form button { width:100%; }
   body.customer-view main { padding:16px 12px; }
   body.customer-view #chat-widget { width:calc(100vw - 24px); right:12px; bottom:12px; }
   body.customer-view #chat-fab { right:12px; bottom:12px; }
+  .booking-filters { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .booking-filter { padding:8px; }
+  .owner-page > .card { padding:16px; }
+  .owner-booking-row { grid-template-columns:1fr; gap:10px; }
+  .owner-booking-actions { width:100%; }
+  .owner-calendar-controls select { flex:1 1 140px; min-width:0; }
+  #page-ownermgr .status-tab { flex:1 1 calc(50% - 8px); min-height:40px; }
+  .staff-unavailability-form { display:grid; grid-template-columns:1fr; }
+  .staff-unavailability-form button { width:100%; }
+  .staff-appointment-row { grid-template-columns:1fr; gap:8px; }
+  .staff-appointment-actions { justify-content:flex-start; }
 }
 /* font roles */
 h1, h2, .logo, .promo-title { font-family: 'Poppins', sans-serif; letter-spacing: -0.01em; }
@@ -205,15 +490,18 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 <body>
 <nav>
   <span class="logo">🛎️ TapBook</span>
-  <a id="nav-browse" onclick="servicesFromPage='browse';showPage('browse')">Home</a>
-  <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
-  <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
-  <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
-  <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
-  <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
-  <a id="nav-services" class="hidden" onclick="showPage('services')">Services</a>
-  <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
-  <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
+  <button type="button" id="nav-menu-toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Open navigation menu" onclick="toggleNavMenu()">☰ Menu</button>
+  <div id="nav-links" class="nav-links">
+    <a id="nav-browse" onclick="servicesFromPage='browse';showPage('browse')">Home</a>
+    <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
+    <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
+    <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
+    <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
+    <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
+    <a id="nav-services" class="hidden" onclick="showPage('services')">Services</a>
+    <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
+    <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
+  </div>
   <span class="spacer"></span>
   <button type="button" id="nav-theme" class="setting-control" aria-pressed="false" onclick="event.stopPropagation();toggleTheme()" title="Light / dark mode">🌙</button>
   <span id="nav-user-wrap" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;cursor:pointer" onclick="showPage(state.user ? 'account' : 'auth')">
@@ -239,12 +527,19 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
 
     <h2 style="margin-top:20px">Find a business</h2>
-    <div class="card" style="display:flex;gap:10px;flex-wrap:wrap;align-items:end">
-      <div style="flex:1;min-width:180px"><label>Search name / location</label><input id="search-q" placeholder="e.g. Shah Alam" onkeydown="if(event.key==='Enter')doSearch()"></div>
-      <div><label>Category</label>
-        <select id="search-cat" style="width:auto;margin:0"><option value="">All</option><option value="DENTAL">Dental</option><option value="SALON">Salon</option><option value="HOTEL">Hotel</option></select></div>
-      <div><label>Max price from (RM)</label>
-        <select id="search-price" style="width:auto;margin:0"><option value="">Any</option><option value="50">≤ 50</option><option value="100">≤ 100</option><option value="200">≤ 200</option><option value="400">≤ 400</option></select></div>
+    <div class="card business-search">
+      <div class="search-field search-query-field">
+        <label for="search-q">Search name / location</label>
+        <input id="search-q" placeholder="e.g. Shah Alam" onkeydown="if(event.key==='Enter')doSearch()">
+      </div>
+      <div class="search-field">
+        <label for="search-cat">Category</label>
+        <select id="search-cat"><option value="">All</option><option value="DENTAL">Dental</option><option value="SALON">Salon</option><option value="HOTEL">Hotel</option></select>
+      </div>
+      <div class="search-field">
+        <label for="search-price">Max price from (RM)</label>
+        <select id="search-price"><option value="">Any</option><option value="50">≤ 50</option><option value="100">≤ 100</option><option value="200">≤ 200</option><option value="400">≤ 400</option></select>
+      </div>
       <button onclick="doSearch()">Search</button>
     </div>
     <div id="business-list" class="grid"></div>
@@ -288,9 +583,10 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <button type="button" class="secondary" style="padding:4px 10px" onclick="myCalChange(1)">▶</button>
     </div>
     <div id="my-calendar"></div>
-    <div class="muted" style="margin:6px 0">
-      <span style="display:inline-block;width:12px;height:12px;background:#dcfce7;border:1px solid #86efac;border-radius:3px"></span> upcoming
-      &nbsp;<span style="display:inline-block;width:12px;height:12px;background:#faecd6;border:1px solid var(--warning);border-radius:3px"></span> rescheduled / needs attention
+    <div class="calendar-legend">
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-upcoming"></span>Upcoming</span>
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-rescheduled"></span>Rescheduled / needs attention</span>
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-completed"></span>Completed</span>
     </div>
     <div class="booking-filters" role="group" aria-label="Filter appointments by status">
       <button type="button" class="booking-filter" data-filter="ALL" aria-pressed="false" onclick="setBookingFilter('ALL')">All <span class="booking-count" id="booking-count-all">0</span></button>
@@ -359,8 +655,8 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
     <div class="card">
       <h2>🎁 Enter a voucher code</h2>
-      <div style="display:flex;gap:8px;align-items:end">
-        <div style="flex:1"><label>Code</label><input id="voucher-code-input" placeholder="e.g. SGO-10201"></div>
+      <div class="voucher-code-form">
+        <div><label for="voucher-code-input">Code</label><input id="voucher-code-input" placeholder="e.g. SGO-10201"></div>
         <button onclick="claimByCode()">Claim</button>
       </div>
       <div id="voucher-msg" class="msg"></div>
@@ -378,7 +674,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <!-- MY ACCOUNT -->
   <section id="page-account" class="page">
     <h1>My account</h1>
-    <div class="card" style="max-width:520px">
+    <div class="card account-profile" style="max-width:520px">
       <p class="muted" id="acct-role"></p>
       <label>Full name</label><input id="acct-name">
       <label>Phone number</label><input id="acct-phone">
@@ -390,23 +686,25 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <input id="acct-card" placeholder="•••• •••• •••• ••••">
         <button class="secondary" onclick="saveCard()">Save card</button>
       </div>
-      <button onclick="saveAccount()">Save profile</button>
-      <button class="danger" style="margin-left:8px" onclick="logout()">Logout</button>
+      <div class="account-actions">
+        <button onclick="saveAccount()">Save profile</button>
+        <button class="danger" onclick="logout()">Logout</button>
+      </div>
       <div id="acct-msg" class="msg"></div>
     </div>
-    <div class="card" style="max-width:520px">
+    <div class="card account-password" style="max-width:520px">
       <h2>🔒 Change password</h2>
       <label>Current password</label>
-      <div style="display:flex;gap:6px">
+      <div class="password-input-row">
         <input type="password" id="pw-current" style="flex:1;margin:0">
         <button type="button" class="setting-control" onclick="togglePw('pw-current', this)">👁</button>
       </div>
       <label>New password</label>
-      <div style="display:flex;gap:6px">
+      <div class="password-input-row">
         <input type="password" id="pw-new" style="flex:1;margin:0">
         <button type="button" class="setting-control" onclick="togglePw('pw-new', this)">👁</button>
       </div>
-      <button onclick="changePassword()">Update password</button>
+      <button class="account-submit" onclick="changePassword()">Update password</button>
       <div id="pw-msg" class="msg"></div>
     </div>
     <div class="card" style="max-width:520px">
@@ -437,29 +735,29 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 
 
   <!-- STAFF PORTAL -->
-  <section id="page-staffportal" class="page">
+  <section id="page-staffportal" class="page owner-page staff-page">
     <h1 id="staff-hello">My schedule</h1>
     <div class="card">
       <h2>🌴 Report a day I can't work</h2>
       <p class="muted">Pick a day you're unavailable (MC, family issue...). Your manager must approve it before it takes effect.</p>
       <div id="unavail-mini-calendar"></div>
       <div class="muted" id="unavail-range-label" style="margin:8px 0">Range: none selected (click start day, then end day — same day twice = single day)</div>
-      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
-        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="unavail-mode" value="whole" checked onchange="unavailModeChanged()"> Whole day</label>
-        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="unavail-mode" value="custom" onchange="unavailModeChanged()"> Custom time</label>
+      <div class="staff-mode-options">
+        <label><input type="radio" name="unavail-mode" value="whole" checked onchange="unavailModeChanged()"> Whole day</label>
+        <label><input type="radio" name="unavail-mode" value="custom" onchange="unavailModeChanged()"> Custom time</label>
         <span id="unavail-time-fields" class="hidden" style="display:flex;gap:8px;align-items:center">
           <input type="time" id="unavail-from" style="width:auto"> to <input type="time" id="unavail-to" style="width:auto">
         </span>
       </div>
-      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:8px">
-        <div><label>Reason</label><input id="avail-reason" placeholder="MC, family issue..." style="width:auto"></div>
+      <div class="staff-unavailability-form">
+        <div class="staff-reason-field"><label>Reason</label><input id="avail-reason" placeholder="MC, family issue..."></div>
         <button onclick="addUnavailable()">Submit for approval</button>
       </div>
       <div id="avail-list" style="margin-top:10px"></div>
     </div>
     <div class="card">
       <h2>📋 My appointments</h2>
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px">
+      <div class="staff-month-controls">
         <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(-1)">◀</button>
         <b id="staff-cal-label" style="min-width:130px;text-align:center"></b>
         <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(1)">▶</button>
@@ -475,7 +773,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   </section>
 
   <!-- OWNER DASHBOARD -->
-  <section id="page-dashboard" class="page">
+  <section id="page-dashboard" class="page owner-page">
     <h1>Dashboard</h1>
 
     <div class="card">
@@ -486,9 +784,9 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <div class="stat-card"><div class="stat-num" id="stat-promos">—</div><div class="muted">Active promotions</div></div>
         <div class="stat-card"><div class="stat-num" id="stat-rating">—</div><div class="muted">Avg rating</div></div>
       </div>
-      <label>Monthly progress vs sales target</label>
+      <label class="sales-progress-label">Monthly progress vs sales target</label>
       <div style="background:#eee5d8;border-radius:999px;height:22px;position:relative;overflow:hidden">
-        <div id="sales-bar" style="height:100%;background:linear-gradient(90deg,var(--primary),var(--secondary));width:0%;border-radius:999px;transition:width .6s"></div>
+        <div id="sales-bar" style="height:100%;background:linear-gradient(90deg,#32658A,#A9C9E8);width:0%;border-radius:999px;transition:width .6s"></div>
       </div>
       <div class="muted" id="sales-bar-label" style="margin-top:4px"></div>
       <button class="secondary" style="margin-top:8px;padding:6px 12px;font-size:.85rem" onclick="editTarget()">🎯 Update sales target</button>
@@ -508,7 +806,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
 
     
 
-    <div class="card">
+    <div class="card" id="smart-recommendations-card">
       <h2>💡 Smart Recommendations</h2>
       <p class="muted">Ideas generated for your business. Approve to auto-draft a promotion, or reject.</p>
       <button onclick="generateStoredRec()">🤖 Generate new recommendation</button>
@@ -536,7 +834,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   </section>
 
   <!-- MANAGER: BOOKINGS & SERVICES -->
-  <section id="page-servicesmgr" class="page">
+  <section id="page-servicesmgr" class="page owner-page">
     <h1>Services</h1>
     <p class="muted">Manage your service catalogue and let the AI draft marketing ideas.</p>
     <div class="card">
@@ -594,7 +892,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
   </section>
 
-  <section id="page-ownermgr" class="page">
+  <section id="page-ownermgr" class="page owner-page">
     <h1>Bookings</h1>
     
 
@@ -607,12 +905,12 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <div class="card">
       <h2>📅 Incoming Bookings</h2>
       <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
-        <button class="secondary status-tab active" data-f="ALL" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">All</button>
-        <button class="secondary status-tab" data-f="BOOKED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Upcoming</button>
-        <button class="secondary status-tab" data-f="COMPLETED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Completed</button>
-        <button class="secondary status-tab" data-f="CANCELLED" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Cancelled</button>
+        <button class="secondary status-tab active" data-f="ALL" aria-pressed="true" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">All</button>
+        <button class="secondary status-tab" data-f="BOOKED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Upcoming</button>
+        <button class="secondary status-tab" data-f="COMPLETED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Completed</button>
+        <button class="secondary status-tab" data-f="CANCELLED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Cancelled</button>
       </div>
-      <div style="display:flex;gap:10px;align-items:center;margin:10px 0">
+      <div class="owner-calendar-controls">
         <button id="cal-prev" onclick="changeMonth(-1)" class="secondary">◀</button>
         <b id="cal-label" style="min-width:140px;text-align:center"></b>
         <button id="cal-next" onclick="changeMonth(1)" class="secondary">▶</button>
@@ -661,7 +959,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <h2>Welcome back</h2>
         <label>Email</label><input type="email" id="login-email">
         <label>Password</label>
-        <div style="display:flex;gap: 6px; margin-bottom: 10px">
+        <div style="display:flex;gap: 6px; margin-bottom: 12px">
           <input type="password" id="login-password" style="flex:1;margin:0">
           <button type="button" class="setting-control" onclick="togglePw('login-password', this)">👁</button>
         </div>
@@ -713,7 +1011,26 @@ const API = '';
 let state = { user: null, services: [], selectedService: null };
 
 // ---------- navigation ----------
+function closeNavMenu() {
+  const nav = document.querySelector('nav');
+  const button = document.getElementById('nav-menu-toggle');
+  nav.classList.remove('menu-open');
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', 'Open navigation menu');
+  button.textContent = '☰ Menu';
+}
+
+function toggleNavMenu() {
+  const nav = document.querySelector('nav');
+  const button = document.getElementById('nav-menu-toggle');
+  const isOpen = nav.classList.toggle('menu-open');
+  button.setAttribute('aria-expanded', String(isOpen));
+  button.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+  button.textContent = isOpen ? '✕ Close' : '☰ Menu';
+}
+
 function showPage(name) {
+  closeNavMenu();
   state.currentPage = name;
   // nav active state: highlight the tab for the current page
   document.querySelectorAll('nav a').forEach(a => a.classList.remove('nav-active'));
@@ -1019,13 +1336,14 @@ async function aiAssign(appointmentId) {
 function renderUnassigned() {
   const el = document.getElementById('unassigned-list');
   const pending = ownerBookings.filter(a => a.status === 'BOOKED' && !a.staff);
-  if (!pending.length) { el.innerHTML = '<p class="muted">All bookings have staff assigned ✓</p>'; return; }
+  el.innerHTML = pending.length ? '' : '<p class="muted">All bookings have staff assigned ✓</p>';
+  if (!pending.length) return;
   pending.forEach(a => {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+    row.className = 'owner-booking-row';
+    row.innerHTML = `<div class="owner-booking-info"><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
       <span class="muted">(${a.customer ? a.customer.fullName : ''})</span></div>
-      <div><button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI assign</button>
+      <div class="owner-booking-actions"><button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI assign</button>
       <button class="secondary" onclick="openAssign(${a.appointmentId}, null)">Pick manually</button></div>`;
     el.appendChild(row);
   });
@@ -1162,12 +1480,15 @@ function renderCalendar() {
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const count = perDay[dateStr] || 0;
+    const dayClass = count >= maxPerDay && count > 0
+      ? 'owner-calendar-full'
+      : count > 0 ? 'owner-calendar-has-bookings' : '';
     let bg = '#fff', border = 'var(--border)';
     if (count >= maxPerDay && count > 0) { bg = '#fee2e2'; border = '#fca5a5'; }
     else if (count > 0) { bg = '#dcfce7'; border = '#86efac'; }
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
     const selCls = ownerSelectedDay === dateStr ? 'my-day-selected' : '';
-    html += `<div data-date="${dateStr}" class="${selCls}" onclick="ownerSelectedDay='${dateStr}'; document.querySelectorAll('#calendar [data-date]').forEach(c=>c.classList.toggle('my-day-selected', c.dataset.date===ownerSelectedDay)); showDay('${dateStr}'); if (typeof leaveClick==='function') leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    html += `<div data-date="${dateStr}" class="${selCls} ${dayClass}" onclick="ownerSelectedDay='${dateStr}'; document.querySelectorAll('#calendar [data-date]').forEach(c=>c.classList.toggle('my-day-selected', c.dataset.date===ownerSelectedDay)); showDay('${dateStr}'); if (typeof leaveClick==='function') leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.7rem">${count} booking${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
@@ -1177,8 +1498,11 @@ function renderCalendar() {
 let ownerSelectedDay = null;
 let statusTabFilter = 'ALL';
 function setStatusTab(btn) {
-  document.querySelectorAll('.status-tab').forEach(b => b.style.background = '');
-  btn.style.background = 'var(--secondary)';
+  document.querySelectorAll('.status-tab').forEach(b => {
+    const active = b === btn;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
   statusTabFilter = btn.dataset.f;
   renderUnassigned();
   renderStatusList();
@@ -1366,9 +1690,10 @@ function renderUnavailCalendar() {
     let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
     const isEndpoint = unavailStart === dateStr || (unavailEnd && unavailEnd === dateStr);
     const inRange = unavailStart && unavailEnd && dateStr > unavailStart && dateStr < unavailEnd;
+    const dayClass = isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
     if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
     else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
-    html += `<div onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
+    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
   }
   html += '</div>';
   el.innerHTML = html;
@@ -1452,7 +1777,11 @@ function renderStaffCalendar() {
   const prefix = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}`;
   const perDay = {};
   myAppointments.filter(a => a.status !== 'CANCELLED').forEach(a => {
-    if (a.appointmentDate.startsWith(prefix)) perDay[a.appointmentDate] = (perDay[a.appointmentDate] || 0) + 1;
+    if (a.appointmentDate.startsWith(prefix)) {
+      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { count:0, completed:0 };
+      perDay[a.appointmentDate].count++;
+      if (a.status === 'COMPLETED' || a.status === 'NO_SHOW') perDay[a.appointmentDate].completed++;
+    }
   });
   let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
   ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
@@ -1462,12 +1791,12 @@ function renderStaffCalendar() {
   const todayStr = new Date().toISOString().slice(0, 10);
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
-    const count = perDay[dateStr] || 0;
-    const bg = count > 0 ? '#f3e3e9' : '#fff';
-    const border = count > 0 ? 'var(--primary)' : 'var(--border)';
+    const info = perDay[dateStr] || { count:0, completed:0 };
+    const count = info.count;
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
     const selCls = staffSelectedDay === dateStr ? 'my-day-selected' : '';
-    html += `<div data-date="${dateStr}" class="${selCls}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    const dayClass = count > 0 && info.completed === count ? 'staff-calendar-completed' : count > 0 ? 'staff-calendar-has-appointments' : '';
+    html += `<div data-date="${dateStr}" class="${selCls} ${dayClass}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.65rem">${count} appt${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
@@ -1497,9 +1826,9 @@ function staffDay(dateStr) {
   let html = `<b>${dateStr}:</b>`;
   list.forEach(a => {
     const passed = slotPassed(a);
-    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-      <div><b>${a.startTime.slice(0,5)}</b>${a.endTime ? '–' + a.endTime.slice(0,5) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
-      <div style="display:flex;gap:6px">
+    html += `<div class="staff-appointment-row">
+      <div class="staff-appointment-info"><b>${a.startTime.slice(0,5)}</b>${a.endTime ? '–' + a.endTime.slice(0,5) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
+      <div class="staff-appointment-actions">
         ${a.status === 'BOOKED' && passed ? `<button onclick="staffComplete(${a.appointmentId})">Complete</button>
         <button class="danger" onclick="staffNoShow(${a.appointmentId})">No-show</button>` : ''}
         ${a.status === 'BOOKED' && !passed ? `<span class="muted" style="font-size:.78rem">completable after ${(a.endTime || a.startTime).slice(0,5)}</span>` : ''}
@@ -1595,7 +1924,8 @@ async function loadToday() {
   const data = await fetch(API + `/api/manager/today/${state.user.userId}`).then(r => r.json());
   const el = document.getElementById('today-list');
   document.getElementById('today-count').textContent = '(' + data.length + ')';
-  if (!data.length) { el.innerHTML = '<p class="muted">No appointments today — enjoy the quiet! 🍵</p>'; return; }
+  el.innerHTML = data.length ? '' : '<p class="muted">No appointments today — enjoy the quiet! 🍵</p>';
+  if (!data.length) return;
   data.forEach(a => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
@@ -1954,6 +2284,7 @@ async function openBookingForm(serviceId, name) {
   document.getElementById('slot-section').classList.add('hidden');
   document.getElementById('booking-date').value = '';
   document.getElementById('booking-time').value = '';
+  bookingSelectedDay = null;
   renderBookingCalendar();
 }
 
@@ -2004,13 +2335,14 @@ async function renderBookingCalendar() {
     const closed = closedDow.includes(dowNum) || past;
     const full = count >= capacity;
     const selected = bookingSelectedDay === dateStr;
-    let bg = '#fff', border = 'var(--border)', color = 'var(--text)', action = `pickDay('${dateStr}')`;
-    if (closed) { bg = '#e5e5e0'; border = '#d8d8d2'; color = '#999'; action = 'void 0'; }
-    else if (full) { bg = '#C74343'; border = '#C74343'; color = '#fff'; action = 'void 0'; }
-    else if (count === capacity - 1) { bg = '#D99027'; border = '#D99027'; color = '#fff'; }
-    else if (count > 0) { bg = '#f3e3e9'; border = '#e5c8d2'; }
-    const selStyle = selected ? 'outline:3px solid var(--primary);outline-offset:-2px;font-weight:700;' : '';
-    html += `<div onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;color:${color};${selStyle}">
+    const action = closed || full ? 'void 0' : `pickDay('${dateStr}')`;
+    const dayClass = selected
+      ? 'booking-day-selected'
+      : closed ? 'booking-day-closed'
+        : full ? 'booking-day-full'
+          : count === capacity - 1 ? 'booking-day-last-slot'
+            : count > 0 ? 'booking-day-booked' : 'booking-day-available';
+    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;border-radius:6px;text-align:center">
       <div>${day}</div>${count > 0 && !full && !closed ? `<div style="font-size:.65rem">${count} booked</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
   }
   html += '</div>';
@@ -2033,6 +2365,7 @@ let bookingSelectedDay = null;
 async function pickDay(dateStr) {
   bookingSelectedDay = dateStr;
   document.getElementById('booking-date').value = dateStr;
+  document.getElementById('booking-time').value = '';
   document.getElementById('slot-section').classList.remove('hidden');
   const el = document.getElementById('slot-list');
   el.innerHTML = '<p class="muted">Loading slots…</p>';
@@ -2042,15 +2375,14 @@ async function pickDay(dateStr) {
   if (!anyFree) { el.innerHTML = '<p class="muted">No free slots this day.</p>'; return; }
   data.slots.forEach(x => {
     const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot-option';
     b.textContent = x.time.slice(0, 5);
     b.disabled = x.taken;
-    b.style.cssText = x.taken
-      ? 'background:#e5e5e0;color:#999;text-decoration:line-through;padding:6px 10px;font-size:.85rem'
-      : 'padding:6px 10px;font-size:.85rem';
     if (!x.taken) b.onclick = () => {
       document.getElementById('booking-time').value = x.time;
-      el.querySelectorAll('button').forEach(y => y.style.outline = '');
-      b.style.outline = '3px solid var(--primary)';
+      el.querySelectorAll('.slot-option.selected').forEach(y => y.classList.remove('selected'));
+      b.classList.add('selected');
     };
     el.appendChild(b);
   });
@@ -2110,7 +2442,12 @@ let bookingFilter = 'UPCOMING';
 
 async function loadMyBookings() {
   const el = document.getElementById('bookings-list');
-  if (!state.user) { el.innerHTML = '<div class="card muted">Please login first.</div>'; return; }
+  if (!state.user) {
+    customerBookings = [];
+    renderMyCalendar();
+    el.innerHTML = '<div class="card muted">Please login first.</div>';
+    return;
+  }
   customerBookings = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
   renderMyBookings();
 }
@@ -2124,6 +2461,7 @@ function setBookingFilter(filter) {
 
 let myCalYear = new Date().getFullYear();
 let myCalMonth = new Date().getMonth();
+let mySelectedDay = null;
 const MYMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
 function myCalChange(d) {
   myCalMonth += d;
@@ -2140,9 +2478,10 @@ function renderMyCalendar() {
   const perDay = {};
   (customerBookings || []).filter(a => a.status !== 'CANCELLED').forEach(a => {
     if ((a.appointmentDate || '').startsWith(prefix)) {
-      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { ok: 0, warn: 0 };
-      if (a.status === 'RESCHEDULED') perDay[a.appointmentDate].warn++;
-      else perDay[a.appointmentDate].ok++;
+      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { upcoming: 0, rescheduled: 0, completed: 0 };
+      if (a.status === 'RESCHEDULED') perDay[a.appointmentDate].rescheduled++;
+      else if (a.status === 'COMPLETED' || a.status === 'NO_SHOW') perDay[a.appointmentDate].completed++;
+      else perDay[a.appointmentDate].upcoming++;
     }
   });
   const first = new Date(myCalYear, myCalMonth, 1);
@@ -2153,19 +2492,21 @@ function renderMyCalendar() {
     html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
   });
   for (let i = 0; i < startDow; i++) html += '<div></div>';
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${myCalYear}-${String(myCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const info = perDay[dateStr];
-    let bg = '#fff', border = 'var(--border)';
-    if (info) {
-      if (info.warn > 0) { bg = '#faecd6'; border = 'var(--warning)'; }
-      else { bg = '#dcfce7'; border = '#86efac'; }
-    }
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
-    const label = info ? `<div class="muted" style="font-size:.65rem">${info.ok + info.warn} appt</div>` : '';
-    const selCls = mySelectedDay === dateStr ? 'my-day-selected' : '';
-    html += `<div data-date="${dateStr}" class="${selCls}" onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    const appointmentCount = info ? info.upcoming + info.rescheduled + info.completed : 0;
+    const label = appointmentCount ? `<div style="font-size:.65rem">${appointmentCount} appt</div>` : '';
+    const dayStatus = info
+      ? info.rescheduled > 0 ? 'my-calendar-rescheduled'
+        : info.upcoming > 0 ? 'my-calendar-upcoming'
+          : 'my-calendar-completed'
+      : '';
+    const selCls = [dayStatus, mySelectedDay === dateStr ? 'my-day-selected' : ''].filter(Boolean).join(' ');
+    html += `<div data-date="${dateStr}" class="${selCls}" onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${label}</div>`;
   }
   html += '</div>';
