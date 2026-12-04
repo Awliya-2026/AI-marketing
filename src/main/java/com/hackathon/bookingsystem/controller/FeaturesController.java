@@ -271,7 +271,7 @@ public class FeaturesController {
 
     // ================= STAFF LEAVE (manager approves) =================
 
-    public record LeaveRequest(Long staffId, String date, String endDate, String reason) {
+    public record LeaveRequest(Long staffId, String date, String endDate, String reason, Boolean reportedByManager) {
     }
 
     @PostMapping("/api/owner/leave")
@@ -283,8 +283,37 @@ public class FeaturesController {
         leave.setDate(LocalDate.parse(req.date()));
         leave.setEndDate(req.endDate() == null || req.endDate().isBlank() ? LocalDate.parse(req.date()) : LocalDate.parse(req.endDate()));
         leave.setReason(req.reason());
-        leave.setStatus("PENDING");
+        // Manager-recorded leave is authoritative: auto-APPROVED, no pending state.
+        // Staff-reported leave goes through the manager approval flow.
+        boolean byManager = req.reportedByManager() == null || Boolean.TRUE.equals(req.reportedByManager());
+        leave.setStatus(byManager ? "APPROVED" : "PENDING");
         return ResponseEntity.ok(staffLeaveRepository.save(leave));
+    }
+
+
+    /**
+     * Leave detail: exact range, duration in days, reason and status —
+     * for the manager to click and view any leave record.
+     */
+    @GetMapping("/api/owner/leave-detail/{leaveId}")
+    public ResponseEntity<?> leaveDetail(@PathVariable Long leaveId) {
+        StaffLeave l = staffLeaveRepository.findById(leaveId).orElse(null);
+        if (l == null) return ResponseEntity.badRequest().body(Map.of("error", "Leave not found"));
+        LocalDate start = l.getDate();
+        LocalDate end = l.getEndDate() == null ? start : l.getEndDate();
+        long days = java.time.temporal.ChronoUnit.DAYS.between(start, end) + 1;
+        Map<String, Object> out = new HashMap<>();
+        out.put("leaveId", l.getLeaveId());
+        out.put("staffName", l.getStaff().getStaffName());
+        out.put("role", l.getStaff().getRole());
+        out.put("startDate", start.toString());
+        out.put("endDate", end.toString());
+        out.put("durationDays", days);
+        out.put("type", days == 1 ? "Single day" : "Multi-day range");
+        out.put("reason", l.getReason() == null ? "" : l.getReason());
+        out.put("status", l.getStatus());
+        out.put("recordedSource", "APPROVED".equals(l.getStatus()) && l.getReason() != null ? "manager" : "staff" );
+        return ResponseEntity.ok(out);
     }
 
     @GetMapping("/api/owner/leave/{businessId}")
