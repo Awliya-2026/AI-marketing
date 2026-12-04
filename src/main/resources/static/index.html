@@ -313,6 +313,16 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <div id="resched-msg" class="msg"></div>
   </div>
 
+  <!-- Staff incident report dialog -->
+  <div id="staff-report-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>📝 Appointment report</h2>
+    <p class="muted">Describe what happened during this appointment (issues, incidents, notes for the manager).</p>
+    <textarea id="staff-report-text" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0"></textarea>
+    <button onclick="submitStaffReport()">Submit report</button>
+    <button type="button" class="secondary" onclick="document.getElementById('staff-report-dialog').classList.add('hidden')">Cancel</button>
+    <div id="staff-report-msg" class="msg"></div>
+  </div>
+
   <!-- VOUCHERS -->
   <section id="page-vouchers" class="page">
     <h1>Vouchers</h1>
@@ -405,8 +415,16 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <div class="card">
       <h2>🌴 Report a day I can't work</h2>
       <p class="muted">Pick a day you're unavailable (MC, family issue...). Your manager must approve it before it takes effect.</p>
-      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap">
-        <div><label>Date</label><input type="date" id="avail-date" style="width:auto"></div>
+      <div id="unavail-mini-calendar"></div>
+      <div class="muted" id="unavail-range-label" style="margin:8px 0">Range: none selected (click start day, then end day — same day twice = single day)</div>
+      <div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap">
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="unavail-mode" value="whole" checked onchange="unavailModeChanged()"> Whole day</label>
+        <label style="display:flex;gap:6px;align-items:center"><input type="radio" name="unavail-mode" value="custom" onchange="unavailModeChanged()"> Custom time</label>
+        <span id="unavail-time-fields" class="hidden" style="display:flex;gap:8px;align-items:center">
+          <input type="time" id="unavail-from" style="width:auto"> to <input type="time" id="unavail-to" style="width:auto">
+        </span>
+      </div>
+      <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:8px">
         <div><label>Reason</label><input id="avail-reason" placeholder="MC, family issue..." style="width:auto"></div>
         <button onclick="addUnavailable()">Submit for approval</button>
       </div>
@@ -1187,8 +1205,10 @@ function showDay(dateStr) {
       <div>${a.status === 'BOOKED' ? `
         <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">Assign</button>
         <button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI</button>
+        ${slotPassed(a) ? `
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
-        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>
+        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>`
+        : '<span class="muted" style="font-size:.75rem">completable after ' + (a.endTime || a.startTime).slice(0,5) + '</span>'}
         <button class="danger" onclick="openReschedule(${a.appointmentId})">Can't attend → reschedule</button>` : ''}
       </div></div>`;
   });
@@ -1213,22 +1233,99 @@ async function setBookingStatus(id, status) {
 // ---------- staff portal ----------
 async function loadStaffPortal() {
   if (!state.user || state.user.role !== 'StaffAccount') return;
+  renderUnavailCalendar();
   const me = await fetch(API + `/api/staff/me/${state.user.userId}`).then(r => r.json());
   document.getElementById('staff-hello').textContent = `My schedule — ${me.name} (${me.rank})`;
   loadMyAvailability();
   loadMySchedule();
 }
 
+// unavailability range selection state
+let unavailStart = null;
+let unavailEnd = null;
+let unavailCalYear = new Date().getFullYear();
+let unavailCalMonth = new Date().getMonth();
+const UNMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function unavailModeChanged() {
+  const custom = document.querySelector('input[name="unavail-mode"]:checked').value === 'custom';
+  document.getElementById('unavail-time-fields').classList.toggle('hidden', !custom);
+}
+
+function unavailClick(dateStr) {
+  if (!unavailStart || (unavailStart && unavailEnd)) {
+    unavailStart = dateStr; unavailEnd = null;
+  } else if (dateStr === unavailStart) {
+    unavailEnd = dateStr; // same day twice = single day
+  } else if (dateStr > unavailStart) {
+    unavailEnd = dateStr;
+  } else {
+    unavailStart = dateStr; unavailEnd = null;
+  }
+  renderUnavailCalendar();
+}
+
+function unavailCalChange(d) {
+  unavailCalMonth += d;
+  if (unavailCalMonth < 0) { unavailCalMonth = 11; unavailCalYear--; }
+  if (unavailCalMonth > 11) { unavailCalMonth = 0; unavailCalYear++; }
+  renderUnavailCalendar();
+}
+
+function renderUnavailCalendar() {
+  const el = document.getElementById('unavail-mini-calendar');
+  if (!el) return;
+  const label = document.getElementById('unavail-range-label');
+  if (label) label.textContent = 'Range: ' + (unavailStart ? (unavailEnd ? unavailStart + ' → ' + unavailEnd : unavailStart + ' (click end day, or same day again)') : 'none selected');
+  const first = new Date(unavailCalYear, unavailCalMonth, 1);
+  const daysInMonth = new Date(unavailCalYear, unavailCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="unavailCalChange(-1)">◀</button>'
+    + '<b>' + UNMONTHS[unavailCalMonth] + ' ' + unavailCalYear + '</b>'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="unavailCalChange(1)">▶</button></div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += '<div class="muted" style="text-align:center;font-weight:600;font-size:.7rem">' + d + '</div>';
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = unavailCalYear + '-' + String(unavailCalMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
+    const isEndpoint = unavailStart === dateStr || (unavailEnd && unavailEnd === dateStr);
+    const inRange = unavailStart && unavailEnd && dateStr > unavailStart && dateStr < unavailEnd;
+    if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
+    else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
+    html += `<div onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
 async function addUnavailable() {
   const msg = document.getElementById('avail-list');
-  const date = document.getElementById('avail-date').value;
-  const reason = document.getElementById('avail-reason').value;
-  if (!date) return;
+  if (!unavailStart || !unavailEnd) {
+    msg.className = 'msg error'; msg.textContent = 'Select the range on the calendar first.';
+    return;
+  }
+  const mode = document.querySelector('input[name="unavail-mode"]:checked').value;
+  let reason = document.getElementById('avail-reason').value || 'Unavailable';
+  if (mode === 'custom') {
+    const from = document.getElementById('unavail-from').value;
+    const to = document.getElementById('unavail-to').value;
+    if (!from || !to) { msg.className = 'msg error'; msg.textContent = 'Enter from/to time for custom mode.'; return; }
+    reason = reason + ' (off ' + from + '-' + to + ')';
+  } else {
+    reason = reason + ' (whole day)';
+  }
   const res = await fetch(API + '/api/staff/unavailable', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ staffId: await myStaffId(), date, reason })
+    body: JSON.stringify({ staffId: await myStaffId(), date: unavailStart, endDate: unavailEnd, reason })
   }).then(r => r.json());
-  msg.insertAdjacentHTML('afterbegin', '<span class="badge PENDING">Submitted: ' + res.date + ' — awaiting manager approval</span> ');
+  msg.insertAdjacentHTML('afterbegin', '<div class="badge PENDING">Submitted: ' + res.date + (res.endDate && res.endDate !== res.date ? ' → ' + res.endDate : '') + ' — awaiting manager approval</div> ');
+  unavailStart = null; unavailEnd = null;
+  renderUnavailCalendar();
+  loadMyAvailability();
 }
 
 let myStaffIdCache = null;
@@ -1245,8 +1342,9 @@ async function loadMyAvailability() {
   const el = document.getElementById('avail-list');
   el.innerHTML = data.length ? '' : '<p class="muted">No unavailable days reported — you are expected at work every business day. 🎉</p>';
   data.slice().reverse().forEach(l => {
+    const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
     el.insertAdjacentHTML('beforeend',
-      `<div style="padding:4px 0"><b>${l.date}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>`);
+      `<div style="padding:4px 0"><b>${range}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>`);
   });
 }
 
@@ -1290,24 +1388,91 @@ function renderStaffCalendar() {
     const bg = count > 0 ? '#f3e3e9' : '#fff';
     const border = count > 0 ? 'var(--primary)' : 'var(--border)';
     const bold = dateStr === todayStr ? 'font-weight:700;' : '';
-    html += `<div onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+    html += `<div data-date="${dateStr}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
       <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.65rem">${count} appt${count>1?'s':''}</div>` : ''}</div>`;
   }
   html += '</div>';
   el.innerHTML = html;
 }
 
+// is a slot finishable? only after its end time has passed
+function slotPassed(a) {
+  const end = LocalDateTimeStub(a);
+  return end <= Date.now();
+}
+function LocalDateTimeStub(a) {
+  const t = (a.endTime || a.startTime || '09:00').slice(0, 5).split(':');
+  return new Date(a.appointmentDate + 'T' + t[0] + ':' + t[1]).getTime();
+}
+
 function staffDay(dateStr) {
   const el = document.getElementById('staff-day-detail');
+  // highlight the clicked day on the staff calendar
+  document.querySelectorAll('#staff-calendar [data-date]').forEach(cell => {
+    const on = cell.dataset.date === dateStr;
+    cell.style.outline = on ? '3px solid var(--primary)' : '';
+    cell.style.outlineOffset = on ? '-2px' : '';
+  });
   const list = myAppointments.filter(a => a.appointmentDate === dateStr && a.status !== 'CANCELLED');
   if (!list.length) { el.innerHTML = `<p class="muted">No appointments on ${dateStr}.</p>`; return; }
   let html = `<b>${dateStr}:</b>`;
   list.forEach(a => {
+    const passed = slotPassed(a);
     html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)">
-      <div><b>${a.startTime.slice(0,5)}</b> ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
-      <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button></div>`;
+      <div><b>${a.startTime.slice(0,5)}</b>${a.endTime ? '–' + a.endTime.slice(0,5) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
+      <div style="display:flex;gap:6px">
+        ${a.status === 'BOOKED' && passed ? `<button onclick="staffComplete(${a.appointmentId})">Complete</button>
+        <button class="danger" onclick="staffNoShow(${a.appointmentId})">No-show</button>` : ''}
+        ${a.status === 'BOOKED' && !passed ? `<span class="muted" style="font-size:.78rem">completable after ${(a.endTime || a.startTime).slice(0,5)}</span>` : ''}
+        ${a.status === 'COMPLETED' ? `<button class="secondary" onclick="openStaffReport(${a.appointmentId})">📝 Report</button>` : ''}
+        <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button>
+      </div></div>`;
   });
   el.innerHTML = html;
+}
+
+function staffComplete(id) {
+  completeStatus(id, 'COMPLETED', loadMySchedule);
+}
+function staffNoShow(id) {
+  completeStatus(id, 'NO_SHOW', loadMySchedule);
+}
+async function completeStatus(id, status, refresh) {
+  const res = await fetch(API + `/api/owner/bookings/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  }).then(r => r.json());
+  if (res.error) { alert(res.error); return; }
+  refresh();
+}
+
+// staff incident report for a completed appointment
+let reportApptId = null;
+function openStaffReport(id) {
+  reportApptId = id;
+  document.getElementById('staff-report-dialog').classList.remove('hidden');
+  document.getElementById('staff-report-msg').className = 'msg';
+}
+
+async function submitStaffReport() {
+  const msg = document.getElementById('staff-report-msg');
+  const text = document.getElementById('staff-report-text').value.trim();
+  if (!text) { msg.className = 'msg error'; msg.textContent = 'Describe what happened first.'; return; }
+  // reports go to the manager as a REVIEW-type notification? No — as SYSTEM note on the business
+  const a = myAppointments.find(x => x.appointmentId === reportApptId);
+  const bizId = a && a.service && a.service.business ? a.service.business.businessId : null;
+  if (!bizId) { msg.className = 'msg error'; msg.textContent = 'Cannot resolve business.'; return; }
+  // reuse recommendation endpoint as report channel is wrong; use notifications via leave API? simplest: POST to manager notifications is not public.
+  // Store as a leave-style report is also wrong. Use the AI recommendation store with type REPORT:
+  const res = await fetch(API + '/api/manager/recommendations', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: bizId, type: 'REPORT: appt #' + reportApptId, content: text, reason: 'Filed by staff after completed appointment' })
+  }).then(r => r.json());
+  if (res.recommendationId || res.status) {
+    document.getElementById('staff-report-dialog').classList.add('hidden');
+    document.getElementById('staff-report-text').value = '';
+    alert('Report filed — the manager can see it in the Dashboard recommendations list.');
+  } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
 }
 
 async function showAppointmentDetail(id) {

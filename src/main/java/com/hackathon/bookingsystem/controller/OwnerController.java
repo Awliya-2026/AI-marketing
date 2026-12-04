@@ -20,6 +20,7 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.time.Duration;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
@@ -321,6 +322,17 @@ public class OwnerController {
         String status = req.status().toUpperCase();
         if (!List.of("COMPLETED", "NO_SHOW", "BOOKED", "CANCELLED").contains(status)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Invalid status"));
+        }
+        // Completion is only valid once the slot's end time has passed —
+        // you cannot complete an appointment that hasn't happened yet.
+        if (status.equals("COMPLETED")) {
+            LocalDateTime slotEnd = LocalDateTime.of(a.getAppointmentDate(),
+                    a.getEndTime() != null ? a.getEndTime() : a.getStartTime());
+            if (slotEnd.isAfter(LocalDateTime.now())) {
+                return ResponseEntity.badRequest().body(Map.of(
+                        "error",
+                        "This appointment hasn't finished yet (slot ends " + slotEnd.toLocalDate() + " " + slotEnd.toLocalTime() + "). It can be marked completed only after that time."));
+            }
         }
         a.setStatus(status);
         return ResponseEntity.ok(appointmentRepository.save(a));
