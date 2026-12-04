@@ -172,7 +172,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   <!-- MY BOOKINGS -->
   <section id="page-mybookings" class="page">
     <h1>My bookings</h1>
-    <div id="bookings-list"></div>
+    <div id="bookings-list" class="grid"></div>
   </section>
 
   <!-- FAVOURITES -->
@@ -236,8 +236,16 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
     <div class="card" style="max-width:520px">
       <h2>🔒 Change password</h2>
-      <label>Current password</label><input type="password" id="pw-current">
-      <label>New password</label><input type="password" id="pw-new">
+      <label>Current password</label>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="pw-current" style="flex:1;margin:0">
+        <button type="button" class="secondary" style="padding:8px 12px" onclick="togglePw('pw-current', this)">👁</button>
+      </div>
+      <label>New password</label>
+      <div style="display:flex;gap:6px">
+        <input type="password" id="pw-new" style="flex:1;margin:0">
+        <button type="button" class="secondary" style="padding:8px 12px" onclick="togglePw('pw-new', this)">👁</button>
+      </div>
       <button onclick="changePassword()">Update password</button>
       <div id="pw-msg" class="msg"></div>
     </div>
@@ -467,7 +475,11 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <div class="card" id="login-card">
         <h2>Welcome back</h2>
         <label>Email</label><input type="email" id="login-email">
-        <label>Password</label><input type="password" id="login-password">
+        <label>Password</label>
+        <div style="display:flex;gap:6px">
+          <input type="password" id="login-password" style="flex:1;margin:0">
+          <button type="button" class="secondary" style="padding:8px 12px" onclick="togglePw('login-password', this)">👁</button>
+        </div>
         <button onclick="login()" style="width:100%">Login</button>
         <p class="muted" style="text-align:center;margin-top:12px">
           No account yet? <a href="#" onclick="toggleAuth('register');return false" style="color:var(--primary)">Register here</a>
@@ -1613,23 +1625,26 @@ async function loadMyBookings() {
   const data = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
   el.innerHTML = '';
   if (!data.length) { el.innerHTML = '<div class="card muted">No bookings yet. Go browse!</div>'; return; }
+  // favourites-style: clickable business card look, like the favourites page
   data.forEach(a => {
+    const svc = a.service || {};
+    const biz = svc.business || {};
     const card = document.createElement('div');
     card.className = 'card';
-    const bizName = a.service && a.service.business ? a.service.business.businessName : '';
-    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
-      <div>
-        <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">${bizName}</div>
-        <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
-        <span class="badge ${a.status}">${a.status}</span>
-      </div>
-      <div style="display:flex;gap:6px">
+    const img = biz.imageUrl ? `<img src="${biz.imageUrl}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px;cursor:pointer" onclick="loadServices(${biz.businessId}, '${biz.businessName}')" onerror="this.style.display='none'">` : '';
+    const svcImg = svc.imageUrl && !biz.imageUrl ? `<img src="${svc.imageUrl}" style="width:100%;height:110px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `
+      ${img}${svcImg}
+      <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em;cursor:pointer" onclick="loadServices(${biz.businessId || 0}, '${biz.businessName || ''}')">${biz.businessName || ''}</div>
+      <h2 style="font-size:1.05rem">${svc.serviceName || ''}</h2>
+      <p class="muted">${a.appointmentDate} at ${a.startTime.slice(0,5)}${a.endTime ? '–' + a.endTime.slice(0,5) : ''}</p>
+      <p><span class="badge ${a.status}">${a.status}</span> <span class="muted" style="font-size:.8rem">#${a.appointmentId}${a.staff ? ' · ' + a.staff.staffName : ''}</span></p>
+      <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px">
         ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
         <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
       ${a.status === 'COMPLETED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openReview(${a.appointmentId})">⭐ Rate</button>` : ''}
       </div>
-    </div>
-    <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
+      <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
     el.appendChild(card);
   });
 }
@@ -1744,6 +1759,7 @@ async function register() {
 // ---------- account profile ----------
 async function loadAccount() {
   if (!state.user) { showPage('auth'); return; }
+  cardSavedFor = null;
   // payment card is a customer-only feature
   document.getElementById('acct-card-row').classList.toggle('hidden',
     !(state.user.role === 'Customer'));
@@ -1754,8 +1770,11 @@ async function loadAccount() {
   document.getElementById('acct-gender').value = p.gender || '';
   document.getElementById('acct-age').value = p.age || '';
   document.getElementById('acct-card').value = '';
+  // placeholder reflects THIS user's actual saved state from the backend
   document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
 }
+
+let cardSavedFor = null; // userId whose card we just saved in this session
 
 async function saveCard() {
   const msg = document.getElementById('acct-msg');
@@ -1767,6 +1786,7 @@ async function saveCard() {
   });
   if (res.ok) {
     msg.className = 'msg success'; msg.textContent = 'Card saved ✓';
+    cardSavedFor = state.user.userId;
     document.getElementById('acct-card').value = '';
     document.getElementById('acct-card').placeholder = 'Card saved ✓ (enter to replace)';
   } else {
@@ -1821,6 +1841,13 @@ async function toggleMarketing() {
     body: JSON.stringify({ marketingPreference: next })
   });
   document.getElementById('mkt-toggle').textContent = next ? 'ON' : 'OFF';
+}
+
+function togglePw(id, btn) {
+  const input = document.getElementById(id);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
 }
 
 function toggleTheme() {
