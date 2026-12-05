@@ -16,6 +16,7 @@ import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+import java.util.stream.Collectors;
 
 /**
  * Cross-cutting customer & manager features: favourites, booking-slot calendar,
@@ -147,19 +148,31 @@ public class FeaturesController {
         Service service = serviceRepository.findById(serviceId).orElseThrow();
         LocalDate d = LocalDate.parse(date);
         int slotMinutes = service.getSlotDurationMinutes();
+        Long businessId = service.getBusiness().getBusinessId();
 
-        Set<LocalTime> taken = new HashSet<>();
-        appointmentRepository.findByServiceBusinessBusinessIdAndAppointmentDate(
-                        service.getBusiness().getBusinessId(), d).stream()
+        // reuse the same data path as the calendar (proven correct): all business bookings, filtered here
+        List<Appointment> businessBookingsAll = appointmentRepository.findByServiceBusinessBusinessId(businessId);
+        // bookings that overlap the day, with their exact windows (a booking may start off-grid)
+        List<LocalTime[]> bookedWindows = businessBookingsAll.stream()
                 .filter(a -> a.getService() != null && a.getService().getServiceId().equals(serviceId)
+                        && a.getAppointmentDate().equals(d)
                         && !"CANCELLED".equals(a.getStatus()))
-                .forEach(a -> taken.add(a.getStartTime()));
+                .map(a -> {
+                    LocalTime st = a.getStartTime();
+                    LocalTime en = a.getEndTime() != null ? a.getEndTime() : st.plusMinutes(slotMinutes);
+                    return new LocalTime[]{st, en};
+                })
+                .collect(Collectors.toList());
 
-        // generate candidate slots 9:00-18:00
+        // generate candidate slots on the service's own grid; a slot is taken when any
+        // existing booking overlaps its window
         List<Map<String, Object>> slots = new ArrayList<>();
         LocalTime t = LocalTime.of(9, 0);
         while (!t.isAfter(LocalTime.of(18, 0).minusMinutes(slotMinutes))) {
-            boolean isTaken = taken.contains(t);
+            LocalTime slotEnd = t.plusMinutes(slotMinutes);
+            final LocalTime slotStart = t;
+            boolean isTaken = bookedWindows.stream().anyMatch(w ->
+                    slotStart.isBefore(w[1]) && slotEnd.isAfter(w[0]));
             Map<String, Object> slot = new HashMap<>();
             slot.put("time", t.toString());
             slot.put("taken", isTaken);
