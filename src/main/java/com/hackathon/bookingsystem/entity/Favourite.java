@@ -4,11 +4,11 @@ import jakarta.persistence.*;
 
 /** Customer's saved (favourite) business. */
 @Entity
-public class Favorite {
+public class Favourite {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long favoriteId;
+    private Long favouriteId;
 
     @ManyToOne
     @JoinColumn(name = "customer_id", nullable = false)
@@ -18,8 +18,8 @@ public class Favorite {
     @JoinColumn(name = "business_id", nullable = false)
     private Business business;
 
-    public Long getFavoriteId() {
-        return favoriteId;
+    public Long getFavouriteId() {
+        return favouriteId;
     }
 
     public Customer getCustomer() {
