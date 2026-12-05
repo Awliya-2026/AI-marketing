@@ -2435,14 +2435,14 @@ async function renderBookingCalendar() {
     const voucherBlocked = dayRule && dowNum2 !== dayRule.day;
     const full = count >= capacity;
     const selected = bookingSelectedDay === dateStr;
-    const action = closed || full ? 'void 0' : `pickDay('${dateStr}')`;
+    const action = closed || full || voucherBlocked ? 'void 0' : `pickDay('${dateStr}')`;
     const dayClass = selected
       ? 'booking-day-selected'
-      : closed ? 'booking-day-closed'
+      : closed || voucherBlocked ? 'booking-day-closed'
         : full ? 'booking-day-full'
           : count === capacity - 1 ? 'booking-day-last-slot'
             : count > 0 ? 'booking-day-booked' : 'booking-day-available';
-    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="${action}" style="cursor:${closed||full?'not-allowed':'pointer'};min-height:44px;padding:4px;border-radius:6px;text-align:center">
+    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="${action}" style="cursor:${closed||full||voucherBlocked?'not-allowed':'pointer'};min-height:44px;padding:4px;border-radius:6px;text-align:center">
       <div>${day}</div>${count > 0 && !full && !closed ? `<div style="font-size:.65rem">${count} booked</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
   }
   html += '</div>';
