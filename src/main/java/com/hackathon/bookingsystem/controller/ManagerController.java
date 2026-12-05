@@ -66,8 +66,8 @@ public class ManagerController {
 
         double revenue = monthAppointments.stream()
                 .filter(a -> !"CANCELLED".equals(a.getStatus()))
-                .filter(a -> a.getService() != null)
-                .mapToDouble(a -> a.getService().getPrice())
+                .mapToDouble(a -> a.getTotalPrice() > 0 ? a.getTotalPrice()
+                        : (a.getService() != null ? a.getService().getPrice() : 0))
                 .sum();
 
         long totalBookings = monthAppointments.stream().filter(a -> !"CANCELLED".equals(a.getStatus())).count();

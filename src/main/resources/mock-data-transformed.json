@@ -133,7 +133,8 @@
      "role": "Receptionist",
      "business_id": "biz_dental_001"
     }
-   ]
+   ],
+   "monthlySalesTarget": 7000
   },
   {
    "id": "biz_salon_001",
@@ -268,7 +269,8 @@
      "role": "Colour Specialist",
      "business_id": "biz_salon_001"
     }
-   ]
+   ],
+   "monthlySalesTarget": 12000
   },
   {
    "id": "biz_hotel_001",
@@ -397,7 +399,8 @@
      "role": "Reservations Executive",
      "business_id": "biz_hotel_001"
     }
-   ]
+   ],
+   "monthlySalesTarget": 30000
   },
   {
    "id": "biz_spa_001",
@@ -532,7 +535,8 @@
      "role": "Receptionist",
      "business_id": "biz_spa_001"
     }
-   ]
+   ],
+   "monthlySalesTarget": 6000
   }
  ],
  "customers": [
@@ -3850,7 +3854,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-10-12T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-16"
   },
   {
    "id": "book_0117",
@@ -3872,7 +3877,8 @@
    "payment": "refunded",
    "created_at": "2026-10-31T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-16"
   },
   {
    "id": "book_0118",
@@ -3894,7 +3900,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-10-26T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-16"
   },
   {
    "id": "book_0119",
@@ -3916,7 +3923,8 @@
    "payment": "unpaid",
    "created_at": "2026-10-15T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-16"
   },
   {
    "id": "book_0120",
@@ -3938,7 +3946,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-09T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-16"
   },
   {
    "id": "book_0121",
@@ -3960,7 +3969,8 @@
    "payment": "paid",
    "created_at": "2026-11-10T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-20"
   },
   {
    "id": "book_0122",
@@ -3982,7 +3992,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-10-25T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-20"
   },
   {
    "id": "book_0123",
@@ -4004,7 +4015,8 @@
    "payment": "refunded",
    "created_at": "2026-10-26T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-20"
   },
   {
    "id": "book_0124",
@@ -4026,7 +4038,8 @@
    "payment": "refunded",
    "created_at": "2026-11-15T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-20"
   },
   {
    "id": "book_0125",
@@ -4048,7 +4061,8 @@
    "payment": "refunded",
    "created_at": "2026-10-23T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-20"
   },
   {
    "id": "book_0126",
@@ -4070,7 +4084,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-21T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-24"
   },
   {
    "id": "book_0127",
@@ -4092,7 +4107,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-14T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-24"
   },
   {
    "id": "book_0128",
@@ -4114,7 +4130,8 @@
    "payment": "paid",
    "created_at": "2026-11-15T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-27"
   },
   {
    "id": "book_0129",
@@ -4136,7 +4153,8 @@
    "payment": "paid",
    "created_at": "2026-11-17T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-27"
   },
   {
    "id": "book_0130",
@@ -4158,7 +4176,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-26T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-27"
   },
   {
    "id": "book_0131",
@@ -4180,7 +4199,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-10T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-30"
   },
   {
    "id": "book_0132",
@@ -4202,7 +4222,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-05T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-30"
   },
   {
    "id": "book_0133",
@@ -4224,7 +4245,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-30"
   },
   {
    "id": "book_0134",
@@ -4246,7 +4268,8 @@
    "payment": "refunded",
    "created_at": "2026-11-12T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-30"
   },
   {
    "id": "book_0135",
@@ -4268,7 +4291,8 @@
    "payment": "refunded",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-11-30"
   },
   {
    "id": "book_0136",
@@ -4290,7 +4314,8 @@
    "payment": "paid",
    "created_at": "2026-11-16T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-03"
   },
   {
    "id": "book_0137",
@@ -4312,7 +4337,8 @@
    "payment": "refunded",
    "created_at": "2026-11-13T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-03"
   },
   {
    "id": "book_0138",
@@ -4334,7 +4360,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-27T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-03"
   },
   {
    "id": "book_0139",
@@ -4356,7 +4383,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-01T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-05"
   },
   {
    "id": "book_0140",
@@ -4378,7 +4406,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-13T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-05"
   },
   {
    "id": "book_0141",
@@ -4400,7 +4429,8 @@
    "payment": "paid",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-05"
   },
   {
    "id": "book_0142",
@@ -4422,7 +4452,8 @@
    "payment": "paid",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-05"
   },
   {
    "id": "book_0143",
@@ -4444,7 +4475,8 @@
    "payment": "paid",
    "created_at": "2026-11-06T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-07"
   },
   {
    "id": "book_0144",
@@ -4466,7 +4498,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-07T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-07"
   },
   {
    "id": "book_0145",
@@ -4488,7 +4521,8 @@
    "payment": "paid",
    "created_at": "2026-12-04T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-07"
   },
   {
    "id": "book_0146",
@@ -4510,7 +4544,8 @@
    "payment": "paid",
    "created_at": "2026-11-02T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-07"
   },
   {
    "id": "book_0147",
@@ -4532,7 +4567,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-08"
   },
   {
    "id": "book_0148",
@@ -4554,7 +4590,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-06T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-08"
   },
   {
    "id": "book_0149",
@@ -4576,7 +4613,8 @@
    "payment": "paid",
    "created_at": "2026-11-24T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-08"
   },
   {
    "id": "book_0150",
@@ -4598,7 +4636,8 @@
    "payment": "paid",
    "created_at": "2026-11-04T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-09"
   },
   {
    "id": "book_0151",
@@ -4620,7 +4659,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-01T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-09"
   },
   {
    "id": "book_0152",
@@ -4642,7 +4682,8 @@
    "payment": "unpaid",
    "created_at": "2026-12-07T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-09"
   },
   {
    "id": "book_0153",
@@ -4664,7 +4705,8 @@
    "payment": "paid",
    "created_at": "2026-11-25T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-09"
   },
   {
    "id": "book_0154",
@@ -4686,7 +4728,8 @@
    "payment": "paid",
    "created_at": "2026-11-29T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-09"
   },
   {
    "id": "book_0155",
@@ -4708,7 +4751,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-29T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-11"
   },
   {
    "id": "book_0156",
@@ -4730,7 +4774,8 @@
    "payment": "paid",
    "created_at": "2026-11-25T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-11"
   },
   {
    "id": "book_0157",
@@ -4752,7 +4797,8 @@
    "payment": "paid",
    "created_at": "2026-12-09T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0158",
@@ -4774,7 +4820,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-12T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0159",
@@ -4796,7 +4843,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-28T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0160",
@@ -4818,7 +4866,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-09T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0161",
@@ -4840,7 +4889,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-11T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0162",
@@ -4862,7 +4912,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-03T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-13"
   },
   {
    "id": "book_0163",
@@ -4884,7 +4935,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-12T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-16"
   },
   {
    "id": "book_0164",
@@ -4906,7 +4958,8 @@
    "payment": "paid",
    "created_at": "2026-12-02T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-16"
   },
   {
    "id": "book_0165",
@@ -4928,7 +4981,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-20T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0166",
@@ -4950,7 +5004,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-29T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0167",
@@ -4972,7 +5027,8 @@
    "payment": "unpaid",
    "created_at": "2026-12-15T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0168",
@@ -4994,7 +5050,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-26T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0169",
@@ -5016,7 +5073,8 @@
    "payment": "unpaid",
    "created_at": "2026-11-23T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0170",
@@ -5038,7 +5096,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-30T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0171",
@@ -5060,7 +5119,8 @@
    "payment": "unpaid",
    "created_at": "2026-12-09T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-24"
   },
   {
    "id": "book_0172",
@@ -5082,7 +5142,8 @@
    "payment": "paid",
    "created_at": "2026-12-09T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-24"
   },
   {
    "id": "book_0173",
@@ -5104,7 +5165,8 @@
    "payment": "paid",
    "created_at": "2026-12-06T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-24"
   },
   {
    "id": "book_0174",
@@ -5126,7 +5188,8 @@
    "payment": "paid",
    "created_at": "2026-12-14T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-24"
   },
   {
    "id": "book_0175",
@@ -5148,7 +5211,8 @@
    "payment": "paid",
    "created_at": "2026-12-13T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-27"
   },
   {
    "id": "book_0176",
@@ -5170,7 +5234,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-03T10:15:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-27"
   },
   {
    "id": "book_0177",
@@ -5192,7 +5257,8 @@
    "payment": "paid",
    "created_at": "2026-12-16T10:15:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-27"
   },
   {
    "id": "book_0178",
@@ -5214,7 +5280,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-29T10:15:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-27"
   },
   {
    "id": "book_0179",
@@ -5236,7 +5303,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-24T10:15:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-27"
   },
   {
    "id": "book_0180",
@@ -5258,7 +5326,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-26T12:00:00",
    "staff_email": "daniel.chong@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-10"
   },
   {
    "id": "book_0181",
@@ -5280,7 +5349,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-30T12:00:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-25"
   },
   {
    "id": "book_0182",
@@ -5302,7 +5372,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-04T12:00:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-26"
   },
   {
    "id": "book_0183",
@@ -5324,7 +5395,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-29T12:00:00",
    "staff_email": "haziq.abdullah@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-31"
   },
   {
    "id": "book_0184",
@@ -5346,7 +5418,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-03T12:00:00",
    "staff_email": "priya.kumar@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-30"
   },
   {
    "id": "book_0185",
@@ -5368,7 +5441,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-06T12:00:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-23"
   },
   {
    "id": "book_0186",
@@ -5390,7 +5464,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-11-26T12:00:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-21"
   },
   {
    "id": "book_0187",
@@ -5412,7 +5487,8 @@
    "payment": "deposit_paid",
    "created_at": "2026-12-04T12:00:00",
    "staff_email": "grace.low@hotel.com",
-   "business_name": "The Willow Boutique Hotel"
+   "business_name": "The Willow Boutique Hotel",
+   "date": "2026-12-20"
   },
   {
    "id": "book_0188",
@@ -7854,5 +7930,76 @@
    "reviewed_by": null,
    "manager_note": null
   }
- ]
+ ],
+ "performance": {
+  "biz_dental_001": {
+   "totalBookings": 50,
+   "cancelled": 1,
+   "revenueByMonth": {
+    "2026-11": 2716,
+    "2026-12": 6441
+   },
+   "revenueByService": {
+    "Scaling & Polishing": 1632,
+    "Dental Check-up": 885,
+    "Teeth Whitening": 5280,
+    "Tooth Filling": 1120,
+    "Braces Consultation": 240
+   },
+   "avgRating": 4.63,
+   "reviewCount": 8
+  },
+  "biz_salon_001": {
+   "totalBookings": 62,
+   "cancelled": 2,
+   "revenueByMonth": {
+    "2026-11": 3565,
+    "2026-12": 11095,
+    "2027-01": 75
+   },
+   "revenueByService": {
+    "Haircut & Wash": 1425,
+    "Full Hair Colour": 4760,
+    "Highlights": 5880,
+    "Deep Conditioning Treatment": 770,
+    "Digital Perm": 1900
+   },
+   "avgRating": 4.13,
+   "reviewCount": 8
+  },
+  "biz_hotel_001": {
+   "totalBookings": 65,
+   "cancelled": 7,
+   "revenueByMonth": {
+    "2026-11": 6500,
+    "2026-12": 26020
+   },
+   "revenueByService": {
+    "Standard Single Room": 10080,
+    "Deluxe Double Room": 17680,
+    "Family Suite": 3360,
+    "Meeting Room (Half Day)": 1400
+   },
+   "avgRating": 4.25,
+   "reviewCount": 8
+  },
+  "biz_spa_001": {
+   "totalBookings": 62,
+   "cancelled": 6,
+   "revenueByMonth": {
+    "2026-11": 3134,
+    "2026-12": 7750,
+    "2027-01": 210
+   },
+   "revenueByService": {
+    "Aromatherapy Massage": 3564,
+    "Deep Tissue Massage": 3740,
+    "Signature Facial": 1480,
+    "Foot Reflexology": 630,
+    "Body Scrub & Wrap": 1680
+   },
+   "avgRating": 4.13,
+   "reviewCount": 8
+  }
+ }
 }

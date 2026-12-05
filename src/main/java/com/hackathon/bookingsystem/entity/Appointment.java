@@ -26,6 +26,8 @@ public class Appointment {
 
     private String status; // BOOKED, CANCELLED, COMPLETED, NO_SHOW
 
+    private double totalPrice; // full amount for this booking (service price × nights/qty)
+
     @ManyToOne
     @JoinColumn(name = "customer_id", nullable = false)
     private Customer customer;
@@ -102,6 +104,14 @@ public class Appointment {
 
     public void setEndTime(LocalTime endTime) {
         this.endTime = endTime;
+    }
+
+    public double getTotalPrice() {
+        return totalPrice;
+    }
+
+    public void setTotalPrice(double totalPrice) {
+        this.totalPrice = totalPrice;
     }
 
     public String getStatus() {

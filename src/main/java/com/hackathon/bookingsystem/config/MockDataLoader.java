@@ -63,6 +63,7 @@ public class MockDataLoader implements CommandLineRunner {
                 biz.setAddress(bNode.path("address").asText());
                 biz.setContactNumber(bNode.path("phone").asText());
                 biz.setOperatingHours(bNode.path("operatingHours").asText());
+                if (bNode.has("monthlySalesTarget")) biz.setMonthlySalesTarget(bNode.path("monthlySalesTarget").asDouble());
 
                 JsonNode mgr = bNode.path("manager");
                 BusinessOwner owner = new BusinessOwner(mgr.path("username").asText(), mgr.path("email").asText(), mgr.path("password").asText());
@@ -136,6 +137,7 @@ public class MockDataLoader implements CommandLineRunner {
                             .findFirst()
                             .filter(u -> u instanceof StaffAccount)
                             .ifPresent(u -> a.setStaff(((StaffAccount) u).getStaff()));
+                    a.setTotalPrice(bNode.path("price").asDouble());
                     String status = bNode.path("status").asText();
                     if (status.equals("CONFIRMED")) a.setStatus("BOOKED");
                     else if (status.equals("PENDING")) a.setStatus("BOOKED");
