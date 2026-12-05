@@ -887,7 +887,6 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
           </div>
         </div>
         <div id="promo-msg" class="msg"></div>
-        <div id="promo-list" style="margin-top:10px"></div>
       </details>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;color:var(--primary)">✏️ Create / manage promotions manually</summary>
@@ -938,6 +937,8 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <h2>🎁 Promotions &amp; Vouchers — ongoing</h2>
       <p class="muted">Everything currently published for your business, so you always know what is still running.</p>
       <div id="ongoing-promo-list"></div>
+      <h2 style="margin-top:16px">📋 All my promotions</h2>
+      <div id="promo-list" style="margin-top:8px"></div>
     </div>
   </section>
 
@@ -1476,8 +1477,8 @@ async function loadServicesPage() {
   async function loadOngoingPromotions() {
     const el = document.getElementById('ongoing-promo-list');
     if (!el || !ownerBiz) return;
-    const promos = await fetch(API + '/api/owner/promotions').then(r => r.json());
-    const mine = promos.filter(p => p.business && p.business.businessId === ownerBiz.businessId);
+    const promos = await fetch(API + `/api/owner/promotions?ownerId=${state.user.userId}`).then(r => r.json());
+    const mine = promos; // already scoped server-side to this owner's business
     const today = new Date().toISOString().slice(0, 10);
     const active = mine.filter(p => p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today));
     const ended = mine.filter(p => !(p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today)));
@@ -2296,7 +2297,7 @@ async function cancelPromo(id) {
 }
 
 async function loadPromotions() {
-  const data = await fetch(API + '/api/owner/promotions').then(r => r.json());
+  const data = await fetch(API + `/api/owner/promotions?ownerId=${state.user.userId}`).then(r => r.json());
   const el = document.getElementById('promo-list');
   el.innerHTML = data.length ? '' : '<p class="muted">No promotions yet.</p>';
   data.forEach(p => {

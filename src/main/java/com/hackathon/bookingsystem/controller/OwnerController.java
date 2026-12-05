@@ -301,7 +301,17 @@ public class OwnerController {
     }
 
     @GetMapping("/promotions")
-    public List<com.hackathon.bookingsystem.entity.Promotion> listPromotions() {
+    public List<com.hackathon.bookingsystem.entity.Promotion> listPromotions(@RequestParam(required = false) Long ownerId) {
+        // owners only see promotions for THEIR business (BR06)
+        if (ownerId != null) {
+            Business mine = businessRepository.findAll().stream()
+                    .filter(b -> b.getOwner() != null && b.getOwner().getUserId().equals(ownerId))
+                    .findFirst().orElse(null);
+            if (mine == null) return List.of();
+            return promotionRepository.findAll().stream()
+                    .filter(p -> p.getBusiness() != null && p.getBusiness().getBusinessId().equals(mine.getBusinessId()))
+                    .toList();
+        }
         return promotionRepository.findAll();
     }
 
