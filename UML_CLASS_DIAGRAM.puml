@@ -1,0 +1,204 @@
+@startuml UML Class Diagram
+' Use built-in layout engine (no Graphviz required)
+!pragma layout smetana
+skinparam classAttributeIconSize 0
+hide empty members
+
+' ===== Abstract / parent classes =====
+abstract class User {
+  - userId : Long
+  - fullName : String
+  - email : String
+  - passwordHash : String
+  - phoneNumber : String
+  - accountStatus : String = "ACTIVE"
+  - gender : String
+  - age : Integer
+  - cardNumber : String
+  __
+  + {abstract} getDashboardSummary() : String
+  + login(email : String, rawPassword : String) : boolean
+  + logout() : void
+  + updateProfile(fullName : String, phoneNumber : String) : void
+}
+
+abstract class Service {
+  - serviceId : Long
+  - serviceName : String
+  - description : String
+  - price : double
+  - status : String = "ACTIVE"
+  - imageUrl : String
+  __
+  + {abstract} calculateCancellationFee(appointment : Appointment) : double
+  + {abstract} getSlotDurationMinutes() : int
+}
+
+' ===== User subclasses =====
+class Customer {
+  - marketingPreference : boolean = true
+  + isMarketingPreference() : boolean
+}
+
+class BusinessOwner {
+  + getDashboardSummary() : String
+}
+
+class StaffAccount {
+  - staff : Staff
+  + getRank() : String
+}
+
+' ===== Service subclasses =====
+class DentalService
+class HotelService
+class SalonService
+
+' ===== Core domain =====
+class Business {
+  - businessId : Long
+  - businessName : String
+  - description : String
+  - address : String
+  - contactNumber : String
+  - businessCategory : String
+  - status : String = "OPEN"
+  - monthlySalesTarget : double
+  - aboutUs : String
+  - operatingHours : String
+  - imageUrl : String
+  + updateBusinessDetails(name : String, description : String, address : String, contactNumber : String) : void
+}
+
+class Staff {
+  - staffId : Long
+  - staffName : String
+  - role : String
+  - status : String = "ACTIVE"
+}
+
+class Appointment {
+  - appointmentId : Long
+  - bookingDateTime : LocalDateTime
+  - appointmentDate : LocalDate
+  - startTime : LocalTime
+  - endTime : LocalTime
+  - status : String
+  + isMoreThan24HoursAway() : boolean
+  + isMoreThan48HoursAway() : boolean
+  + cancel() : void
+  + reschedule(newDate : LocalDate, newTime : LocalTime) : void
+}
+
+class Availability {
+  - availabilityId : Long
+  - date : LocalDate
+  - fromTime : LocalTime
+  - toTime : LocalTime
+  - available : boolean = true
+}
+
+class ChatSession {
+  - chatId : Long
+  - createdAt : LocalDateTime
+}
+
+class AgentAction {
+  - actionId : Long
+  - actionType : String
+  - parametersJson : String
+  - status : String
+  - executedAt : LocalDateTime
+  + markExecuted() : void
+  + markFailed() : void
+}
+
+class Favorite {
+  - favoriteId : Long
+}
+
+class Voucher {
+  - voucherId : Long
+  - code : String
+  - title : String
+  - description : String
+  - discountValue : double
+  - expiryDate : LocalDate
+  - status : String = "CLAIMED"
+  - redeemedAt : LocalDate
+}
+
+class Promotion {
+  - promotionId : Long
+  - title : String
+  - description : String
+  - discountValue : double
+  - startDate : LocalDate
+  - expiryDate : LocalDate
+  - status : String = "DRAFT"
+}
+
+class Notification {
+  - notificationId : Long
+  - title : String
+  - message : String
+  - type : String
+  - isRead : boolean = false
+  - createdAt : LocalDateTime
+}
+
+class MarketingRecommendation {
+  - recommendationId : Long
+  - recommendationType : String
+  - suggestedContent : String
+  - reason : String
+  - status : String = "PENDING"
+  - createdAt : LocalDateTime
+}
+
+class StaffLeave {
+  - leaveId : Long
+  - date : LocalDate
+  - endDate : LocalDate
+  - reason : String
+  - status : String = "PENDING"
+}
+
+' ===== Inheritance =====
+User <|-- Customer
+User <|-- BusinessOwner
+User <|-- StaffAccount
+Service <|-- DentalService
+Service <|-- HotelService
+Service <|-- SalonService
+
+' ===== Associations (multiplicity, one-directional navigation from the field holder) =====
+Business "*" --> "0..1" BusinessOwner : owner >
+Business "1" *-- "*" Service : services >
+Service "*" --> "1" Business : business >
+Staff "*" --> "0..1" Business : business >
+StaffAccount "*" --> "0..1" Staff : staff >
+Appointment "*" --> "1" Customer : customer >
+Appointment "*" --> "1" Service : service >
+Appointment "*" --> "0..1" Staff : staff >
+Availability "*" --> "1" Staff : staff >
+StaffLeave "*" --> "1" Staff : staff >
+ChatSession "*" --> "1" User : user >
+AgentAction "*" --> "1" ChatSession : chatSession >
+Favorite "*" --> "1" Customer : customer >
+Favorite "*" --> "1" Business : business >
+Voucher "*" --> "1" Customer : customer >
+Voucher "*" --> "0..1" Business : business >
+Promotion "*" --> "0..1" Business : business >
+Notification "*" --> "1" Business : business >
+MarketingRecommendation "*" --> "1" Business : business >
+
+' ===== Dependency (method parameter only, not a field) =====
+Service ..> Appointment : calculateCancellationFee(Appointment)
+
+' ===== Layout hints =====
+Customer -[hidden]- BusinessOwner
+Service -[hidden]- DentalService
+Appointment -[hidden]- Availability
+Favorite -[hidden]- Voucher
+@enduml
