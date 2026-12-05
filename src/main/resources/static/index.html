@@ -918,7 +918,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     </div>
     <div class="card">
       <h2>✂️ Services</h2>
-      <div id="owner-services"></div>
+      <div id="owner-services"><p class="muted">Loading services…</p></div>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
         <label>Service name</label><input id="svc-name">
@@ -936,9 +936,9 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <div class="card">
       <h2>🎁 Promotions &amp; Vouchers — ongoing</h2>
       <p class="muted">Everything currently published for your business, so you always know what is still running.</p>
-      <div id="ongoing-promo-list"></div>
+      <div id="ongoing-promo-list"><p class="muted">Loading promotions…</p></div>
       <h2 style="margin-top:16px">📋 All my promotions</h2>
-      <div id="promo-list" style="margin-top:8px"></div>
+      <div id="promo-list" style="margin-top:8px"><p class="muted">Loading…</p></div>
     </div>
   </section>
 
@@ -1468,8 +1468,12 @@ async function loadReviews() {
 
 async function loadServicesPage() {
     if (!state.user || state.user.role !== 'BusinessOwner') return;
-    if (!ownerBiz) await loadDashboardData();
-    loadOwnerServices();
+    if (!ownerBiz) {
+      // fetch only what's needed for this page instead of the whole dashboard
+      ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+      if (ownerBiz.error) return;
+    }
+    await loadOwnerServices();
     loadPromotions();
     loadOngoingPromotions();
   }
