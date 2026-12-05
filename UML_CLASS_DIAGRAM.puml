@@ -113,8 +113,8 @@ class AgentAction {
   + markFailed() : void
 }
 
-class Favorite {
-  - favoriteId : Long
+class Favourite {
+  - favouriteId : Long
 }
 
 class Voucher {
@@ -185,8 +185,8 @@ Availability "*" --> "1" Staff : staff >
 StaffLeave "*" --> "1" Staff : staff >
 ChatSession "*" --> "1" User : user >
 AgentAction "*" --> "1" ChatSession : chatSession >
-Favorite "*" --> "1" Customer : customer >
-Favorite "*" --> "1" Business : business >
+Favourite "*" --> "1" Customer : customer >
+Favourite "*" --> "1" Business : business >
 Voucher "*" --> "1" Customer : customer >
 Voucher "*" --> "0..1" Business : business >
 Promotion "*" --> "0..1" Business : business >
