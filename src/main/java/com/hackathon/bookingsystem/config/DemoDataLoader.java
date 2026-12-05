@@ -9,7 +9,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
-@Component
+//@Component  // replaced by MockDataLoader
 public class DemoDataLoader implements CommandLineRunner {
 
     private final UserRepository userRepository;
