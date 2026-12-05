@@ -52,6 +52,11 @@ body.dark-mode nav a.nav-active { background: var(--dark-accent) !important; col
 #my-calendar > div:hover,
 #staff-calendar > div:hover,
 #calendar > div:hover,
+#leave-mini-calendar .leave-day-normal { background:#fff; border:1px solid var(--border); color:var(--text); }
+#leave-mini-calendar .leave-day-endpoint { background:var(--primary); border:1px solid var(--primary); color:#fff; font-weight:700; }
+#leave-mini-calendar .leave-day-middle { background:#f3e3e9; border:1px solid var(--secondary); color:var(--text); }
+body.dark-mode #leave-mini-calendar .leave-day-normal { background:#241d21; border-color:#3d3238; color:var(--text); }
+body.dark-mode #leave-mini-calendar .leave-day-middle { background:rgba(247,158,180,.15); border-color:var(--dark-secondary); color:var(--text); }
 #leave-mini-calendar > div:hover,
 #unavail-mini-calendar > div:hover {
   outline: 2px dashed var(--secondary);
@@ -500,7 +505,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
     <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
     <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
-    <a id="nav-services" class="hidden" onclick="showPage('services')">Services</a>
+    <a id="nav-services" class="hidden" onclick="showPage('servicesmgr')">Services</a>
     <a id="nav-reviews" class="hidden" onclick="showPage('reviews')">Reviews</a>
     <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
     <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
@@ -1067,7 +1072,7 @@ function showPage(name) {
   document.querySelectorAll('nav a').forEach(a => a.classList.remove('nav-active'));
   const map = { browse: 'nav-browse', promotions: 'nav-promotions', mybookings: 'nav-mybookings',
     vouchers: 'nav-vouchers', favorites: 'nav-favorites', dashboard: 'nav-dashboard',
-    services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
+    servicesmgr: 'nav-services', reviews: 'nav-reviews', services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
   const activeId = map[name];
   if (activeId) {
     const el = document.getElementById(activeId);
@@ -1586,13 +1591,11 @@ function renderLeaveMiniCalendar() {
   for (let i = 0; i < startDow; i++) html += '<div></div>';
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = leaveCalYear + '-' + String(leaveCalMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
-    let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
     const isStart = dateStr === leaveStart;
     const isEnd = dateStr === leaveEndDate && leaveEndDate !== leaveStart;
     const inRange = leaveStart && leaveEndDate && dateStr > leaveStart && dateStr < leaveEndDate;
-    if (isStart || isEnd || (leaveStart && leaveEndDate === leaveStart && isStart)) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
-    else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
-    html += `<div onclick="leaveClick('${dateStr}');renderLeaveMiniCalendar();" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
+    const cls = (isStart || isEnd) ? 'leave-day-endpoint' : (inRange ? 'leave-day-middle' : 'leave-day-normal');
+    html += `<div class="${cls}" onclick="leaveClick('${dateStr}');renderLeaveMiniCalendar();" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:.8rem">${day}</div>`;
   }
   html += '</div>';
   el.innerHTML = html;
