@@ -929,6 +929,11 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <div id="svc-msg" class="msg"></div>
       </details>
     </div>
+    <div class="card">
+      <h2>🎁 Promotions &amp; Vouchers — ongoing</h2>
+      <p class="muted">Everything currently published for your business, so you always know what is still running.</p>
+      <div id="ongoing-promo-list"></div>
+    </div>
   </section>
 
   <section id="page-ownermgr" class="page owner-page">
@@ -1460,6 +1465,26 @@ async function loadServicesPage() {
     if (!ownerBiz) await loadDashboardData();
     loadOwnerServices();
     loadPromotions();
+    loadOngoingPromotions();
+  }
+
+  async function loadOngoingPromotions() {
+    const el = document.getElementById('ongoing-promo-list');
+    if (!el || !ownerBiz) return;
+    const promos = await fetch(API + '/api/owner/promotions').then(r => r.json());
+    const mine = promos.filter(p => p.business && p.business.businessId === ownerBiz.businessId);
+    const today = new Date().toISOString().slice(0, 10);
+    const active = mine.filter(p => p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today));
+    const ended = mine.filter(p => !(p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today)));
+    el.innerHTML = active.length ? '' : '<p class="muted">No ongoing promotions — create one above so customers see your offers.</p>';
+    active.forEach(p => {
+      el.insertAdjacentHTML('beforeend', `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div><b class="promo-title">${p.title}</b> <span class="badge ACTIVE">ONGOING</span><br>
+        <span class="muted">${p.description || ''} · valid until ${p.expiryDate || '—'}</span></div></div>`);
+    });
+    ended.slice(-4).forEach(p => {
+      el.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;opacity:.6"><b>${p.title}</b> <span class="badge ${p.status}">${p.status}</span> <span class="muted" style="font-size:.8rem">${p.expiryDate ? 'ended ' + p.expiryDate : ''}</span></div>`);
+    });
   }
 
   async function loadOwnerMgr() {
