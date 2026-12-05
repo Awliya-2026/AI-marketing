@@ -1461,7 +1461,7 @@ async function submitLeaveRange() {
   }
   const res = await fetch(API + '/api/owner/leave', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate, reason, reportedByManager: true })
+    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate || leaveStart, reason, reportedByManager: true })
   }).then(r => r.json());
   if (res.leaveId || res.staff) {
     msg.className = 'msg success'; msg.textContent = 'Leave reported (' + leaveStart + ' → ' + leaveEndDate + ') — approve it below to activate.';
@@ -1678,14 +1678,21 @@ function leaveClick(dateStr) {
   if (!leaveStart || (leaveStart && leaveEndDate)) {
     leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
   } else if (dateStr === leaveStart && !leaveSingleDay) {
-    // second click on same day = single day off (amber highlight)
+    // second click on same day = SINGLE day off → amber state, not maroon endpoint
     leaveEndDate = dateStr;
     leaveSingleDay = true;
+    updateLeaveLabel();
+    renderLeaveMiniCalendar();
+    return;
   } else if (dateStr === leaveStart && leaveSingleDay) {
-    // third click: reset back to a fresh start
+    // third click on the same day: reset back to a fresh start (amber gone)
     leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
+    updateLeaveLabel();
+    renderLeaveMiniCalendar();
+    return;
   } else if (dateStr > leaveStart) {
     leaveEndDate = dateStr;
+    leaveSingleDay = false;
   } else {
     leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
   }
