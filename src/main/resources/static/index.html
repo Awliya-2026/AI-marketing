@@ -50,6 +50,8 @@ body.dark-mode nav a.nav-active { background: var(--dark-accent) !important; col
 #leave-mini-calendar .leave-day-normal { background:#fff; border:1px solid var(--border); color:var(--text); }
 #leave-mini-calendar .leave-day-endpoint { background:var(--primary); border:1px solid var(--primary); color:#fff; font-weight:700; }
 #leave-mini-calendar .leave-day-middle { background:#f3e3e9; border:1px solid var(--secondary); color:var(--text); }
+#leave-mini-calendar .leave-day-single { background:var(--warning) !important; border:2px solid #a86f1c !important; color:#fff !important; font-weight:700; }
+body.dark-mode #leave-mini-calendar .leave-day-single { background:var(--warning); border-color:var(--dark-accent); }
 #unavail-mini-calendar .unavail-single-day { background:var(--warning) !important; border:2px solid #a86f1c !important; color:#fff !important; font-weight:700; }
 body.dark-mode #unavail-mini-calendar .unavail-single-day { background:var(--warning); border-color:var(--dark-accent); }
 body.dark-mode #leave-mini-calendar .leave-day-normal { background:#241d21; border-color:#3d3238; color:var(--text); }
@@ -1622,7 +1624,8 @@ function renderLeaveMiniCalendar() {
     const isStart = dateStr === leaveStart;
     const isEnd = dateStr === leaveEndDate && leaveEndDate !== leaveStart;
     const inRange = leaveStart && leaveEndDate && dateStr > leaveStart && dateStr < leaveEndDate;
-    const cls = (isStart || isEnd) ? 'leave-day-endpoint' : (inRange ? 'leave-day-middle' : 'leave-day-normal');
+    const singleDay = leaveSingleDay && leaveStart === dateStr && leaveEndDate === dateStr;
+    const cls = singleDay ? 'leave-day-single' : (isStart || isEnd) ? 'leave-day-endpoint' : (inRange ? 'leave-day-middle' : 'leave-day-normal');
     html += `<div class="${cls}" onclick="leaveClick('${dateStr}');renderLeaveMiniCalendar();" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:.8rem">${day}</div>`;
   }
   html += '</div>';
@@ -1638,15 +1641,21 @@ function leaveCalChange(d) {
   renderLeaveMiniCalendar();
 }
 
+let leaveSingleDay = false;
 function leaveClick(dateStr) {
   if (!leaveStart || (leaveStart && leaveEndDate)) {
-    leaveStart = dateStr; leaveEndDate = null;
-  } else if (dateStr === leaveStart) {
-    leaveEndDate = dateStr; // single day: clicked twice
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
+  } else if (dateStr === leaveStart && !leaveSingleDay) {
+    // second click on same day = single day off (amber highlight)
+    leaveEndDate = dateStr;
+    leaveSingleDay = true;
+  } else if (dateStr === leaveStart && leaveSingleDay) {
+    // third click: reset back to a fresh start
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
   } else if (dateStr > leaveStart) {
     leaveEndDate = dateStr;
   } else {
-    leaveStart = dateStr; leaveEndDate = null; // restart with earlier date
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
   }
   updateLeaveLabel();
   renderLeaveMiniCalendar();
