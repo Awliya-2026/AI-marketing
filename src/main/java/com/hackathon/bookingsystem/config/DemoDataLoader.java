@@ -213,6 +213,23 @@ public class DemoDataLoader implements CommandLineRunner {
         v2.setRedeemedAt(today.minusDays(5));
         voucherRepository.save(v2);
 
+        // sample reviews (visible in manager Reviews page)
+        java.util.Map<String, Object> r1 = new java.util.HashMap<>();
+        r1.put("customer", "Sara Lim"); r1.put("rating", 5);
+        r1.put("comment", "Teeth cleaning was painless and quick. Booking through the app was easy!");
+        r1.put("date", today.minusDays(3).toString()); r1.put("appointmentId", 0);
+        com.hackathon.bookingsystem.controller.ReviewController.addReview(clinic.getBusinessId(), r1);
+        java.util.Map<String, Object> r2 = new java.util.HashMap<>();
+        r2.put("customer", "Ravi Kumar"); r2.put("rating", 4);
+        r2.put("comment", "Good service, had to wait a little but the staff was friendly.");
+        r2.put("date", today.minusDays(7).toString()); r2.put("appointmentId", 0);
+        com.hackathon.bookingsystem.controller.ReviewController.addReview(clinic.getBusinessId(), r2);
+        java.util.Map<String, Object> r3 = new java.util.HashMap<>();
+        r3.put("customer", "Mei Ling"); r3.put("rating", 5);
+        r3.put("comment", "Kavitha nailed the colour exactly as I asked. Loving my hair!");
+        r3.put("date", today.minusDays(2).toString()); r3.put("appointmentId", 0);
+        com.hackathon.bookingsystem.controller.ReviewController.addReview(salon.getBusinessId(), r3);
+
         // notifications for the clinic dashboard
         notificationRepository.save(new Notification(clinic, "BOOKING", "New booking", "Sara Lim booked Teeth Cleaning."));
         notificationRepository.save(new Notification(clinic, "CANCELLATION", "Booking cancelled", "A customer cancelled a whitening appointment."));

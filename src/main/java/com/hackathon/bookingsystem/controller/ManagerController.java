@@ -238,19 +238,6 @@ public class ManagerController {
         return ResponseEntity.ok(promotionRepository.save(p));
     }
 
-    // ================= REVIEWS (placeholder data until full feature ships) =================
-
-    @GetMapping("/reviews/{ownerId}")
-    public List<Map<String, Object>> reviews(@PathVariable Long ownerId) {
-        Business biz = businessOfOwner(ownerId);
-        if (biz == null) return List.of();
-        // Seed-style mock reviews tied to the business
-        List<Map<String, Object>> out = new ArrayList<>();
-        out.add(Map.of("customer", "Sara Lim", "rating", 5, "comment", "Teeth cleaning was painless and quick. Booking through the app was easy!", "date", LocalDate.now().minusDays(3).toString()));
-        out.add(Map.of("customer", "Ravi Kumar", "rating", 4, "comment", "Good service, had to wait a little but the staff was friendly.", "date", LocalDate.now().minusDays(7).toString()));
-        return out;
-    }
-
     // ================= OWNER ACCOUNT: password change =================
 
     public record PasswordRequest(Long userId, String currentPassword, String newPassword) {

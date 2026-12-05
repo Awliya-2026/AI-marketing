@@ -499,6 +499,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
     <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
     <a id="nav-services" class="hidden" onclick="showPage('services')">Services</a>
+    <a id="nav-reviews" class="hidden" onclick="showPage('reviews')">Reviews</a>
     <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
     <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
   </div>
@@ -792,7 +793,7 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <button class="secondary" style="margin-top:8px;padding:6px 12px;font-size:.85rem" onclick="editTarget()">🎯 Update sales target</button>
     </div>
 
-    <div class="card">
+    <div class="card" style="border:2px solid var(--info)">
       <h2>🔔 Notifications
         <button type="button" class="secondary" style="padding:3px 10px;font-size:.75rem;margin-left:8px" onclick="markAllRead()">Mark all read</button>
       </h2>
@@ -834,15 +835,24 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
   </section>
 
   <!-- MANAGER: BOOKINGS & SERVICES -->
+  <!-- MANAGER: REVIEWS -->
+  <section id="page-reviews" class="page owner-page">
+    <h1>Customer Reviews</h1>
+    <p class="muted">Reviews submitted by your customers after completed appointments. You only see reviews for your own business.</p>
+    <div class="card">
+      <div id="reviews-list"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
   <section id="page-servicesmgr" class="page owner-page">
     <h1>Services</h1>
-    <p class="muted">Manage your service catalogue and let the AI draft marketing ideas.</p>
+    <p class="muted">Add, edit or remove the services your business offers — prices, descriptions and photos.</p>
     <div class="card">
       <h2>🤖 AI Marketing Assistant</h2>
       <details style="margin-top:10px">
         <summary style="cursor:pointer;color:var(--primary)">Generate &amp; publish promotions</summary>
-        <label>What do you want to achieve?</label>
-        <input id="promo-instruction" placeholder="e.g. slow Mondays, attract new customers">
+        <label>Describe what kind of promotion you want (optional — leave empty for a general idea)</label>
+        <input id="promo-instruction" placeholder="e.g. fill Monday 8-10am slots, family discount for weekends">
         <button onclick="suggestPromotion()">Generate promotion idea</button>
         <div id="promo-result" style="display:none;margin-top:12px">
           <div class="card" style="background:var(--bg)">
@@ -850,6 +860,16 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
             <p id="promo-content" style="margin:6px 0"></p>
             <p class="muted">📅 Best time to publish: <span id="promo-time"></span></p>
             <p class="muted">📆 Applicable: <span id="promo-day"></span> · ⏰ <span id="promo-when"></span></p>
+            <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="viewRecDetail()">🔍 View / edit details</button>
+            <div id="rec-detail-editor" class="hidden" style="margin-top:8px">
+              <label>Title</label><input id="rec-edit-title">
+              <label>Content</label><textarea id="rec-edit-content" rows="3" style="width:100%"></textarea>
+              <label>Applicable day</label>
+              <select id="rec-edit-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+              <label>Time window (optional)</label>
+              <div style="display:flex;gap:6px;align-items:center"><input type="time" id="rec-edit-from" style="width:auto"> to <input type="time" id="rec-edit-to" style="width:auto"></div>
+              <button onclick="applyRecEdits()">Apply edits</button>
+            </div>
             <p class="muted">💡 <span id="promo-reason"></span></p>
             <button onclick="approvePromotion()">Approve &amp; publish</button>
           </div>
@@ -863,6 +883,18 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <label>Description</label><input id="mp-desc">
         <label>Discount (RM)</label><input id="mp-discount" type="number">
         <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
+        <label>Restriction</label>
+        <select id="mp-restriction" style="width:auto" onchange="document.getElementById('mp-rule-fields').style.display = this.value==='none' ? 'none' : 'block'">
+          <option value="none">Not restricted (any day/time while valid)</option>
+          <option value="day">Specific day only</option>
+          <option value="daytime">Specific day AND time window</option>
+        </select>
+        <div id="mp-rule-fields" style="display:none">
+          <label>Day</label>
+          <select id="mp-day" style="width:auto"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+          <div id="mp-time-wrap" style="display:none"><label>Time window</label>
+          <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div></div>
+        </div>
         <label>Applicable day (optional rule)</label>
         <select id="mp-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
         <label>Applicable time window (optional)</label>
@@ -926,17 +958,19 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
       <div id="day-detail" style="margin-top:12px"></div>
       <div style="margin-top:16px">
         <b>📋 By status</b>
+        <button type="button" class="secondary" id="status-toggle" style="padding:2px 10px;font-size:.75rem;margin-left:8px" onclick="toggleStatusList()">Hide</button>
         <div id="status-list" style="margin-top:8px"></div>
       </div>
       
       <div style="margin-top:16px">
         <b>🌴 Staff leave / unavailable days</b>
-        <details style="margin-top:6px">
+        <details style="margin-top:6px" onToggle="if(this.open)renderLeaveMiniCalendar()">
           <summary style="cursor:pointer;color:var(--primary)">Report staff unavailable days</summary>
           <p class="muted" style="font-size:.8rem">1. Pick staff → 2. Click start day, then click end day below (click the same day twice = single day). Whole day off.</p>
           <label>Staff</label>
           <select id="leave-staff" style="width:auto"></select>
           <label>Reason (MC, family issue...)</label><input id="leave-reason">
+          <div id="leave-mini-calendar" style="margin:8px 0"></div>
           <div class="muted" id="leave-range-label" style="margin:6px 0">Range: none selected</div>
           <button onclick="submitLeaveRange()">Submit</button>
           <button class="secondary" onclick="leaveStart=null;updateLeaveLabel()">Clear selection</button>
@@ -945,11 +979,6 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
         <div id="leave-list" style="margin-top:8px"></div>
       </div>
     </div>
-    <div class="card">
-      <h2>⭐ Customer Reviews</h2>
-      <div id="reviews-list"><p class="muted">Loading…</p></div>
-    </div>
-    
   </section>
 
   <!-- AUTH (guest view) -->
@@ -1059,6 +1088,7 @@ document.addEventListener('DOMContentLoaded', () => { const dark = document.body
   if (name === 'dashboard') loadDashboard();
   if (name === 'ownermgr') loadOwnerMgr();
   if (name === 'services') loadServicesPage();
+  if (name === 'reviews') loadReviews();
   if (name === 'staffportal') loadStaffPortal();
   if (name === 'account') { loadAccount(); loadMarketingPref(); }
   if (name === 'auth') { if (state.user) showPage('account'); }
@@ -1097,6 +1127,7 @@ async function updateNavUser() {
   document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
+      document.getElementById('nav-reviews').classList.toggle('hidden', !owner);
   document.getElementById('nav-services').classList.toggle('hidden', !owner);
   document.getElementById('nav-ownermgr').classList.toggle('hidden', !owner);
   if (state.user) {
@@ -1506,6 +1537,14 @@ function setStatusTab(btn) {
   statusTabFilter = btn.dataset.f;
   renderUnassigned();
   renderStatusList();
+}
+
+function toggleStatusList() {
+  const el = document.getElementById('status-list');
+  const btn = document.getElementById('status-toggle');
+  const hidden = el.style.display === 'none';
+  el.style.display = hidden ? '' : 'none';
+  btn.textContent = hidden ? 'Hide' : 'Show';
 }
 
 function renderStatusList() {
@@ -1986,6 +2025,25 @@ async function loadRecommendations() {
   });
 }
 
+function viewRecDetail() {
+  const ed = document.getElementById('rec-detail-editor');
+  if (ed) ed.classList.toggle('hidden');
+}
+
+function applyRecEdits() {
+  if (!lastSuggestion) return;
+  lastSuggestion.title = document.getElementById('rec-edit-title').value;
+  lastSuggestion.content = document.getElementById('rec-edit-content').value;
+  lastSuggestion.applicableDay = document.getElementById('rec-edit-day').value || 'Any day';
+  const from = document.getElementById('rec-edit-from').value, to = document.getElementById('rec-edit-to').value;
+  lastSuggestion.applicableTime = (from && to) ? from + '-' + to : 'Any time';
+  document.getElementById('promo-title').textContent = lastSuggestion.title;
+  document.getElementById('promo-content').textContent = lastSuggestion.content;
+  document.getElementById('promo-day').textContent = lastSuggestion.applicableDay;
+  document.getElementById('promo-when').textContent = lastSuggestion.applicableTime;
+  document.getElementById('rec-detail-editor').classList.add('hidden');
+}
+
 async function approveRec(id) {
   const res = await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
   if (res.approved) { alert('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
@@ -2073,6 +2131,19 @@ async function suggestPromotion() {
     document.getElementById('promo-time').textContent = body.recommendedTime || '—';
     document.getElementById('promo-day').textContent = body.applicableDay || 'Any day';
     document.getElementById('promo-when').textContent = body.applicableTime || 'Any time';
+    lastSuggestion = body;
+    const ed = document.getElementById('rec-detail-editor');
+    if (ed && body.title) {
+      document.getElementById('rec-edit-title').value = body.title || '';
+      document.getElementById('rec-edit-content').value = body.content || '';
+      const day = (body.applicableDay || '').replace(/s$/i, '');
+      const sel = document.getElementById('rec-edit-day');
+      [...sel.options].forEach(o => { if (o.value.toLowerCase() === day.toLowerCase()) sel.value = o.value; });
+      if (body.applicableTime && body.applicableTime.includes('-')) {
+        document.getElementById('rec-edit-from').value = body.applicableTime.split('-')[0].trim();
+        document.getElementById('rec-edit-to').value = body.applicableTime.split('-')[1].trim();
+      }
+    }
     document.getElementById('promo-reason').textContent = body.reason || '';
     document.getElementById('promo-result').style.display = 'block';
     loadPromotions();
@@ -2091,7 +2162,7 @@ async function approvePromotion() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       title: lastSuggestion.title,
-      description: lastSuggestion.content + ' | Applicable: ' + (lastSuggestion.applicableDay || 'Any day') + ' ' + (lastSuggestion.applicableTime || ''),
+      description: lastSuggestion.content + ' | Applicable: ' + (lastSuggestion.applicableDay || 'Any day') + ' ' + (lastSuggestion.applicableTime && lastSuggestion.applicableTime !== 'Any time' ? lastSuggestion.applicableTime : ''),
       discountValue: 0, startDate: today, expiryDate: nextMonth })
   });
   if (res.ok) {
@@ -2101,6 +2172,15 @@ async function approvePromotion() {
     loadPromotions();
   }
 }
+
+function mpRestrictionChanged() {}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'mp-restriction') {
+    const v = e.target.value;
+    document.getElementById('mp-rule-fields').style.display = v === 'none' ? 'none' : 'block';
+    document.getElementById('mp-time-wrap').style.display = v === 'daytime' ? 'flex' : 'none';
+  }
+});
 
 async function createPromoManually() {
   const msg = document.getElementById('mp-msg');
@@ -2112,8 +2192,11 @@ async function createPromoManually() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ businessId: ownerBiz.businessId,
       title, description: document.getElementById('mp-desc').value
-        + (document.getElementById('mp-day').value ? ' | Applicable: ' + document.getElementById('mp-day').value
-          + (document.getElementById('mp-from').value ? ' ' + document.getElementById('mp-from').value + '-' + document.getElementById('mp-to').value : '') : ''),
+        + (document.getElementById('mp-restriction').value !== 'none'
+          ? ' | Applicable: ' + document.getElementById('mp-day').value
+            + (document.getElementById('mp-restriction').value === 'daytime'
+              ? ' ' + document.getElementById('mp-from').value + '-' + document.getElementById('mp-to').value : '')
+          : ''),
       discountValue: parseFloat(document.getElementById('mp-discount').value || '0'),
       voucherCode: document.getElementById('mp-code').value,
       startDate: start, expiryDate: expiry })
@@ -2265,14 +2348,25 @@ async function openBookingForm(serviceId, name) {
   // load claimable vouchers into the dropdown
   const vSel = document.getElementById('booking-voucher');
   vSel.innerHTML = '<option value="">No voucher</option>';
+  vSel.onchange = () => renderBookingCalendar();
   try {
     const v = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
+    window.activeVoucherRules = [];
     (v.active || []).forEach(x => {
       // scope: only vouchers for THIS business (or universal ones with no business)
       const matchesBiz = !x.business || !x.business.businessId || !bookingServiceBusinessId || Number(x.business.businessId) === Number(bookingServiceBusinessId);
       if (!matchesBiz) return;
       const scope = x.business ? ` (${x.business.businessName})` : '';
       vSel.insertAdjacentHTML('beforeend', `<option value="${x.voucherId}">🎟️ ${x.code} — RM${x.discountValue} off${scope}</option>`);
+      // stash day/time rules so the calendar + slots can grey out non-applicable picks
+      const text = ((x.title || '') + ' ' + (x.description || '')).toLowerCase();
+      const days = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+      let ruleDay = null;
+      days.forEach((d, k) => { if (text.includes(d)) ruleDay = k + 1; }); // 1=Mon..7=Sun
+      let ruleFrom = null, ruleTo = null;
+      const tm = text.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+      if (tm) { ruleFrom = tm[1]; ruleTo = tm[2]; }
+      window.activeVoucherRules.push({ voucherId: x.voucherId, day: ruleDay, from: ruleFrom, to: ruleTo });
     });
   } catch (e) { /* vouchers optional */ }
   state.selectedService = serviceId;
@@ -2333,6 +2427,10 @@ async function renderBookingCalendar() {
     const count = taken[dateStr] || 0;
     const past = dateStr < todayStr;
     const closed = closedDow.includes(dowNum) || past;
+    const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+    const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
+    const dowNum2 = (() => { const d = new Date(bCalYear, bCalMonth, day).getDay(); return d === 0 ? 7 : d; })();
+    const voucherBlocked = dayRule && dowNum2 !== dayRule.day;
     const full = count >= capacity;
     const selected = bookingSelectedDay === dateStr;
     const action = closed || full ? 'void 0' : `pickDay('${dateStr}')`;
@@ -2363,6 +2461,13 @@ function bCalMonthChange(d) {
 
 let bookingSelectedDay = null;
 async function pickDay(dateStr) {
+  const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+  const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
+  if (dayRule) {
+    const dowJs = new Date(dateStr + 'T00:00').getDay();
+    const dowNum = dowJs === 0 ? 7 : dowJs;
+    if (dowNum !== dayRule.day) { alert('Your voucher is only valid on ' + ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][dayRule.day] + 's. Pick that day, or remove the voucher.'); return; }
+  }
   bookingSelectedDay = dateStr;
   document.getElementById('booking-date').value = dateStr;
   document.getElementById('booking-time').value = '';
@@ -2384,6 +2489,18 @@ async function pickDay(dateStr) {
       el.querySelectorAll('.slot-option.selected').forEach(y => y.classList.remove('selected'));
       b.classList.add('selected');
     };
+    
+    // voucher time-rule greying
+    const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+    const rule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.from && r.to);
+    if (rule) {
+      const slotMin = x.time.slice(0, 5);
+      if (slotMin < rule.from || slotMin >= rule.to) {
+        b.disabled = true;
+        b.title = 'Voucher not applicable at this time (' + rule.from + '-' + rule.to + ')';
+        b.style.cssText = 'background:#e5e5e0;color:#999;padding:5px 9px;font-size:.85rem;text-decoration:line-through';
+      }
+    }
     el.appendChild(b);
   });
 }
@@ -2996,4 +3113,4 @@ async function doSearch() {
     <div id="reschedule-msg" class="msg"></div>
   </div>
 </body>
-</html>
+</html>if (closed || voucherBlocked)

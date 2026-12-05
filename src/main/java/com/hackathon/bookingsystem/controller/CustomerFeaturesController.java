@@ -251,7 +251,14 @@ public class CustomerFeaturesController {
         }
         if (a.getService() != null && a.getService().getBusiness() != null) {
             Business biz = a.getService().getBusiness();
-            // review surfaces as a notification in the owner's feed (Review class mapping)
+            Map<String, Object> review = new HashMap<>();
+            review.put("customer", a.getCustomer() != null ? a.getCustomer().getFullName() : "A customer");
+            review.put("rating", req.rating());
+            review.put("comment", req.comment());
+            review.put("date", LocalDate.now().toString());
+            review.put("appointmentId", a.getAppointmentId());
+            ReviewController.addReview(biz.getBusinessId(), review);
+            // review also surfaces as a notification in the owner's feed
             notificationRepository.save(new Notification(biz, "REVIEW",
                     "New " + req.rating() + "-star review from " + (a.getCustomer() != null ? a.getCustomer().getFullName() : "a customer"),
                     req.comment()));
