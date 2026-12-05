@@ -1768,8 +1768,10 @@ function renderUnavailCalendar() {
     let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
     const isEndpoint = unavailStart === dateStr || (unavailEnd && unavailEnd === dateStr);
     const inRange = unavailStart && unavailEnd && dateStr > unavailStart && dateStr < unavailEnd;
-    const dayClass = unavailSingleDay ? 'unavail-single-day' : isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
-    if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
+    const isSelectedDay = unavailSingleDay && dateStr === unavailStart;
+    const dayClass = isSelectedDay ? 'unavail-single-day' : isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
+    if (isSelectedDay) { bg = 'var(--warning)'; color = '#fff'; border = '#a86f1c'; }
+    else if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
     else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
     html += `<div data-date="${dateStr}" class="${dayClass}" onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
   }
