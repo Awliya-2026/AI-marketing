@@ -426,6 +426,33 @@ body.dark-mode #unavail-mini-calendar [data-date].unavail-range-middle {
   border-color:#b85b78 !important;
   color:#ffe9f0 !important;
 }
+body.dark-mode #unavail-mini-calendar [data-date].unavail-single-day {
+  background:var(--warning) !important;
+  border:2px solid var(--dark-accent) !important;
+  color:#171717 !important;
+  font-weight:700;
+}
+body.dark-mode #leave-mini-calendar [data-date].leave-day-single {
+  background:var(--warning) !important;
+  border:2px solid var(--dark-accent) !important;
+  color:#171717 !important;
+  font-weight:700;
+}
+body.dark-mode #leave-mini-calendar [data-date].leave-day-endpoint {
+  background:var(--primary) !important;
+  border-color:var(--primary) !important;
+  color:#fff !important;
+}
+body.dark-mode #leave-mini-calendar [data-date].leave-day-middle {
+  background:rgba(247,158,180,.15) !important;
+  border-color:var(--dark-secondary) !important;
+  color:var(--text) !important;
+}
+body.dark-mode #leave-mini-calendar [data-date].leave-day-normal {
+  background:#241d21 !important;
+  border-color:#4b3b44 !important;
+  color:#f3eef0 !important;
+}
 @media (max-width: 1100px) {
   nav { flex-wrap:wrap; gap:8px; padding:10px 14px; }
   nav .spacer { display:none; }
