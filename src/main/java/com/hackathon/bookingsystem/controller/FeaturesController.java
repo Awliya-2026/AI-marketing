@@ -352,6 +352,18 @@ public class FeaturesController {
         return staffLeaveRepository.findByStaffStaffId(staffId);
     }
 
+    /** Staff withdraws their own PENDING request (accidental submissions). */
+    @DeleteMapping("/api/staff/unavailable/{leaveId}")
+    public ResponseEntity<?> withdrawUnavailable(@PathVariable Long leaveId) {
+        StaffLeave leave = staffLeaveRepository.findById(leaveId).orElse(null);
+        if (leave == null) return ResponseEntity.badRequest().body(Map.of("error", "Request not found"));
+        if (!"PENDING".equals(leave.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Only pending requests can be withdrawn (this one is already " + leave.getStatus() + ")"));
+        }
+        staffLeaveRepository.delete(leave);
+        return ResponseEntity.ok(Map.of("withdrawn", true));
+    }
+
     // ================= PROMOTIONS with business name =================
 
     @GetMapping("/api/owner/public-promotions")

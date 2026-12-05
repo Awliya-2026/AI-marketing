@@ -50,6 +50,8 @@ body.dark-mode nav a.nav-active { background: var(--dark-accent) !important; col
 #leave-mini-calendar .leave-day-normal { background:#fff; border:1px solid var(--border); color:var(--text); }
 #leave-mini-calendar .leave-day-endpoint { background:var(--primary); border:1px solid var(--primary); color:#fff; font-weight:700; }
 #leave-mini-calendar .leave-day-middle { background:#f3e3e9; border:1px solid var(--secondary); color:var(--text); }
+#unavail-mini-calendar .unavail-single-day { background:var(--warning) !important; border:2px solid #a86f1c !important; color:#fff !important; font-weight:700; }
+body.dark-mode #unavail-mini-calendar .unavail-single-day { background:var(--warning); border-color:var(--dark-accent); }
 body.dark-mode #leave-mini-calendar .leave-day-normal { background:#241d21; border-color:#3d3238; color:var(--text); }
 body.dark-mode #leave-mini-calendar .leave-day-middle { background:rgba(247,158,180,.15); border-color:var(--dark-secondary); color:var(--text); }
 /* selected/viewed day: solid full highlight (per-calendar JS handles state) */
@@ -642,6 +644,17 @@ button, nav a, select, input, textarea, .badge { font-family: 'Plus Jakarta Sans
     <button onclick="submitStaffReport()">Submit report</button>
     <button type="button" class="secondary" onclick="document.getElementById('staff-report-dialog').classList.add('hidden')">Cancel</button>
     <div id="staff-report-msg" class="msg"></div>
+  </div>
+
+  <!-- Staff unavailability confirmation popup -->
+  <div id="unavail-confirm" class="card hidden" style="position:fixed;top:28%;left:50%;transform:translateX(-50%);z-index:100;width:360px;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+    <h2>Confirm day-off request</h2>
+    <p>📅 <b>From:</b> <span id="confirm-range"></span></p>
+    <p>⏰ <b>Time:</b> <span id="confirm-time"></span></p>
+    <p>📝 <b>Reason:</b> <span id="confirm-reason"></span></p>
+    <p class="muted" style="font-size:.85rem">This request will be sent to your manager for approval.</p>
+    <button onclick="confirmUnavailable()">✅ Confirm & submit</button>
+    <button type="button" class="secondary" onclick="cancelUnavailable()">Cancel</button>
   </div>
 
   <!-- VOUCHERS -->
@@ -1707,15 +1720,21 @@ function unavailModeChanged() {
   document.getElementById('unavail-time-fields').classList.toggle('hidden', !custom);
 }
 
+let unavailSingleDay = false;
 function unavailClick(dateStr) {
   if (!unavailStart || (unavailStart && unavailEnd)) {
-    unavailStart = dateStr; unavailEnd = null;
-  } else if (dateStr === unavailStart) {
-    unavailEnd = dateStr; // same day twice = single day
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
+  } else if (dateStr === unavailStart && !unavailSingleDay) {
+    // second click on same day = take just that one day off (distinct colour)
+    unavailEnd = dateStr;
+    unavailSingleDay = true;
+  } else if (dateStr === unavailStart && unavailSingleDay) {
+    // third click: deselect back to a fresh start (yellow/normal again)
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
   } else if (dateStr > unavailStart) {
     unavailEnd = dateStr;
   } else {
-    unavailStart = dateStr; unavailEnd = null;
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
   }
   renderUnavailCalendar();
 }
@@ -1749,7 +1768,7 @@ function renderUnavailCalendar() {
     let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
     const isEndpoint = unavailStart === dateStr || (unavailEnd && unavailEnd === dateStr);
     const inRange = unavailStart && unavailEnd && dateStr > unavailStart && dateStr < unavailEnd;
-    const dayClass = isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
+    const dayClass = unavailSingleDay ? 'unavail-single-day' : isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
     if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
     else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
     html += `<div data-date="${dateStr}" class="${dayClass}" onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
@@ -1758,19 +1777,43 @@ function renderUnavailCalendar() {
   el.innerHTML = html;
 }
 
-async function addUnavailable() {
+
+async function withdrawUnavailable(id) {
+  if (!confirm('Withdraw this day-off request? It will be removed before the manager reviews it.')) return;
+  const res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' }).then(r => r.json());
+  if (res.withdrawn) { loadMyAvailability(); }
+  else alert(res.error || 'Failed to withdraw');
+}
+
+function addUnavailable() {
   const msg = document.getElementById('avail-list');
   if (!unavailStart || !unavailEnd) {
     msg.className = 'msg error'; msg.textContent = 'Select the range on the calendar first.';
     return;
   }
   const mode = document.querySelector('input[name="unavail-mode"]:checked').value;
+  const customTime = mode === 'custom'
+    ? (document.getElementById('unavail-from').value + '-' + document.getElementById('unavail-to').value)
+    : null;
+  if (mode === 'custom' && (!document.getElementById('unavail-from').value || !document.getElementById('unavail-to').value)) {
+    msg.className = 'msg error'; msg.textContent = 'Enter from/to time for custom mode.';
+    return;
+  }
+  const reason = document.getElementById('avail-reason').value || 'Unavailable';
+  // styled confirmation popup: shows reason, dates and time before submitting
+  const rangeText = unavailStart === unavailEnd ? unavailStart : unavailStart + ' → ' + unavailEnd;
+  document.getElementById('confirm-range').textContent = rangeText;
+  document.getElementById('confirm-time').textContent = customTime ? customTime : 'Whole day';
+  document.getElementById('confirm-reason').textContent = reason;
+  document.getElementById('unavail-confirm').classList.remove('hidden');
+}
+
+async function confirmUnavailable() {
+  const msg = document.getElementById('avail-list');
+  const mode = document.querySelector('input[name="unavail-mode"]:checked').value;
   let reason = document.getElementById('avail-reason').value || 'Unavailable';
   if (mode === 'custom') {
-    const from = document.getElementById('unavail-from').value;
-    const to = document.getElementById('unavail-to').value;
-    if (!from || !to) { msg.className = 'msg error'; msg.textContent = 'Enter from/to time for custom mode.'; return; }
-    reason = reason + ' (off ' + from + '-' + to + ')';
+    reason = reason + ' (off ' + document.getElementById('unavail-from').value + '-' + document.getElementById('unavail-to').value + ')';
   } else {
     reason = reason + ' (whole day)';
   }
@@ -1778,10 +1821,15 @@ async function addUnavailable() {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ staffId: await myStaffId(), date: unavailStart, endDate: unavailEnd, reason })
   }).then(r => r.json());
+  document.getElementById('unavail-confirm').classList.add('hidden');
   msg.insertAdjacentHTML('afterbegin', '<div class="badge PENDING">Submitted: ' + res.date + (res.endDate && res.endDate !== res.date ? ' → ' + res.endDate : '') + ' — awaiting manager approval</div> ');
-  unavailStart = null; unavailEnd = null;
+  unavailStart = null; unavailEnd = null; unavailSingleDay = false;
   renderUnavailCalendar();
   loadMyAvailability();
+}
+
+function cancelUnavailable() {
+  document.getElementById('unavail-confirm').classList.add('hidden');
 }
 
 let myStaffIdCache = null;
@@ -1799,8 +1847,11 @@ async function loadMyAvailability() {
   el.innerHTML = data.length ? '' : '<p class="muted">No unavailable days reported — you are expected at work every business day. 🎉</p>';
   data.slice().reverse().forEach(l => {
     const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
+    const withdraw = l.status === 'PENDING' ? ` <button class="danger" style="padding:2px 10px;font-size:.75rem" onclick="withdrawUnavailable(${l.leaveId})">Withdraw</button>` : '';
     el.insertAdjacentHTML('beforeend',
-      `<div style="padding:4px 0"><b>${range}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>`);
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">
+        <div><b>${range}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>
+        <div>${withdraw}</div></div>`);
   });
 }
 
