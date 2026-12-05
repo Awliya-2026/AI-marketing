@@ -27,7 +27,7 @@ public class FeaturesController {
     private final BusinessRepository businessRepository;
     private final ServiceRepository serviceRepository;
     private final AppointmentRepository appointmentRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavouriteRepository favouriteRepository;
     private final StaffRepository staffRepository;
     private final StaffLeaveRepository staffLeaveRepository;
     private final PromotionRepository promotionRepository;
@@ -45,7 +45,7 @@ public class FeaturesController {
     public FeaturesController(BusinessRepository businessRepository,
                               ServiceRepository serviceRepository,
                               AppointmentRepository appointmentRepository,
-                              FavoriteRepository favoriteRepository,
+                              FavouriteRepository favouriteRepository,
                               StaffRepository staffRepository,
                               StaffLeaveRepository staffLeaveRepository,
                               PromotionRepository promotionRepository,
@@ -53,7 +53,7 @@ public class FeaturesController {
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.favouriteRepository = favouriteRepository;
         this.staffRepository = staffRepository;
         this.staffLeaveRepository = staffLeaveRepository;
         this.promotionRepository = promotionRepository;
@@ -66,14 +66,14 @@ public class FeaturesController {
     public ResponseEntity<?> toggleFavorite(@RequestBody Map<String, Long> body) {
         Long customerId = body.get("customerId");
         Long businessId = body.get("businessId");
-        if (favoriteRepository.existsByCustomerUserIdAndBusinessBusinessId(customerId, businessId)) {
-            favoriteRepository.deleteByCustomerUserIdAndBusinessBusinessId(customerId, businessId);
+        if (favouriteRepository.existsByCustomerUserIdAndBusinessBusinessId(customerId, businessId)) {
+            favouriteRepository.deleteByCustomerUserIdAndBusinessBusinessId(customerId, businessId);
             return ResponseEntity.ok(Map.of("favorited", false));
         }
-        Favorite fav = new Favorite();
+        Favourite fav = new Favourite();
         fav.setCustomer(customerRef(customerId));
         fav.setBusiness(businessRepository.findById(businessId).orElse(null));
-        favoriteRepository.save(fav);
+        favouriteRepository.save(fav);
         return ResponseEntity.ok(Map.of("favorited", true));
     }
 
@@ -91,10 +91,10 @@ public class FeaturesController {
     @GetMapping("/api/favorites/{customerId}")
     public List<Map<String, Object>> myFavorites(@PathVariable Long customerId) {
         List<Map<String, Object>> out = new ArrayList<>();
-        favoriteRepository.findByCustomerUserId(customerId).forEach(fav -> {
+        favouriteRepository.findByCustomerUserId(customerId).forEach(fav -> {
             Business b = fav.getBusiness();
             out.add(Map.of(
-                    "favoriteId", fav.getFavoriteId(),
+                    "favouriteId", fav.getFavouriteId(),
                     "businessId", b.getBusinessId(),
                     "businessName", b.getBusinessName(),
                     "category", b.getBusinessCategory(),

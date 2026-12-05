@@ -21,7 +21,7 @@ public class CustomerFeaturesController {
     private final AppointmentRepository appointmentRepository;
     private final PromotionRepository promotionRepository;
     private final VoucherRepository voucherRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavouriteRepository favouriteRepository;
     private final ServiceRepository serviceRepository;
     private final NotificationRepository notificationRepository;
 
@@ -30,7 +30,7 @@ public class CustomerFeaturesController {
                                       AppointmentRepository appointmentRepository,
                                       PromotionRepository promotionRepository,
                                       VoucherRepository voucherRepository,
-                                      FavoriteRepository favoriteRepository,
+                                      FavouriteRepository favouriteRepository,
                               ServiceRepository serviceRepository,
                               NotificationRepository notificationRepository) {
         this.userRepository = userRepository;
@@ -38,7 +38,7 @@ public class CustomerFeaturesController {
         this.appointmentRepository = appointmentRepository;
         this.promotionRepository = promotionRepository;
         this.voucherRepository = voucherRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.favouriteRepository = favouriteRepository;
         this.serviceRepository = serviceRepository;
         this.notificationRepository = notificationRepository;
     }
@@ -73,7 +73,7 @@ public class CustomerFeaturesController {
                 .filter(a -> a.getService() != null && a.getService().getBusiness() != null)
                 .map(a -> a.getService().getBusiness().getBusinessId())
                 .collect(Collectors.toSet());
-        favoriteRepository.findByCustomerUserId(customerId)
+        favouriteRepository.findByCustomerUserId(customerId)
                 .forEach(f -> visited.add(f.getBusiness().getBusinessId()));
 
         LocalDate today = LocalDate.now();
