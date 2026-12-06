@@ -227,6 +227,57 @@ public class FeaturesController {
         return times;
     }
 
+    /**
+     * AI Service Generator: the manager describes a service they want to offer
+     * (including how its slots should work). The AI returns a complete proposal —
+     * service details plus its slot schedule — which the manager reviews, edits,
+     * and adds. Used by the "Add a service" form.
+     */
+    @PostMapping("/api/owner/service-ai/{businessId}")
+    public ResponseEntity<?> serviceAi(@PathVariable Long businessId, @RequestBody Map<String, String> body) {
+        Business biz = businessRepository.findById(businessId).orElse(null);
+        if (biz == null) return ResponseEntity.badRequest().body(Map.of("error", "Business not found"));
+        String description = body.getOrDefault("description", "");
+        if (description == null || description.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Describe the service you want first."));
+        }
+
+        String prompt = """
+                You help a manager of "%s" (category: %s) define a new service to offer.
+                Operating hours: %s. Current break window: %s.
+                Manager's request: "%s"
+
+                Respond with ONLY a JSON object (no markdown):
+                {"serviceName": "...", "serviceDescription": "one sentence",
+                 "price": <number in MYR>, "category": "DENTAL|SALON|HOTEL",
+                 "startTime": "HH:MM", "endTime": "HH:MM", "durationMinutes": <number>,
+                 "breakStart": "HH:MM or null", "breakEnd": "HH:MM or null",
+                 "multiDayAllowed": <true/false>, "multiDayLimit": <number>,
+                 "explanation": "one short sentence"}
+
+                Rules:
+                - category should match the business type unless the manager says otherwise.
+                - price from the manager's request if given, else a sensible Malaysian price.
+                - startTime/endTime/durationMinutes define the slot schedule; honour the manager's wording
+                  (e.g. "90-minute slots from 10am to 7pm" becomes startTime 10:00, endTime 19:00, 90 minutes).
+                - If a lunch/break time is mentioned, set breakStart/breakEnd; otherwise null.
+                - multiDayAllowed true only for overnight-style services (hotel rooms, car rental) or when requested.
+                """;
+
+        try {
+            String llm = callLlm(prompt.formatted(
+                    biz.getBusinessName(), biz.getBusinessCategory(),
+                    biz.getOperatingHours() == null ? "not set" : biz.getOperatingHours(),
+                    (biz.getBreakStart() == null ? "none" : biz.getBreakStart() + "-" + biz.getBreakEnd()),
+                    description.replace("\"", "'")));
+            int a = llm.indexOf('{'), b = llm.lastIndexOf('}');
+            if (a < 0 || b <= a) throw new IllegalStateException("AI did not return a JSON object");
+            return ResponseEntity.ok(llm.substring(a, b + 1));
+        } catch (Exception e) {
+            return ResponseEntity.status(502).body(Map.of("error", "AI service generator unavailable: " + e.getMessage()));
+        }
+    }
+
     /** Preview generated slots for a proposed configuration (before saving). */
     @PostMapping("/api/owner/slot-preview")
     public ResponseEntity<?> slotPreview(@RequestBody Map<String, Object> body) {
