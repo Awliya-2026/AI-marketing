@@ -18,9 +18,4 @@ public class LenientService extends Service {
         // Salon is lenient: flat RM10 fee only for same-day cancellations
         return appointment.isMoreThan24HoursAway() ? 0.0 : 10.0;
     }
-
-    @Override
-    public int getSlotDurationMinutes() {
-        return 60;
-    }
 }

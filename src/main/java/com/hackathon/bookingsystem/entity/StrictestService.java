@@ -21,9 +21,4 @@ public class StrictestService extends Service {
         }
         return getPrice();
     }
-
-    @Override
-    public int getSlotDurationMinutes() {
-        return 24 * 60; // hotel bookings occupy a whole day (check-in day)
-    }
 }

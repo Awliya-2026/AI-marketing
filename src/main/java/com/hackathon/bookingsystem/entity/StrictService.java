@@ -21,9 +21,4 @@ public class StrictService extends Service {
         }
         return getPrice() * 0.5;
     }
-
-    @Override
-    public int getSlotDurationMinutes() {
-        return 45;
-    }
 }

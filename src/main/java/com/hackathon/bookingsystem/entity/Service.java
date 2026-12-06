@@ -61,8 +61,10 @@ public abstract class Service {
     /** Category-specific cancellation fee, e.g. hotels charge more closer to the date. */
     public abstract double calculateCancellationFee(Appointment appointment);
 
-    /** Category-specific slot length in minutes, e.g. dental cleaning vs hotel night. */
-    public abstract int getSlotDurationMinutes();
+    /** Slot length in minutes — from the manager-configured schedule (default 60). */
+    public int getSlotDurationMinutes() {
+        return slotDuration > 0 ? slotDuration : 60;
+    }
 
     public Long getServiceId() {
         return serviceId;
