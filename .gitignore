@@ -3,6 +3,7 @@ target/
 
 # local database files (each teammate gets a fresh demo DB)
 data/
+console-data/
 
 # IDE files
 .idea/
