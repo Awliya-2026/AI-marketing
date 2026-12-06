@@ -128,17 +128,38 @@ public class FeaturesController {
 
         String prefix = String.format("%04d-%02d", year, month);
         Map<String, Integer> takenPerDay = new TreeMap<>();
+        Map<String, Integer> availablePerDay = new TreeMap<>();
         booked.forEach(a -> {
             String d = a.getAppointmentDate().toString();
             if (d.startsWith(prefix)) takenPerDay.merge(d, 1, Integer::sum);
         });
 
-        // operating hours determine slot capacity per day
         Business biz = businessRepository.findById(businessId).orElseThrow();
+        LocalDate firstDay = LocalDate.of(year, month, 1);
+        int daysInMonth = firstDay.lengthOfMonth();
+        for (int day = 1; day <= daysInMonth; day++) {
+            LocalDate date = firstDay.withDayOfMonth(day);
+            List<LocalTime[]> bookedWindows = booked.stream()
+                    .filter(a -> a.getAppointmentDate().equals(date))
+                    .map(a -> {
+                        LocalTime start = a.getStartTime();
+                        LocalTime end = a.getEndTime() != null
+                                ? a.getEndTime()
+                                : start.plusMinutes(slotMinutes);
+                        return new LocalTime[]{start, end};
+                    })
+                    .toList();
+            long freeSlots = candidateSlotTimes(slotMinutes).stream()
+                    .filter(start -> !isSlotTaken(start, slotMinutes, bookedWindows))
+                    .count();
+            availablePerDay.put(date.toString(), (int) freeSlots);
+        }
+
         Map<String, Object> out = new HashMap<>();
         out.put("slotMinutes", slotMinutes);
         out.put("operatingHours", biz.getOperatingHours() == null ? "Mon-Sun 9:00-18:00" : biz.getOperatingHours());
         out.put("takenPerDay", takenPerDay);
+        out.put("availablePerDay", availablePerDay);
         return out;
     }
 
@@ -164,22 +185,35 @@ public class FeaturesController {
                 })
                 .collect(Collectors.toList());
 
-        // generate candidate slots on the service's own grid; a slot is taken when any
-        // existing booking overlaps its window
         List<Map<String, Object>> slots = new ArrayList<>();
-        LocalTime t = LocalTime.of(9, 0);
-        while (!t.isAfter(LocalTime.of(18, 0).minusMinutes(slotMinutes))) {
-            LocalTime slotEnd = t.plusMinutes(slotMinutes);
-            final LocalTime slotStart = t;
-            boolean isTaken = bookedWindows.stream().anyMatch(w ->
-                    slotStart.isBefore(w[1]) && slotEnd.isAfter(w[0]));
+        for (LocalTime t : candidateSlotTimes(slotMinutes)) {
             Map<String, Object> slot = new HashMap<>();
             slot.put("time", t.toString());
-            slot.put("taken", isTaken);
+            slot.put("taken", isSlotTaken(t, slotMinutes, bookedWindows));
             slots.add(slot);
-            t = t.plusMinutes(slotMinutes);
         }
         return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots);
+    }
+
+    private boolean isSlotTaken(LocalTime start, int slotMinutes, List<LocalTime[]> bookedWindows) {
+        if (slotMinutes >= 24 * 60) return !bookedWindows.isEmpty();
+        LocalTime end = start.plusMinutes(slotMinutes);
+        return bookedWindows.stream().anyMatch(window ->
+                start.isBefore(window[1]) && end.isAfter(window[0]));
+    }
+
+    private List<LocalTime> candidateSlotTimes(int slotMinutes) {
+        if (slotMinutes >= 24 * 60) return List.of(LocalTime.of(9, 0));
+        if (slotMinutes <= 0) return List.of();
+
+        List<LocalTime> times = new ArrayList<>();
+        LocalTime time = LocalTime.of(9, 0);
+        LocalTime lastStart = LocalTime.of(18, 0).minusMinutes(slotMinutes);
+        while (!time.isAfter(lastStart)) {
+            times.add(time);
+            time = time.plusMinutes(slotMinutes);
+        }
+        return times;
     }
 
     // ================= AI STAFF ASSIGNMENT (manager) =================

@@ -6,10 +6,13 @@ import com.hackathon.bookingsystem.entity.AgentAction;
 import com.hackathon.bookingsystem.entity.Appointment;
 import com.hackathon.bookingsystem.entity.ChatSession;
 import com.hackathon.bookingsystem.entity.User;
+import com.hackathon.bookingsystem.exception.AiServiceUnavailableException;
 import com.hackathon.bookingsystem.repository.AgentActionRepository;
 import com.hackathon.bookingsystem.repository.ChatSessionRepository;
 import com.hackathon.bookingsystem.repository.UserRepository;
 import org.springframework.beans.factory.annotation.Value;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.net.URI;
@@ -32,6 +35,7 @@ import java.util.List;
 @Service
 public class AiAgentService {
 
+    private static final Logger log = LoggerFactory.getLogger(AiAgentService.class);
     private final BookingService bookingService;
     private final ChatSessionRepository chatSessionRepository;
     private final AgentActionRepository agentActionRepository;
@@ -174,6 +178,10 @@ public class AiAgentService {
 
     /** Calls the ilmu LLM (OpenAI-compatible chat/completions) and returns its JSON decision. */
     private String callLlm(Long userId, String userMessage) {
+        if (apiKey == null || apiKey.isBlank() || "PASTE_TOKEN_HERE".equals(apiKey)) {
+            throw new AiServiceUnavailableException(
+                    "AI assistant is not configured. Set app.ai.api-key in application-local.yml.");
+        }
         try {
             String system = SYSTEM_PROMPT.formatted(LocalDate.now(), userId, serviceCatalogue());
             String body = json.writeValueAsString(java.util.Map.of(
@@ -199,7 +207,9 @@ public class AiAgentService {
             String content = root.path("choices").path(0).path("message").path("content").asText();
             return stripToJsonObject(content);
         } catch (Exception e) {
-            throw new RuntimeException("AI agent unavailable: " + e.getMessage(), e);
+            log.error("AI completion request failed", e);
+            throw new AiServiceUnavailableException(
+                    "AI assistant is temporarily unavailable. Please try again later.", e);
         }
     }
 

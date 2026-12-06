@@ -79,5 +79,6 @@ whoever changes an endpoint updates that table in the same commit.
 - `'git' is not recognized` → Git not installed or terminal opened before install; open a fresh terminal
 - `Port 8080 already in use` → another instance of the app is running; close it
 - `403` when pushing → you weren't added as collaborator yet
-- AI chat replies "agent unavailable" → `application-local.yml` missing, misnamed, or key not pasted
+- AI chat says it is not configured → create `application-local.yml` as described above, then restart the app
+- `Column TOTAL_PRICE not found` → restart the app so the automatic H2 schema migration can run
 - Login page loads but booking fails → check the terminal window for the error, share it in the group chat

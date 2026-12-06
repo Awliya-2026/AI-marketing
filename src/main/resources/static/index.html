@@ -48,9 +48,9 @@ body.dark-mode{
 
 /* ============ 2. BASE & TYPE SCALE ============ */
 *{margin:0;padding:0;box-sizing:border-box}
-html{-webkit-text-size-adjust:100%}
+html{-webkit-text-size-adjust:100%;width:100%;overflow-x:hidden}
 body{font:400 var(--t-body)/1.5 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);min-height:100vh;
-  background:linear-gradient(180deg,var(--wash),transparent 340px) no-repeat,var(--bg);transition:background-color .3s,color .3s}
+  width:100%;max-width:100%;overflow-x:hidden;background:linear-gradient(180deg,var(--wash),transparent 340px) no-repeat,var(--bg);transition:background-color .3s,color .3s}
 h1,h2,.logo,.promo-title{font-family:'Poppins',sans-serif;letter-spacing:-.015em}
 h1{font-size:var(--t-title);line-height:1.2;font-weight:700;color:var(--heading);margin:4px 0 6px}
 h1+.muted,.page-head .muted{margin-bottom:20px;max-width:60ch}
@@ -62,8 +62,8 @@ label{display:block;font-size:var(--t-meta);font-weight:600;color:var(--muted);m
 a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
 :focus-visible{outline:3px solid var(--ring);outline-offset:2px}
 .hidden{display:none!important}
-main{max-width:1040px;margin:0 auto;padding:28px 20px calc(104px + env(safe-area-inset-bottom))}
-.page{display:none}
+main{width:100%;max-width:1040px;min-width:0;margin:0 auto;padding:28px 20px calc(104px + env(safe-area-inset-bottom))}
+.page{display:none;min-width:0}
 .page.active{display:block;animation:pageIn .38s var(--ease)}
 @keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 
@@ -101,7 +101,7 @@ body.dark-mode .nav-user::before{background:var(--dark-accent);color:#171717}
 }
 
 /* ============ 4. CARDS ============ */
-.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;margin-bottom:16px;box-shadow:var(--sh-1);
+.card{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;margin-bottom:16px;box-shadow:var(--sh-1);
   transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
 .grid>.card{margin:0;display:flex;flex-direction:column}
@@ -181,6 +181,7 @@ body.dark-mode .booking-filter[aria-pressed=true] .booking-count{color:#171717}
 
 /* ============ 9. CALENDARS ============ */
 [id$="calendar"] div[style*="grid-template-columns"]{gap:6px!important;width:100%}
+#my-calendar .my-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px!important;width:100%}
 #leave-mini-calendar div[style*="grid-template-columns"],#unavail-mini-calendar div[style*="grid-template-columns"]{gap:4px!important}
 [id$="calendar"] div[style*="grid-template-columns"]>.muted{font-size:.74rem!important;font-weight:600!important;padding-bottom:4px}
 [id$="calendar"] [data-date],#leave-mini-calendar [class^="leave-day"]{
@@ -222,6 +223,14 @@ body.dark-mode .booking-filter[aria-pressed=true] .booking-count{color:#171717}
 .slot-option:hover,#resched-slots button:hover{border-color:var(--accent);background:var(--surface-2);filter:none}
 .slot-option.selected,.slot-option.selected:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 4px 14px var(--ring)}
 .slot-option:disabled{background:var(--c-off-bg);color:var(--c-off-fg);text-decoration:line-through;border-style:dashed;background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--hatch) 6px 7px)}
+#booking-form{width:100%;max-width:100%;min-width:0}
+#booking-calendar{width:100%;max-width:100%;min-width:0}
+#booking-voucher{width:100%!important;max-width:100%;min-width:0}
+#slot-list{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;width:100%;min-width:0}
+#slot-list .slot-option{width:100%;min-width:0;padding:8px 4px;white-space:nowrap}
+#slot-list>:is(.muted,.msg){grid-column:1/-1}
+.booking-actions{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.booking-actions button{width:100%;min-width:0}
 
 /* ============ 11. PAGE-SPECIFIC HOOKS (existing ids/classes) ============ */
 .business-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(150px,1.2fr) auto;align-items:end;gap:12px;padding:20px;box-shadow:var(--sh-2)}
@@ -283,17 +292,25 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
 
 /* ============ 15. RESPONSIVE ============ */
 @media(max-width:640px){
-  main{padding:18px 14px calc(104px + env(safe-area-inset-bottom))}
+  main{padding:16px 12px calc(104px + env(safe-area-inset-bottom))}
   :root{--t-title:1.5rem}
   .business-search{grid-template-columns:repeat(2,minmax(0,1fr))}.business-search .search-query-field,.business-search button{grid-column:1/-1}
   .voucher-code-form{grid-template-columns:1fr}.voucher-code-form button{width:100%}
   .grid{grid-template-columns:1fr}
   .owner-booking-row,.staff-appointment-row{grid-template-columns:1fr;gap:10px}.staff-appointment-actions{justify-content:flex-start}
   .staff-unavailability-form{display:grid;grid-template-columns:1fr}.staff-unavailability-form button{width:100%}
-  [id$="calendar"] [data-date]{min-height:46px!important}[id$="calendar"] [data-date]>div+div{display:none}
+  [id$="calendar"] div[style*="grid-template-columns"]{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+  [id$="calendar"] [data-date]{min-width:0;min-height:46px!important;padding:2px!important}
+  [id$="calendar"] [data-date]>div+div{display:none}
+  #booking-form{padding:16px}
+  #slot-list .slot-option{font-size:.82rem}
+  .booking-actions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
   #chat-fab{right:14px}#chat-widget{right:12px;width:calc(100vw - 24px);bottom:calc(88px + env(safe-area-inset-bottom))}
   #resched-dialog,#staff-report-dialog,#unavail-confirm,#assign-dialog,#reschedule-dialog{top:auto!important;bottom:0!important;left:0!important;transform:none!important;width:100%!important;border-radius:20px 20px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
   #toast-root{right:12px;left:12px;width:auto}
+}
+@media(max-width:760px){
+  #slot-list{grid-template-columns:repeat(3,minmax(0,1fr))}
 }
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -309,6 +326,7 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
     <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
     <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
     <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
+    <a id="nav-account" class="hidden" onclick="showPage('account')">My profile</a>
     <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
     <a id="nav-services" class="hidden" onclick="showPage('servicesmgr')">Services</a>
     <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
@@ -376,8 +394,10 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <input type="hidden" id="booking-time">
         <label>Voucher (optional)</label>
         <select id="booking-voucher" style="width:auto"><option value="">No voucher</option></select>
-        <button onclick="submitBooking()">Confirm booking</button>
-        <button class="secondary" onclick="hideBookingForm()">Cancel</button>
+        <div class="booking-actions">
+          <button onclick="submitBooking()">Confirm booking</button>
+          <button class="secondary" onclick="hideBookingForm()">Cancel</button>
+        </div>
         <div id="booking-msg" class="msg"></div>
     </div>
     <div id="booking-receipt" class="card hidden" aria-live="polite">
@@ -551,9 +571,9 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
       </div>
       <details style="margin-top:8px">
         <summary style="cursor:pointer;color:var(--primary)">📄 Terms of Service / business rules</summary>
-        <p class="muted" style="font-size:.85rem">ServeGo connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Vouchers are valid until their listed expiry date. Reviews can be submitted only for completed appointments. Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
+        <p class="muted" style="font-size:.85rem">TapBook connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Vouchers are valid until their listed expiry date. Reviews can be submitted only for completed appointments. Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
       </details>
-      <p class="muted" style="margin-top:10px">⭐ Rate ServeGo: <span style="color:var(--secondary)">★★★★☆</span> (we're flattered)</p>
+      <p class="muted" style="margin-top:10px">⭐ Rate TapBook: <span style="color:var(--secondary)">★★★★☆</span> (we're flattered)</p>
     </div>
   </section>
 
@@ -922,7 +942,7 @@ function showPage(name) {
   document.querySelectorAll('nav a').forEach(a => a.classList.remove('nav-active'));
   const map = { browse: 'nav-browse', promotions: 'nav-promotions', mybookings: 'nav-mybookings',
     vouchers: 'nav-vouchers', favorites: 'nav-favorites', dashboard: 'nav-dashboard',
-    servicesmgr: 'nav-services', reviews: 'nav-reviews', services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
+    account: 'nav-account', servicesmgr: 'nav-services', reviews: 'nav-reviews', services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
   const activeId = map[name];
   if (activeId) {
     const el = document.getElementById(activeId);
@@ -971,6 +991,7 @@ async function updateNavUser() {
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-favorites').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-vouchers').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-account').classList.toggle('hidden', !state.user || !!owner || !!staffMember);
   if (staffMember) {
     const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
     document.getElementById('nav-rank').textContent = me.rank;
@@ -2278,6 +2299,7 @@ let bookingServiceBusinessId = null;
 async function openBookingForm(serviceId, name) {
   if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
   document.getElementById('booking-receipt').classList.add('hidden');
+  bookingServiceBusinessId = state.currentBusinessId || null;
   // load claimable vouchers into the dropdown
   const vSel = document.getElementById('booking-voucher');
   vSel.innerHTML = '<option value="">No voucher</option>';
@@ -2304,7 +2326,6 @@ async function openBookingForm(serviceId, name) {
   } catch (e) { /* vouchers optional */ }
   state.selectedService = serviceId;
   highlightServiceCard(serviceId);
-  bookingServiceBusinessId = state.currentBusinessId || null;
   document.getElementById('booking-service-name').textContent = name;
   document.getElementById('booking-form').classList.remove('hidden');
   document.getElementById('booking-msg').className = 'msg';
@@ -2325,9 +2346,18 @@ async function renderBookingCalendar() {
   const el = document.getElementById('booking-calendar');
   el.innerHTML = '<p class="muted">Loading…</p>';
   // per-day taken counts for this service
-  const data = await fetch(API + `/api/slots/calendar?businessId=${bookingServiceBusinessId}&serviceId=${state.selectedService}&year=${bCalYear}&month=${bCalMonth + 1}`).then(r => r.json());
+  let data;
+  try {
+    const response = await fetch(API + `/api/slots/calendar?businessId=${bookingServiceBusinessId}&serviceId=${state.selectedService}&year=${bCalYear}&month=${bCalMonth + 1}`);
+    if (!response.ok) throw new Error('Could not load this month’s availability.');
+    data = await response.json();
+  } catch (error) {
+    el.innerHTML = `<p class="msg error">${error.message || 'Could not load this month’s availability.'}</p>`;
+    return;
+  }
   const taken = data.takenPerDay || {};
-  const capacity = Math.max(4, Math.ceil(480 / (data.slotMinutes || 45))); // rough daily capacity
+  const available = data.availablePerDay || {};
+  const capacity = Math.max(4, Math.ceil(480 / (data.slotMinutes || 45)));
   // parse closing days from operatingHours (very light heuristic: contains day names)
   const closedDow = [];
   const hours = (data.operatingHours || '').toLowerCase();
@@ -2352,7 +2382,8 @@ async function renderBookingCalendar() {
     html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
   });
   for (let i = 0; i < startDow; i++) html += '<div></div>';
-  const todayStr = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
   for (let day = 1; day <= daysInMonth; day++) {
     const dateStr = `${bCalYear}-${String(bCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
     const dow = new Date(bCalYear, bCalMonth, day).getDay(); // 0=Sun
@@ -2364,17 +2395,18 @@ async function renderBookingCalendar() {
     const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
     const dowNum2 = (() => { const d = new Date(bCalYear, bCalMonth, day).getDay(); return d === 0 ? 7 : d; })();
     const voucherBlocked = dayRule && dowNum2 !== dayRule.day;
-    const full = count >= capacity;
+    const freeSlots = Number.isInteger(available[dateStr]) ? available[dateStr] : Math.max(0, capacity - count);
+    const full = freeSlots === 0;
     const selected = bookingSelectedDay === dateStr;
     const action = closed || full || voucherBlocked ? 'void 0' : `pickDay('${dateStr}')`;
     const dayClass = selected
       ? 'booking-day-selected'
       : closed || voucherBlocked ? 'booking-day-closed'
         : full ? 'booking-day-full'
-          : count === capacity - 1 ? 'booking-day-last-slot'
+          : freeSlots === 1 ? 'booking-day-last-slot'
             : count > 0 ? 'booking-day-booked' : 'booking-day-available';
     html += `<div data-date="${dateStr}" class="${dayClass}" onclick="${action}" style="cursor:${closed||full||voucherBlocked?'not-allowed':'pointer'};min-height:44px;padding:4px;border-radius:6px;text-align:center">
-      <div>${day}</div>${count > 0 && !full && !closed ? `<div style="font-size:.65rem">${count} booked</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
+      <div>${day}</div>${!closed && !full ? `<div style="font-size:.65rem">${freeSlots} left</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
   }
   html += '</div>';
   html += `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
@@ -2393,6 +2425,7 @@ function bCalMonthChange(d) {
 }
 
 let bookingSelectedDay = null;
+let slotRequestId = 0;
 async function pickDay(dateStr) {
   const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
   const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
@@ -2402,16 +2435,34 @@ async function pickDay(dateStr) {
     if (dowNum !== dayRule.day) { alert('Your voucher is only valid on ' + ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][dayRule.day] + 's. Pick that day, or remove the voucher.'); return; }
   }
   bookingSelectedDay = dateStr;
+  document.querySelectorAll('#booking-calendar [data-date]').forEach(cell => {
+    cell.classList.toggle('booking-day-selected', cell.dataset.date === dateStr);
+  });
   document.getElementById('booking-date').value = dateStr;
   document.getElementById('booking-time').value = '';
   document.getElementById('slot-section').classList.remove('hidden');
   const el = document.getElementById('slot-list');
   el.innerHTML = '<p class="muted">Loading slots…</p>';
-  const data = await fetch(API + `/api/slots/day?serviceId=${state.selectedService}&date=${dateStr}`).then(r => r.json());
+  const requestId = ++slotRequestId;
+  try {
+    const response = await fetch(API + `/api/slots/day?serviceId=${state.selectedService}&date=${dateStr}`);
+    if (!response.ok) throw new Error('Could not load free time slots.');
+    const data = await response.json();
+    if (requestId !== slotRequestId || bookingSelectedDay !== dateStr) return;
+    if (!Array.isArray(data.slots)) throw new Error('The time-slot response was invalid.');
+    renderAvailableSlots(data.slots, el);
+  } catch (error) {
+    if (requestId === slotRequestId) {
+      el.innerHTML = `<p class="msg error">${error.message || 'Could not load free time slots.'}</p>`;
+    }
+  }
+}
+
+function renderAvailableSlots(slots, el) {
   el.innerHTML = '';
-  const anyFree = data.slots.some(x => !x.taken);
+  const anyFree = slots.some(x => !x.taken);
   if (!anyFree) { el.innerHTML = '<p class="muted">No free slots this day.</p>'; return; }
-  data.slots.forEach(x => {
+  slots.forEach(x => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'slot-option';
@@ -2421,6 +2472,8 @@ async function pickDay(dateStr) {
       document.getElementById('booking-time').value = x.time;
       el.querySelectorAll('.slot-option.selected').forEach(y => y.classList.remove('selected'));
       b.classList.add('selected');
+      b.setAttribute('aria-pressed', 'true');
+      el.querySelectorAll('.slot-option:not(.selected)').forEach(y => y.setAttribute('aria-pressed', 'false'));
     };
     
     // voucher time-rule greying
@@ -2483,6 +2536,7 @@ async function submitBooking() {
     `Appointment ${body.appointmentId} · ${date} at ${time} · Booked on ${bookedAt}${voucherMessage}`;
   document.getElementById('booking-receipt').classList.remove('hidden');
   hideBookingForm();
+  loadMyBookings();
   if (voucherId && !voucherMessage.includes('could not')) loadVoucherPage();
 }
 
@@ -2498,8 +2552,19 @@ async function loadMyBookings() {
     el.innerHTML = '<div class="card muted">Please login first.</div>';
     return;
   }
-  customerBookings = await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json());
-  renderMyBookings();
+  el.innerHTML = '<div class="card muted">Loading your bookings…</div>';
+  try {
+    const response = await fetch(API + `/api/bookings/customer/${state.user.userId}`);
+    if (!response.ok) throw new Error('Could not load your bookings.');
+    const bookings = await response.json();
+    if (!Array.isArray(bookings)) throw new Error('The bookings response was invalid.');
+    customerBookings = bookings;
+    renderMyBookings();
+  } catch (error) {
+    customerBookings = [];
+    renderMyCalendar();
+    el.innerHTML = `<div class="card muted">${error.message || 'Could not load your bookings.'}</div>`;
+  }
 }
 
 function setBookingFilter(filter) {
@@ -2537,7 +2602,7 @@ function renderMyCalendar() {
   const first = new Date(myCalYear, myCalMonth, 1);
   const daysInMonth = new Date(myCalYear, myCalMonth + 1, 0).getDate();
   const startDow = (first.getDay() + 6) % 7;
-  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  let html = '<div class="my-calendar-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">';
   ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
     html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
   });
@@ -2983,26 +3048,54 @@ function toggleChat() {
   }
 }
 
+let chatSending = false;
 async function sendChat() {
+  if (chatSending) return;
   const input = document.getElementById('chat-input');
   const text = input.value.trim();
   if (!text) return;
+  if (!state.user) {
+    appendChatMessage('Please log in to use the AI booking assistant.', 'msg-ai');
+    return;
+  }
   input.value = '';
   const box = document.getElementById('chat-messages');
-  box.innerHTML += `<div class="msg-user">${text}</div>`;
+  appendChatMessage(text, 'msg-user');
+  const pending = appendChatMessage('Thinking…', 'msg-ai');
+  const sendButton = document.querySelector('#chat-input-row button');
+  chatSending = true;
+  sendButton.disabled = true;
   box.scrollTop = box.scrollHeight;
-  // demo user until real auth is wired to chat
-  const userId = state.user ? state.user.userId : 2;
   try {
-    const res = await fetch(API + '/api/chat', {
+    const response = await fetch(API + '/api/chat', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ userId, message: text })
-    }).then(r => r.json());
-    box.innerHTML += `<div class="msg-ai">${res.reply || '...'}</div>`;
-  } catch (e) {
-    box.innerHTML += `<div class="msg-ai">AI agent is not connected yet (needs the LLM token).</div>`;
+      body: JSON.stringify({ userId: state.user.userId, message: text })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The assistant could not complete your request.');
+    if (typeof result.reply !== 'string' || !result.reply.trim()) {
+      throw new Error('The assistant returned an empty response. Please try again.');
+    }
+    pending.textContent = result.reply;
+  } catch (error) {
+    pending.textContent = error.message || 'The assistant could not complete your request. Please try again.';
+  } finally {
+    chatSending = false;
+    sendButton.disabled = false;
+    input.focus();
   }
   box.scrollTop = box.scrollHeight;
+}
+
+function appendChatMessage(text, className) {
+  const message = document.createElement('div');
+  message.className = className;
+  message.textContent = text;
+  message.setAttribute('aria-live', 'polite');
+  const box = document.getElementById('chat-messages');
+  box.appendChild(message);
+  box.scrollTop = box.scrollHeight;
+  return message;
 }
 
 document.body.classList.add('customer-view');
