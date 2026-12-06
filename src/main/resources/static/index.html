@@ -767,10 +767,12 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <label>Description</label><input id="svc-desc">
         <label>Price (RM)</label><input id="svc-price" type="number">
         <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
-        <label>Category (determines cancellation policy)</label>
-        <select id="svc-category"><option value="DENTAL">Dental (strict fee)</option>
-        <option value="SALON">Salon (lenient fee)</option>
-        <option value="HOTEL">Hotel (strictest fee, overnight)</option></select>
+        <label>Cancellation policy (applies to this service)</label>
+        <select id="svc-category">
+          <option value="DENTAL">Strict — 50% fee within 24 hours</option>
+          <option value="SALON">Lenient — flat RM10 same-day only</option>
+          <option value="HOTEL">Strictest — full charge within 48 hours, overnight</option>
+        </select>
 
         <label>Slot schedule</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
