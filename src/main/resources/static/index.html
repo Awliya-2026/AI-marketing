@@ -1472,6 +1472,7 @@ async function loadServicesPage() {
       if (ownerBiz.error) return;
     }
     
+    await loadOwnerServices();
     // fill the schedule generator service dropdown
     const schedSel = document.getElementById('sched-service-select');
     if (schedSel && ownerBiz) {
