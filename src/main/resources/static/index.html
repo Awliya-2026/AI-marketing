@@ -1,0 +1,3142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TapBook — Business &amp; Productivity Booking Platform</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Poppins:wght@500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+/* ============ 1. TOKENS (brand colours unchanged) ============ */
+:root{
+  --primary:#6E0D25;--primary-dark:#520A1C;--secondary:#DCAB6B;--bg:#FFFFFF;--card:#FFFFB3;--text:#171717;
+  --success:#168853;--warning:#D99027;--danger:#C74343;--info:#477B9E;
+  --dark-accent:#FDCD30;--dark-secondary:#F79EB4;
+  --muted:#5c5c66;--border:#e8e0d4;--surface:#fff;--surface-2:#FAF5EA;--cream:var(--card);
+  --heading:var(--primary-dark);--accent:var(--primary);--on-accent:#fff;--link:var(--primary);--ring:rgba(110,13,37,.16);
+  --wash:rgba(220,171,107,.16);--on-warn:#fff;--primary-soft:rgba(110,13,37,.08);
+  --btn-bg:linear-gradient(180deg,#86133A 0%,var(--primary) 100%);--btn-fg:#fff;--btn-sh:0 1px 0 rgba(255,255,255,.2) inset,0 2px 8px rgba(110,13,37,.28);
+  --btn2-bg:var(--surface-2);--btn2-fg:var(--text);
+  --sh-1:0 1px 2px rgba(60,20,30,.06),0 1px 3px rgba(60,20,30,.05);
+  --sh-2:0 6px 18px rgba(60,20,30,.10),0 1px 3px rgba(60,20,30,.06);
+  --sh-3:0 24px 60px rgba(40,10,20,.32);
+  --r-sm:8px;--r:12px;--r-lg:16px;--ease:cubic-bezier(.2,.7,.2,1);
+  --t-title:1.75rem;--t-section:1.15rem;--t-card:1.05rem;--t-body:.94rem;--t-meta:.8rem;
+  /* calendar state palette */
+  --c-full-bg:#FBE3E3;--c-full-bd:#E7A3A3;--c-full-fg:#8E2323;
+  --c-last-bg:#FDEFD3;--c-last-bd:#E6B565;--c-last-fg:#7A4A08;
+  --c-ok-bg:#DFF3E7;--c-ok-bd:#8ED0A9;--c-ok-fg:#0F5C37;
+  --c-done-bg:#E3EEF5;--c-done-bd:#A8C9D6;--c-done-fg:#2E5873;
+  --c-booked-bg:#F6E4EA;--c-booked-bd:#E5C0CD;--c-booked-fg:#520A1C;
+  --c-off-bg:#F1EEE8;--c-off-bd:#E2DDD3;--c-off-fg:#9a948a;--hatch:rgba(0,0,0,.05);
+}
+body.dark-mode{
+  --bg:#1a1518;--card:#241d21;--surface:#241d21;--surface-2:#2d2429;--cream:#2d2429;--text:#f3eef0;--muted:#c7aeb8;--border:#3d3238;
+  --heading:var(--dark-accent);--accent:var(--dark-accent);--on-accent:#171717;--link:var(--dark-accent);--ring:rgba(253,205,48,.24);
+  --wash:rgba(110,13,37,.35);--on-warn:#171717;--primary-soft:rgba(253,205,48,.12);
+  --btn-bg:linear-gradient(180deg,#FFDB5C 0%,var(--dark-accent) 100%);--btn-fg:#171717;--btn-sh:0 1px 0 rgba(255,255,255,.35) inset,0 2px 10px rgba(253,205,48,.22);
+  --btn2-bg:transparent;--btn2-fg:var(--dark-secondary);
+  --sh-1:0 1px 2px rgba(0,0,0,.4);--sh-2:0 8px 24px rgba(0,0,0,.45);--sh-3:0 24px 60px rgba(0,0,0,.6);
+  --c-full-bg:#4d2029;--c-full-bd:#df788d;--c-full-fg:#ffe8ed;
+  --c-last-bg:#493514;--c-last-bd:#e1ad4b;--c-last-fg:#fff3d4;
+  --c-ok-bg:#173c2a;--c-ok-bd:#47bd77;--c-ok-fg:#edfff3;
+  --c-done-bg:#243744;--c-done-bd:#78aeca;--c-done-fg:#e8f7ff;
+  --c-booked-bg:#442331;--c-booked-bd:#b85b78;--c-booked-fg:#ffe9f0;
+  --c-off-bg:#2a2428;--c-off-bd:#3d3238;--c-off-fg:#8f8288;--hatch:rgba(255,255,255,.05);
+}
+
+/* ============ 2. BASE & TYPE SCALE ============ */
+*{margin:0;padding:0;box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;width:100%;overflow-x:hidden}
+body{font:400 var(--t-body)/1.5 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);min-height:100vh;
+  width:100%;max-width:100%;overflow-x:hidden;background:linear-gradient(180deg,var(--wash),transparent 340px) no-repeat,var(--bg);transition:background-color .3s,color .3s}
+h1,h2,.logo,.promo-title{font-family:'Poppins',sans-serif;letter-spacing:-.015em}
+h1{font-size:var(--t-title);line-height:1.2;font-weight:700;color:var(--heading);margin:4px 0 6px}
+h1+.muted,.page-head .muted{margin-bottom:20px;max-width:60ch}
+h2{font-size:var(--t-section);line-height:1.3;font-weight:600;color:var(--heading);margin:22px 0 12px}
+.card h2{font-size:var(--t-card);margin:0 0 10px}
+.promo-title{font-weight:600;color:var(--heading)}
+.muted{color:var(--muted);font-size:.86rem}
+label{display:block;font-size:var(--t-meta);font-weight:600;color:var(--muted);margin-top:2px}
+a{color:var(--link);text-decoration:none}a:hover{text-decoration:underline}
+:focus-visible{outline:3px solid var(--ring);outline-offset:2px}
+.hidden{display:none!important}
+main{width:100%;max-width:1040px;min-width:0;margin:0 auto;padding:28px 20px calc(104px + env(safe-area-inset-bottom))}
+.page{display:none;min-width:0}
+.page.active{display:block;animation:pageIn .38s var(--ease)}
+@keyframes pageIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+
+/* ============ 3. NAVBAR ============ */
+nav{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:6px;padding:10px 24px;padding-top:calc(10px + env(safe-area-inset-top));color:#fff;
+  background:linear-gradient(135deg,#8A1438 0%,var(--primary) 42%,var(--primary-dark) 100%);
+  box-shadow:0 1px 0 rgba(255,255,255,.1) inset,0 8px 24px rgba(82,10,28,.28)}
+body.dark-mode nav{background:linear-gradient(135deg,#3a1522,#2b1019 60%,#200b13);box-shadow:0 1px 0 rgba(253,205,48,.2),0 8px 24px rgba(0,0,0,.5)}
+.logo{font-size:1.25rem;font-weight:700;color:var(--secondary);display:flex;align-items:center;gap:8px;margin-right:14px;white-space:nowrap}
+body.dark-mode .logo{color:var(--dark-accent)}
+nav .spacer{flex:1}
+.nav-links{display:flex;flex-wrap:wrap;align-items:center;gap:2px}
+nav a{color:rgba(255,255,255,.84);cursor:pointer;padding:8px 14px;border-radius:999px;font-size:.88rem;font-weight:600;transition:background .2s,color .2s;text-decoration:none}
+nav a:hover{background:rgba(255,255,255,.14);color:#fff;text-decoration:none}
+nav a.nav-active{background:var(--secondary);color:var(--text);box-shadow:0 2px 8px rgba(0,0,0,.2)}
+body.dark-mode nav a.nav-active{background:var(--dark-accent);color:#171717}
+#nav-theme{width:38px;height:38px;min-width:0;padding:0;border-radius:50%;font-size:1rem;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.25);color:#fff;box-shadow:none}
+#nav-theme:hover{background:rgba(255,255,255,.24);transform:none}
+#nav-menu-toggle{display:none;padding:8px 14px;border-radius:999px;font-size:.85rem;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.28);color:#fff;box-shadow:none}
+.nav-user{display:grid;grid-template-columns:auto auto;column-gap:10px;align-items:center;cursor:pointer;padding:4px 12px 4px 4px;border-radius:999px;margin-left:6px;transition:background .2s}
+.nav-user:hover{background:rgba(255,255,255,.12)}
+.nav-user::before{content:attr(data-initials);grid-row:1/3;width:36px;height:36px;display:grid;place-items:center;border-radius:50%;font:700 .8rem 'Poppins',sans-serif;
+  background:linear-gradient(135deg,var(--secondary),#c88f4a);color:var(--primary-dark);box-shadow:0 0 0 2px rgba(255,255,255,.3)}
+body.dark-mode .nav-user::before{background:var(--dark-accent);color:#171717}
+#nav-user{padding:0;font-size:.85rem;line-height:1.2;color:#fff}#nav-user:hover{background:none}
+#nav-rank{font-size:.68rem;color:var(--secondary);font-weight:700}
+@media(max-width:760px){
+  nav{display:grid;grid-template-columns:1fr auto auto auto;gap:8px;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+  .logo{order:1;margin:0}.nav-user{order:2;padding:2px;margin:0}#nav-theme{order:3}#nav-menu-toggle{order:4;display:inline-flex}
+  nav .spacer{display:none}#nav-user,#nav-rank{display:none}
+  .nav-links{order:5;grid-column:1/-1;flex-direction:column;align-items:stretch;flex-wrap:nowrap;max-height:0;overflow:hidden;opacity:0;
+    background:rgba(0,0,0,.16);border-radius:16px;transition:max-height .38s var(--ease),opacity .25s,padding .25s}
+  nav.menu-open .nav-links{max-height:600px;opacity:1;padding:6px}
+  .nav-links a{display:flex;align-items:center;min-height:46px;padding:0 16px;border-radius:12px;font-size:.95rem}
+}
+
+/* ============ 4. CARDS ============ */
+.card{min-width:0;background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);padding:20px;margin-bottom:16px;box-shadow:var(--sh-1);
+  transition:transform .25s var(--ease),box-shadow .25s,border-color .25s}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:16px}
+.grid>.card{margin:0;display:flex;flex-direction:column}
+.grid>.card:hover{transform:translateY(-3px);box-shadow:var(--sh-2);border-color:var(--secondary)}
+.grid>.card>button:last-child{margin-top:auto!important;align-self:flex-start}
+.grid>.card>p:nth-last-child(2){margin-bottom:14px}
+.card img{border-radius:var(--r)!important;height:150px!important}
+.card.muted,.empty{text-align:center;padding:36px 20px;border-style:dashed;background:transparent;box-shadow:none;color:var(--muted)}
+.card.muted::before,.empty::before{content:"";display:block;width:44px;height:44px;margin:0 auto 12px;border-radius:50%;background:var(--accent);opacity:.85;
+  -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3.5 10h17'/%3E%3C/svg%3E") center/26px no-repeat;
+  mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3.5' y='5' width='17' height='15' rx='3'/%3E%3Cpath d='M8 3v4M16 3v4M3.5 10h17'/%3E%3C/svg%3E") center/26px no-repeat;
+}
+.stat-card{flex:1;min-width:150px;position:relative;overflow:hidden;background:var(--cream);border:1px solid color-mix(in srgb,var(--secondary) 50%,transparent);border-radius:14px;padding:14px 16px 14px 20px}
+.stat-card::before{content:"";position:absolute;inset:0 auto 0 0;width:5px;background:linear-gradient(var(--primary),var(--secondary))}
+.stat-num{font:700 1.6rem/1.2 'Poppins',sans-serif;color:var(--heading)}
+#reminder-card,#home-feed-card{background:var(--cream);border-color:color-mix(in srgb,var(--secondary) 55%,transparent)}
+details{border:1px solid var(--border);border-radius:var(--r);background:var(--surface-2);margin-top:12px}
+summary{padding:13px 16px;font-weight:600;color:var(--link)!important;cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"";width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .25s}
+details[open]>summary::after{transform:rotate(-135deg)}
+details[open]>summary{border-bottom:1px solid var(--border)}
+details>:not(summary){margin-left:16px;margin-right:16px}details>summary+*{margin-top:14px}details>:last-child{margin-bottom:16px}
+details>:is(input,select,textarea){width:calc(100% - 32px)}
+
+/* ============ 5. BUTTONS ============ */
+button{font:600 .9rem 'Plus Jakarta Sans',system-ui,sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:10px 18px;border:0;border-radius:10px;cursor:pointer;
+  color:var(--btn-fg);background:var(--btn-bg);box-shadow:var(--btn-sh);transition:transform .18s var(--ease),box-shadow .18s,filter .18s,background .18s}
+button:hover{transform:translateY(-1px);filter:brightness(1.08);box-shadow:var(--sh-2)}
+button:active{transform:none;filter:brightness(.96)}
+button:disabled{opacity:.5;cursor:not-allowed;transform:none;filter:none}
+button.secondary{background:var(--btn2-bg);color:var(--btn2-fg);border:1px solid var(--border);box-shadow:none}
+button.secondary:hover{border-color:var(--secondary);background:var(--surface);filter:none;box-shadow:var(--sh-1)}
+button.danger{background:linear-gradient(180deg,#d95f5f,var(--danger));color:#fff;box-shadow:0 2px 8px rgba(199,67,67,.3)}
+@media(pointer:coarse){button{min-height:44px}}
+.setting-control{display:inline-flex;align-items:center;justify-content:center;min-width:56px;padding:6px 12px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--primary-soft,rgba(110,13,37,.08));color:var(--link);border:0;box-shadow:none}
+button.setting-control:hover{background:var(--secondary);color:var(--text);transform:none}
+.switch{position:relative;width:48px;height:28px;min-width:48px;padding:0;font-size:0;color:transparent;background:var(--border);box-shadow:inset 0 1px 3px rgba(0,0,0,.18)}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.3);transition:transform .28s var(--ease)}
+.switch[aria-pressed="true"]{background:var(--accent)}.switch[aria-pressed="true"]::after{transform:translateX(20px)}
+button.switch:hover{background:var(--border);transform:none}button.switch[aria-pressed="true"],button.switch[aria-pressed="true"]:hover{background:var(--accent)}
+.setting-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--border)}
+.setting-row:last-of-type{border-bottom:0}
+
+/* ============ 6. FORMS ============ */
+input,select,textarea{width:100%;font:500 .94rem 'Plus Jakarta Sans',system-ui,sans-serif;color:var(--text);background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:11px 12px;margin:6px 0 14px;transition:border-color .2s,box-shadow .2s}
+input::placeholder,textarea::placeholder{color:var(--muted);opacity:.7}
+input:focus,select:focus,textarea:focus{outline:0;border-color:var(--accent);box-shadow:0 0 0 4px var(--ring)}
+select{appearance:none;padding-right:34px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%238a7f85' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M1 1.5l5 5 5-5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 12px center}
+input[type=radio],input[type=checkbox]{width:auto;accent-color:var(--accent)}
+.msg{display:none;padding:11px 14px;border-radius:10px;margin:12px 0 0;font-size:.88rem;border-left:4px solid}
+.msg.error{display:block;background:color-mix(in srgb,var(--danger) 12%,transparent);color:var(--danger);border-color:var(--danger)}
+.msg.success{display:block;background:color-mix(in srgb,var(--success) 12%,transparent);color:var(--success);border-color:var(--success)}
+body.dark-mode .msg.error{color:#ff9a9a}body.dark-mode .msg.success{color:#7fe0a8}
+
+/* ============ 7. BADGES · AVATARS · CODES ============ */
+.badge{--b:var(--primary);display:inline-flex;align-items:center;gap:6px;padding:3px 11px;border-radius:999px;font-size:.73rem;font-weight:700;color:var(--b);background:color-mix(in srgb,var(--b) 13%,transparent)}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+.badge.BOOKED{--b:var(--info)}.badge.RESCHEDULED,.badge.PENDING{--b:var(--warning)}.badge.COMPLETED,.badge.APPROVED,.badge.ACTIVE{--b:var(--success)}
+.badge.CANCELLED,.badge.REJECTED,.badge.NO_SHOW{--b:var(--danger)}
+body.dark-mode .badge{color:color-mix(in srgb,var(--b) 55%,#fff)}body.dark-mode .badge:not([class*=" "]){--b:var(--dark-secondary)}
+.avatar{width:36px;height:36px;border-radius:50%;display:inline-grid;place-items:center;flex:none;font:700 .8rem 'Poppins',sans-serif;color:#fff;background:linear-gradient(135deg,var(--primary),#a8284a)}
+.avatar.av-2{background:linear-gradient(135deg,var(--info),#2f5a78)}.avatar.av-3{background:linear-gradient(135deg,var(--success),#0e6038)}.avatar.av-4{background:linear-gradient(135deg,var(--secondary),#b87a30);color:var(--text)}
+body.dark-mode .avatar{color:#171717;background:var(--dark-accent)}
+.voucher-code,.promo-code{font:700 .85rem 'JetBrains Mono',monospace;letter-spacing:.06em;padding:3px 10px;border-radius:8px;background:var(--cream);border:1px dashed var(--secondary);color:var(--primary-dark)}
+body.dark-mode .voucher-code,body.dark-mode .promo-code{color:var(--dark-secondary)}
+
+/* ============ 8. SEGMENTED CONTROLS ============ */
+:is(.booking-filters,div:has(>.status-tab)){display:inline-flex!important;flex-wrap:nowrap;gap:2px!important;padding:4px;margin:4px 0 16px!important;max-width:100%;overflow-x:auto;background:var(--surface-2);border:1px solid var(--border);border-radius:14px}
+.booking-filter,.status-tab{--filter-color:var(--accent);min-height:0;padding:8px 14px!important;font-size:.84rem!important;white-space:nowrap;border-radius:10px;background:transparent!important;color:var(--muted)!important;border:0;box-shadow:none}
+.booking-filter[data-filter=UPCOMING]{--filter-color:var(--info)}.booking-filter[data-filter=RESCHEDULED]{--filter-color:var(--warning)}.booking-filter[data-filter=COMPLETED]{--filter-color:var(--success)}
+.booking-filter:hover,.status-tab:hover{background:color-mix(in srgb,var(--surface) 70%,transparent)!important;transform:none;filter:none;box-shadow:none}
+.booking-filter[aria-pressed=true],.booking-filter.active,.status-tab.active{background:var(--surface)!important;color:var(--text)!important;box-shadow:var(--sh-1)!important}
+.booking-count{min-width:20px;padding:1px 6px;border-radius:999px;font-size:.72rem;text-align:center;background:color-mix(in srgb,var(--filter-color) 18%,transparent);color:inherit}
+.booking-filter[aria-pressed=true] .booking-count{background:var(--filter-color);color:#fff}
+body.dark-mode .booking-filter[aria-pressed=true] .booking-count{color:#171717}
+
+/* ============ 9. CALENDARS ============ */
+[id$="calendar"] div[style*="grid-template-columns"]{gap:6px!important;width:100%}
+#my-calendar .my-calendar-grid{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px!important;width:100%}
+#leave-mini-calendar div[style*="grid-template-columns"],#unavail-mini-calendar div[style*="grid-template-columns"]{gap:4px!important}
+[id$="calendar"] div[style*="grid-template-columns"]>.muted{font-size:.74rem!important;font-weight:600!important;padding-bottom:4px}
+[id$="calendar"] [data-date],#leave-mini-calendar [class^="leave-day"]{
+  background-color:var(--cb,var(--surface))!important;border:1px solid var(--cd,var(--border))!important;color:var(--cf,var(--text))!important;border-radius:10px!important;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;position:relative;font-weight:600;font-variant-numeric:tabular-nums;
+  transition:transform .15s var(--ease),box-shadow .15s,border-color .15s}
+[id$="calendar"] [data-date]>div:first-child{font-size:.94rem}
+[id$="calendar"] [data-date]>div+div{font-size:.64rem!important;font-weight:600;opacity:.82;line-height:1.1}
+[id$="calendar"] [data-date] .muted{color:inherit!important}
+[id$="calendar"] [data-date][style*="cursor:pointer"]:hover{transform:translateY(-2px);box-shadow:var(--sh-2);--cd:var(--accent)}
+.booking-day-full,.owner-calendar-full{--cb:var(--c-full-bg);--cd:var(--c-full-bd);--cf:var(--c-full-fg)}
+.booking-day-last-slot,.my-calendar-rescheduled{--cb:var(--c-last-bg);--cd:var(--c-last-bd);--cf:var(--c-last-fg)}
+.booking-day-booked{--cb:var(--c-booked-bg);--cd:var(--c-booked-bd);--cf:var(--c-booked-fg)}
+.my-calendar-upcoming,.owner-calendar-has-bookings,.staff-calendar-has-appointments{--cb:var(--c-ok-bg);--cd:var(--c-ok-bd);--cf:var(--c-ok-fg)}
+.my-calendar-completed,.staff-calendar-completed{--cb:var(--c-done-bg);--cd:var(--c-done-bd);--cf:var(--c-done-fg)}
+.booking-day-closed{--cb:var(--c-off-bg);--cd:var(--c-off-bd);--cf:var(--c-off-fg);background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--hatch) 6px 7px)!important}
+.leave-day-endpoint,.unavail-range-endpoint{--cb:var(--dark-accent);--cd:#c79a12;--cf:#171717}
+.leave-day-middle,.unavail-range-middle{--cb:color-mix(in srgb,var(--secondary) 28%,transparent);--cd:var(--secondary)}
+.leave-day-single,.unavail-single-day{--cb:var(--warning);--cd:#a86f1c;--cf:var(--on-warn)}
+.is-today{--cd:var(--secondary)}
+.is-today::after{content:"";position:absolute;top:5px;right:5px;width:6px;height:6px;border-radius:50%;background:currentColor;opacity:.75}
+.my-day-selected{box-shadow:0 0 0 2px var(--surface),0 0 0 4px var(--accent)!important;font-weight:800!important}
+.booking-day-selected{--cb:var(--accent);--cd:var(--accent);--cf:var(--on-accent);box-shadow:0 4px 14px var(--ring);font-weight:800!important}
+.cal-nav,.owner-calendar-controls,.staff-month-controls{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:4px 0 14px}
+.cal-nav b,#cal-label,#staff-cal-label,#booking-cal-label{font:600 1rem 'Poppins',sans-serif;color:var(--heading);min-width:150px;text-align:center}
+#booking-cal-label{text-align:left;display:block}
+.cal-nav button,.owner-calendar-controls>button.secondary,.staff-month-controls>button.secondary{width:36px;height:36px;padding:0!important;border-radius:50%}
+.calendar-legend{display:flex;flex-wrap:wrap;gap:8px 16px;margin:14px 0;color:var(--muted);font-size:.8rem}
+.calendar-legend-item{display:inline-flex;align-items:center;gap:6px}
+.calendar-legend-swatch{width:14px;height:14px;border-radius:5px;border:1px solid var(--border);display:inline-block}
+.my-calendar-upcoming.calendar-legend-swatch,.sw-ok{background:var(--c-ok-bg);border-color:var(--c-ok-bd)}
+.my-calendar-rescheduled.calendar-legend-swatch,.sw-last{background:var(--c-last-bg);border-color:var(--c-last-bd)}
+.my-calendar-completed.calendar-legend-swatch{background:var(--c-done-bg);border-color:var(--c-done-bd)}
+.sw-full{background:var(--c-full-bg);border-color:var(--c-full-bd)}.sw-off{background:var(--c-off-bg);background-image:repeating-linear-gradient(135deg,transparent 0 3px,var(--hatch) 3px 4px)}
+.sw-sel{background:var(--accent);border-color:var(--accent)}.sw-today{background:var(--surface);border:2px solid var(--secondary)}.sw-range{background:var(--dark-accent);border-color:#c79a12}.sw-single{background:var(--warning);border-color:#a86f1c}
+
+/* ============ 10. SLOT PICKER ============ */
+.slot-option,#resched-slots button{min-height:42px;padding:6px 14px;font-size:.88rem;font-variant-numeric:tabular-nums;background:var(--surface);color:var(--text);border:1px solid var(--border);box-shadow:none}
+.slot-option:hover,#resched-slots button:hover{border-color:var(--accent);background:var(--surface-2);filter:none}
+.slot-option.selected,.slot-option.selected:hover{background:var(--accent);color:var(--on-accent);border-color:var(--accent);box-shadow:0 4px 14px var(--ring)}
+.slot-option:disabled{background:var(--c-off-bg);color:var(--c-off-fg);text-decoration:line-through;border-style:dashed;background-image:repeating-linear-gradient(135deg,transparent 0 6px,var(--hatch) 6px 7px)}
+#booking-form{width:100%;max-width:100%;min-width:0}
+#booking-calendar{width:100%;max-width:100%;min-width:0}
+#booking-voucher{width:100%!important;max-width:100%;min-width:0}
+#slot-list{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px!important;width:100%;min-width:0}
+#slot-list .slot-option{width:100%;min-width:0;padding:8px 4px;white-space:nowrap}
+#slot-list>:is(.muted,.msg){grid-column:1/-1}
+.booking-actions{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:8px}
+.booking-actions button{width:100%;min-width:0}
+
+/* ============ 11. PAGE-SPECIFIC HOOKS (existing ids/classes) ============ */
+.business-search{display:grid;grid-template-columns:minmax(0,2fr) minmax(125px,1fr) minmax(150px,1.2fr) auto;align-items:end;gap:12px;padding:20px;box-shadow:var(--sh-2)}
+.business-search input,.business-search select{margin:0}.business-search label{margin-bottom:6px}.business-search button{min-height:44px}
+.voucher-code-form{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:end;gap:10px}.voucher-code-form input{margin:0}.voucher-code-form button{min-height:44px}
+#home-feed .promo-title{display:block;margin:4px 0 8px}
+.booking-card{display:block}.booking-card:hover{border-color:var(--secondary);box-shadow:var(--sh-2)}
+.account-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.password-input-row{display:flex;align-items:center;gap:6px;margin-bottom:12px}.password-input-row input{flex:1;margin:0}
+div:has(>#sales-bar){background:var(--surface-2)!important;height:14px!important;border:1px solid var(--border)}
+#sales-bar{background:linear-gradient(90deg,var(--primary),var(--secondary))!important}
+.owner-booking-row,.staff-appointment-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,360px);align-items:center;gap:12px;padding:14px 12px;margin:0 -12px;border-bottom:1px solid var(--border);border-radius:var(--r);transition:background .2s}
+.staff-appointment-row{grid-template-columns:minmax(0,1fr) auto;align-items:start}
+.owner-booking-row:hover,.staff-appointment-row:hover{background:var(--surface-2)}
+.owner-booking-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.staff-appointment-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:8px}
+.owner-booking-info,.staff-appointment-info{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.staff-mode-options{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:10px}.staff-mode-options label{display:flex;gap:6px;align-items:center;color:var(--text)}
+.staff-unavailability-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-top:12px}.staff-reason-field{flex:1 1 200px;min-width:0}.staff-reason-field input{margin:0}
+
+/* ============ 12. MODALS (existing .card.hidden dialogs) ============ */
+#resched-dialog,#staff-report-dialog,#unavail-confirm,#assign-dialog,#reschedule-dialog{
+  position:fixed!important;top:50%!important;left:50%!important;transform:translate(-50%,-50%)!important;width:min(440px,calc(100vw - 32px))!important;
+  max-height:calc(100dvh - 48px);overflow:auto;z-index:200!important;padding:24px;border-radius:20px;border:1px solid var(--border);box-shadow:var(--sh-3)!important;animation:modalIn .3s var(--ease)}
+#resched-dialog>button+button,#staff-report-dialog>button+button,#unavail-confirm>button+button,#assign-dialog>button+button,#reschedule-dialog>button+button{margin-left:8px}
+body:has(#resched-dialog:not(.hidden),#staff-report-dialog:not(.hidden),#unavail-confirm:not(.hidden),#assign-dialog:not(.hidden),#reschedule-dialog:not(.hidden))::before{
+  content:"";position:fixed;inset:0;z-index:150;background:rgba(23,8,14,.55);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);animation:fade .25s}
+@keyframes modalIn{from{opacity:0;scale:.95}to{opacity:1;scale:1}}@keyframes fade{from{opacity:0}to{opacity:1}}
+
+/* ============ 13. CHAT ============ */
+#chat-fab{position:fixed;right:20px;bottom:calc(20px + env(safe-area-inset-bottom));z-index:90;width:58px;height:58px;padding:0;border-radius:50%;font-size:1.5rem;
+  box-shadow:0 10px 28px rgba(110,13,37,.4),0 0 0 4px var(--ring)}
+body.dark-mode #chat-fab{box-shadow:0 10px 28px rgba(0,0,0,.55),0 0 0 4px var(--ring)}
+#chat-fab:hover{transform:translateY(-3px) scale(1.04)}
+#chat-widget{position:fixed;right:20px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:90;width:360px;height:min(520px,calc(100dvh - 140px));display:none;flex-direction:column;overflow:hidden;
+  background:var(--surface);border:1px solid var(--border);border-radius:20px;box-shadow:var(--sh-3);transform-origin:bottom right}
+#chat-widget.open{display:flex;animation:chatIn .3s var(--ease)}
+@keyframes chatIn{from{opacity:0;scale:.92;translate:0 12px}to{opacity:1;scale:1;translate:0 0}}
+#chat-header{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;font-weight:700;color:#fff;background:linear-gradient(135deg,#8A1438,var(--primary-dark))}
+body.dark-mode #chat-header{background:linear-gradient(135deg,#3a1522,#200b13);color:var(--dark-accent)}
+#chat-close{width:30px;height:30px;padding:0;border-radius:50%;background:rgba(255,255,255,.18);color:#fff;box-shadow:none;font-size:.85rem}
+#chat-messages{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--bg)}
+.msg-ai,.msg-user{max-width:86%;padding:10px 13px;border-radius:16px;font-size:.88rem;line-height:1.45}
+.msg-ai{align-self:flex-start;background:var(--surface-2);color:var(--text);border:1px solid var(--border);border-bottom-left-radius:4px}
+.msg-user{align-self:flex-end;background:var(--primary);color:#fff;border-bottom-right-radius:4px}
+body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
+#chat-input-row{display:flex;gap:8px;padding:10px;border-top:1px solid var(--border);background:var(--surface)}#chat-input{flex:1;margin:0}
+
+/* ============ 14. TOASTS · SKELETONS ============ */
+#toast-root{position:fixed;z-index:400;right:16px;top:calc(74px + env(safe-area-inset-top));display:grid;gap:8px;width:min(380px,calc(100vw - 32px));pointer-events:none}
+.toast{pointer-events:auto;display:flex;gap:10px;align-items:flex-start;padding:12px 12px 12px 14px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-left:4px solid var(--info);
+  border-radius:12px;box-shadow:var(--sh-2);font-size:.88rem;line-height:1.45;white-space:pre-line;animation:toastIn .35s var(--ease)}
+.toast.success{border-left-color:var(--success)}.toast.error{border-left-color:var(--danger)}.toast.out{animation:toastOut .25s forwards}
+.toast>span{flex:1}.toast .t-x{width:24px;height:24px;padding:0;min-height:0;border-radius:50%;background:transparent;color:var(--muted);box-shadow:none;font-size:.75rem}
+@keyframes toastIn{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}@keyframes toastOut{to{opacity:0;transform:translateX(24px)}}
+.skeleton,.sk-line{background:linear-gradient(90deg,var(--surface-2) 25%,var(--border) 37%,var(--surface-2) 63%);background-size:400% 100%;animation:shimmer 1.4s linear infinite;border-radius:8px}
+.sk-line{height:12px;margin:12px 0}.sk-img{height:130px;border-radius:12px;margin-bottom:14px}
+#booking-calendar>p.muted:only-child{height:300px;border-radius:var(--r);color:transparent;background:linear-gradient(90deg,var(--surface-2) 25%,var(--border) 37%,var(--surface-2) 63%) 0 0/400% 100%;animation:shimmer 1.4s linear infinite}
+@keyframes shimmer{from{background-position:100% 0}to{background-position:0 0}}
+
+/* ============ 15. RESPONSIVE ============ */
+@media(max-width:640px){
+  main{padding:16px 12px calc(104px + env(safe-area-inset-bottom))}
+  :root{--t-title:1.5rem}
+  .business-search{grid-template-columns:repeat(2,minmax(0,1fr))}.business-search .search-query-field,.business-search button{grid-column:1/-1}
+  .voucher-code-form{grid-template-columns:1fr}.voucher-code-form button{width:100%}
+  .grid{grid-template-columns:1fr}
+  .owner-booking-row,.staff-appointment-row{grid-template-columns:1fr;gap:10px}.staff-appointment-actions{justify-content:flex-start}
+  .staff-unavailability-form{display:grid;grid-template-columns:1fr}.staff-unavailability-form button{width:100%}
+  [id$="calendar"] div[style*="grid-template-columns"]{grid-template-columns:repeat(7,minmax(0,1fr))!important}
+  [id$="calendar"] [data-date]{min-width:0;min-height:46px!important;padding:2px!important}
+  [id$="calendar"] [data-date]>div+div{display:none}
+  #booking-form{padding:16px}
+  #slot-list .slot-option{font-size:.82rem}
+  .booking-actions{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr)}
+  #chat-fab{right:14px}#chat-widget{right:12px;width:calc(100vw - 24px);bottom:calc(88px + env(safe-area-inset-bottom))}
+  #resched-dialog,#staff-report-dialog,#unavail-confirm,#assign-dialog,#reschedule-dialog{top:auto!important;bottom:0!important;left:0!important;transform:none!important;width:100%!important;border-radius:20px 20px 0 0;padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+  #toast-root{right:12px;left:12px;width:auto}
+}
+@media(max-width:760px){
+  #slot-list{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div id="toast-root" aria-live="polite"></div>
+<nav>
+  <span class="logo">🛎️ TapBook</span>
+  <button type="button" id="nav-menu-toggle" aria-controls="nav-links" aria-expanded="false" aria-label="Open navigation menu" onclick="toggleNavMenu()">☰ Menu</button>
+  <div id="nav-links" class="nav-links">
+    <a id="nav-browse" onclick="servicesFromPage='browse';showPage('browse')">Home</a>
+    <a id="nav-promotions" onclick="showPage('promotions')">Promotions</a>
+    <a id="nav-mybookings" onclick="showPage('mybookings')">Calendar</a>
+    <a id="nav-vouchers" onclick="showPage('vouchers')">Vouchers</a>
+    <a id="nav-favorites" onclick="showPage('favorites')">Favourites</a>
+    <a id="nav-account" class="hidden" onclick="showPage('account')">My profile</a>
+    <a id="nav-dashboard" class="hidden" onclick="showPage('dashboard')">My Business</a>
+    <a id="nav-services" class="hidden" onclick="showPage('servicesmgr')">Services</a>
+    <a id="nav-ownermgr" class="hidden" onclick="showPage('ownermgr')">Bookings</a>
+    <a id="nav-reviews" class="hidden" onclick="showPage('reviews')">Reviews</a>
+    <a id="nav-staff" class="hidden" onclick="showPage('staffportal')">My Schedule</a>
+  </div>
+  <span class="spacer"></span>
+  <button type="button" id="nav-theme" class="setting-control" aria-pressed="false" onclick="event.stopPropagation();toggleTheme()" title="Light / dark mode">🌙</button>
+  <span id="nav-user-wrap" style="display:flex;flex-direction:column;align-items:flex-end;line-height:1.2;cursor:pointer" onclick="showPage(state.user ? 'account' : 'auth')">
+    <a id="nav-user" style="padding:0">Login / Sign up</a>
+    <span id="nav-rank" class="hidden" style="font-size:.68rem;color:#bfdbfe"></span>
+  </span>
+</nav>
+
+<main>
+  <!-- BROWSE -->
+  <section id="page-browse" class="page active">
+    <h1>Discover</h1>
+
+    <div class="card hidden" id="reminder-card">
+      <h2>⏰ Upcoming appointments</h2>
+      <div id="reminder-list"></div>
+    </div>
+
+    <div class="card hidden" id="home-feed-card">
+      <h2>🔥 For you</h2>
+      <p class="muted">Promotions from businesses you've visited or favourited</p>
+      <div id="home-feed" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+
+    <h2 style="margin-top:20px">Find a business</h2>
+    <div class="card business-search">
+      <div class="search-field search-query-field">
+        <label for="search-q">Search name / location</label>
+        <input id="search-q" placeholder="e.g. Shah Alam" onkeydown="if(event.key==='Enter')doSearch()">
+      </div>
+      <div class="search-field">
+        <label for="search-cat">Category</label>
+        <select id="search-cat"><option value="">All</option><option value="DENTAL">Dental</option><option value="SALON">Salon</option><option value="HOTEL">Hotel</option></select>
+      </div>
+      <div class="search-field">
+        <label for="search-price">Max price from (RM)</label>
+        <select id="search-price"><option value="">Any</option><option value="50">≤ 50</option><option value="100">≤ 100</option><option value="200">≤ 200</option><option value="400">≤ 400</option></select>
+      </div>
+      <button onclick="doSearch()">Search</button>
+    </div>
+    <div id="business-list" class="grid"></div>
+  </section>
+
+  <section id="page-services" class="page">
+    <button class="secondary" onclick="servicesBack()" style="margin-bottom:12px">◀ Back</button>
+    <h1 id="service-title">Services</h1>
+    <p class="muted" id="service-bizinfo"></p>
+    <div id="service-list" class="grid"></div>
+    <div id="booking-form" class="card hidden">
+        <h2>Book: <span id="booking-service-name"></span></h2>
+        <label>1. Pick a date (red = fully booked, yellow = one slot left, gray = closed)</label>
+        <b id="booking-cal-label" style="display:block;margin-bottom:6px"></b>
+        <div id="booking-calendar" style="margin-bottom:10px"></div>
+        <div id="slot-section" class="hidden">
+        <label>2. Pick a free time slot</label>
+        <div id="slot-list" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px"></div>
+        </div>
+        <input type="hidden" id="booking-date">
+        <input type="hidden" id="booking-time">
+        <label>Voucher (optional)</label>
+        <select id="booking-voucher" style="width:auto"><option value="">No voucher</option></select>
+        <div class="booking-actions">
+          <button onclick="submitBooking()">Confirm booking</button>
+          <button class="secondary" onclick="hideBookingForm()">Cancel</button>
+        </div>
+        <div id="booking-msg" class="msg"></div>
+    </div>
+    <div id="booking-receipt" class="card hidden" aria-live="polite">
+        <h2>Booking confirmed</h2>
+        <p id="booking-receipt-summary"></p>
+        <button style="margin-top:10px" onclick="showPage('mybookings')">View calendar</button>
+    </div>
+  </section>
+
+  <!-- MY BOOKINGS -->
+  <section id="page-mybookings" class="page">
+    <h1>My bookings</h1>
+    <div style="display:flex;gap:8px;align-items:center;margin-bottom:10px">
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="myCalChange(-1)">◀</button>
+      <b id="my-cal-label" style="min-width:140px;text-align:center"></b>
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="myCalChange(1)">▶</button>
+    </div>
+    <div id="my-calendar"></div>
+    <div class="calendar-legend">
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-upcoming"></span>Upcoming</span>
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-rescheduled"></span>Rescheduled / needs attention</span>
+      <span class="calendar-legend-item"><span class="calendar-legend-swatch my-calendar-completed"></span>Completed</span>
+    </div>
+    <div class="booking-filters" role="group" aria-label="Filter appointments by status">
+      <button type="button" class="booking-filter" data-filter="ALL" aria-pressed="false" onclick="setBookingFilter('ALL')">All <span class="booking-count" id="booking-count-all">0</span></button>
+      <button type="button" class="booking-filter" data-filter="UPCOMING" aria-pressed="true" onclick="setBookingFilter('UPCOMING')">
+        Upcoming <span class="booking-count" id="booking-count-upcoming">0</span>
+      </button>
+      <button type="button" class="booking-filter" data-filter="RESCHEDULED" aria-pressed="false" onclick="setBookingFilter('RESCHEDULED')">
+        Reschedule <span class="booking-count" id="booking-count-rescheduled">0</span>
+      </button>
+      <button type="button" class="booking-filter" data-filter="COMPLETED" aria-pressed="false" onclick="setBookingFilter('COMPLETED')">
+        Completed <span class="booking-count" id="booking-count-completed">0</span>
+      </button>
+    </div>
+    <div id="bookings-list"></div>
+  </section>
+
+  <!-- FAVOURITES -->
+  <section id="page-favorites" class="page">
+    <h1>My favourite businesses</h1>
+    <p class="muted">Businesses you saved. Click one to view services and book again.</p>
+    <div id="favorites-page-list" class="grid"></div>
+  </section>
+
+  <!-- PROMOTIONS (public) -->
+  <section id="page-promotions" class="page">
+    <h1>Current promotions</h1>
+    <div id="public-promo-list" class="grid"></div>
+    <h2 style="margin-top:20px">⭐ Favourite businesses</h2>
+    <div id="favorites-list" class="grid"></div>
+  </section>
+
+  <!-- BOOKING DETAIL PAGE -->
+  <section id="page-bookingdetail" class="page">
+    <button class="secondary" onclick="backFromBookingDetail()" style="margin-bottom:12px">◀ Back to my bookings</button>
+    <h1>Booking detail</h1>
+    <div id="booking-detail-body"></div>
+  </section>
+
+  <!-- Customer reschedule dialog -->
+  <div id="resched-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>Reschedule appointment</h2>
+    <label>1. Pick a new date</label><input type="date" id="resched-date" onchange="loadReschedSlots()">
+    <div id="resched-slots" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><span class="muted">Pick a date to see free slots.</span></div>
+    <input type="hidden" id="resched-time">
+    <button onclick="confirmRescheduleCustomer()">Confirm new time</button>
+    <button type="button" class="secondary" onclick="document.getElementById('resched-dialog').classList.add('hidden')">Cancel</button>
+    <div id="resched-msg" class="msg"></div>
+  </div>
+
+  <!-- Staff incident report dialog -->
+  <div id="staff-report-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>📝 Appointment report</h2>
+    <p class="muted">Describe what happened during this appointment (issues, incidents, notes for the manager).</p>
+    <textarea id="staff-report-text" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0"></textarea>
+    <button onclick="submitStaffReport()">Submit report</button>
+    <button type="button" class="secondary" onclick="document.getElementById('staff-report-dialog').classList.add('hidden')">Cancel</button>
+    <div id="staff-report-msg" class="msg"></div>
+  </div>
+
+  <!-- Staff unavailability confirmation popup -->
+  <div id="unavail-confirm" class="card hidden" style="position:fixed;top:28%;left:50%;transform:translateX(-50%);z-index:100;width:360px;box-shadow:0 10px 40px rgba(0,0,0,.35)">
+    <h2>Confirm day-off request</h2>
+    <p>📅 <b>From:</b> <span id="confirm-range"></span></p>
+    <p>⏰ <b>Time:</b> <span id="confirm-time"></span></p>
+    <p>📝 <b>Reason:</b> <span id="confirm-reason"></span></p>
+    <p class="muted" style="font-size:.85rem">This request will be sent to your manager for approval.</p>
+    <button onclick="confirmUnavailable()">✅ Confirm & submit</button>
+    <button type="button" class="secondary" onclick="cancelUnavailable()">Cancel</button>
+  </div>
+
+  <!-- VOUCHERS -->
+  <section id="page-vouchers" class="page">
+    <h1>Vouchers</h1>
+    <div class="card">
+      <h2>🎟️ My vouchers</h2>
+      <div id="voucher-active"></div>
+    </div>
+    <div class="card">
+      <h2>🎁 Enter a voucher code</h2>
+      <div class="voucher-code-form">
+        <div><label for="voucher-code-input">Code</label><input id="voucher-code-input" placeholder="e.g. SGO-10201"></div>
+        <button onclick="claimByCode()">Claim</button>
+      </div>
+      <div id="voucher-msg" class="msg"></div>
+    </div>
+    <div class="card">
+      <h2>Claim promotions</h2>
+      <div id="voucher-claimable" style="display:flex;gap:10px;flex-wrap:wrap"></div>
+    </div>
+    <div class="card">
+      <h2>✅ Redeemed history</h2>
+      <div id="voucher-redeemed"></div>
+    </div>
+  </section>
+
+  <!-- MY ACCOUNT -->
+  <section id="page-account" class="page">
+    <h1>My account</h1>
+    <div class="card account-profile" style="max-width:520px">
+      <p class="muted" id="acct-role"></p>
+      <label>Full name</label><input id="acct-name">
+      <label>Phone number</label><input id="acct-phone">
+      <label>Gender</label>
+      <select id="acct-gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select>
+      <label>Age</label><input id="acct-age" type="number" min="1" max="120">
+      <div id="acct-card-row">
+        <label>Payment card (optional — for faster checkout later)</label>
+        <input id="acct-card" placeholder="•••• •••• •••• ••••">
+        <button class="secondary" onclick="saveCard()">Save card</button>
+      </div>
+      <div class="account-actions">
+        <button onclick="saveAccount()">Save profile</button>
+        <button class="danger" onclick="logout()">Logout</button>
+      </div>
+      <div id="acct-msg" class="msg"></div>
+    </div>
+    <div class="card account-password" style="max-width:520px">
+      <h2>🔒 Change password</h2>
+      <label>Current password</label>
+      <div class="password-input-row">
+        <input type="password" id="pw-current" style="flex:1;margin:0">
+        <button type="button" class="setting-control" onclick="togglePw('pw-current', this)">👁</button>
+      </div>
+      <label>New password</label>
+      <div class="password-input-row">
+        <input type="password" id="pw-new" style="flex:1;margin:0">
+        <button type="button" class="setting-control" onclick="togglePw('pw-new', this)">👁</button>
+      </div>
+      <button class="account-submit" onclick="changePassword()">Update password</button>
+      <div id="pw-msg" class="msg"></div>
+    </div>
+    <div class="card" style="max-width:520px">
+      <h2>⚙️ Settings & Support</h2>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>💌 Marketing & promotions</span>
+        <button type="button" class="setting-control" id="mkt-toggle" aria-pressed="false" onclick="toggleMarketing()">OFF</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>🌙 Dark mode</span>
+        <button type="button" class="setting-control" id="theme-toggle" aria-pressed="false" onclick="toggleTheme()">OFF</button>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>🔔 Push notifications</span>
+        <span class="setting-control">ON</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+        <span>📧 Email notifications</span>
+        <span class="setting-control">ON</span>
+      </div>
+      <details style="margin-top:8px">
+        <summary style="cursor:pointer;color:var(--primary)">📄 Terms of Service / business rules</summary>
+        <p class="muted" style="font-size:.85rem">TapBook connects customers with appointment-based businesses. Cancellation fees follow each service's policy (dental 50% within 24h, salon flat RM10 same-day, hotel full price within 48h). Vouchers are valid until their listed expiry date. Reviews can be submitted only for completed appointments. Staff leave requires manager approval. AI assignment considers role fit, workload and approved leave.</p>
+      </details>
+      <p class="muted" style="margin-top:10px">⭐ Rate TapBook: <span style="color:var(--secondary)">★★★★☆</span> (we're flattered)</p>
+    </div>
+  </section>
+
+
+  <!-- STAFF PORTAL -->
+  <section id="page-staffportal" class="page owner-page staff-page">
+    <h1 id="staff-hello">My schedule</h1>
+    <div class="card">
+      <h2>🌴 Report a day I can't work</h2>
+      <p class="muted">Pick a day you're unavailable (MC, family issue...). Your manager must approve it before it takes effect.</p>
+      <div id="unavail-mini-calendar"></div>
+      <div class="muted" id="unavail-range-label" style="margin:8px 0">Range: none selected (click start day, then end day — same day twice = single day)</div>
+      <div class="staff-mode-options">
+        <label><input type="radio" name="unavail-mode" value="whole" checked onchange="unavailModeChanged()"> Whole day</label>
+        <label><input type="radio" name="unavail-mode" value="custom" onchange="unavailModeChanged()"> Custom time</label>
+        <span id="unavail-time-fields" class="hidden" style="display:flex;gap:8px;align-items:center">
+          <input type="time" id="unavail-from" style="width:auto"> to <input type="time" id="unavail-to" style="width:auto">
+        </span>
+      </div>
+      <div class="staff-unavailability-form">
+        <div class="staff-reason-field"><label>Reason</label><input id="avail-reason" placeholder="MC, family issue..."></div>
+        <button onclick="addUnavailable()">Submit for approval</button>
+      </div>
+      <div id="avail-list" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2>📋 My appointments</h2>
+      <div class="staff-month-controls">
+        <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(-1)">◀</button>
+        <b id="staff-cal-label" style="min-width:130px;text-align:center"></b>
+        <button class="secondary" style="padding:4px 10px" onclick="staffCalChange(1)">▶</button>
+      </div>
+      <div id="staff-calendar"></div>
+      <div id="staff-day-detail" style="margin-top:10px"></div>
+    </div>
+    <div class="card hidden" id="staff-detail-card">
+      <h2>👤 Appointment detail</h2>
+      <div id="staff-detail"></div>
+      <button class="secondary" onclick="document.getElementById('staff-detail-card').classList.add('hidden')">Close</button>
+    </div>
+  </section>
+
+  <!-- OWNER DASHBOARD -->
+  <section id="page-dashboard" class="page owner-page">
+    <h1>Dashboard</h1>
+
+    <div class="card">
+      <h2>📈 Sales & Performance</h2>
+      <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:10px">
+        <div class="stat-card"><div class="stat-num" id="stat-revenue">—</div><div class="muted">Revenue this month</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-bookings">—</div><div class="muted">Bookings this month</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-promos">—</div><div class="muted">Active promotions</div></div>
+        <div class="stat-card"><div class="stat-num" id="stat-rating">—</div><div class="muted">Avg rating</div></div>
+      </div>
+      <label class="sales-progress-label">Monthly progress vs sales target</label>
+      <div style="background:#eee5d8;border-radius:999px;height:22px;position:relative;overflow:hidden">
+        <div id="sales-bar" style="height:100%;background:linear-gradient(90deg,#32658A,#A9C9E8);width:0%;border-radius:999px;transition:width .6s"></div>
+      </div>
+      <div class="muted" id="sales-bar-label" style="margin-top:4px"></div>
+      <button class="secondary" style="margin-top:8px;padding:6px 12px;font-size:.85rem" onclick="editTarget()">🎯 Update sales target</button>
+    </div>
+
+    <div class="card" style="border:2px solid var(--info)">
+      <h2>🔔 Notifications
+        <button type="button" class="secondary" style="padding:3px 10px;font-size:.75rem;margin-left:8px" onclick="markAllRead()">Mark all read</button>
+      </h2>
+      <div id="notif-list"></div>
+    </div>
+
+    <div class="card">
+      <h2>📆 Today's appointments <span class="muted" id="today-count" style="font-weight:400"></span></h2>
+      <div id="today-list"></div>
+    </div>
+
+    
+
+    <div class="card" id="smart-recommendations-card">
+      <h2>💡 Smart Recommendations</h2>
+      <p class="muted">Ideas generated for your business. Approve to auto-draft a promotion, or reject.</p>
+      <button onclick="generateStoredRec()">🤖 Generate new recommendation</button>
+      <div id="rec-list" style="margin-top:10px"></div>
+    </div>
+
+    <div class="card" id="biz-profile-card">
+      <h2>🏪 My Business</h2>
+      <div id="biz-profile"></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Edit business info</summary>
+        <label>Name</label><input id="biz-name">
+        <label>Description (short)</label><input id="biz-desc">
+        <label>Address</label><input id="biz-address">
+        <label>Contact number</label><input id="biz-contact">
+        <label>Operating hours</label><input id="biz-hours" placeholder="Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed">
+        <label>Business picture URL (shown in customer browse)</label><input id="biz-image" placeholder="https://...">
+        <label>About us (shown to customers)</label>
+        <textarea id="biz-about" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0 12px;font-size:.95rem"></textarea>
+        <button onclick="saveBusiness()">Save business info</button>
+        <div id="biz-msg" class="msg"></div>
+      </details>
+    </div>
+
+  </section>
+
+  <!-- MANAGER: BOOKINGS & SERVICES -->
+  <!-- MANAGER: REVIEWS -->
+  <section id="page-reviews" class="page owner-page">
+    <h1>Customer Reviews</h1>
+    <p class="muted">Reviews submitted by your customers after completed appointments. You only see reviews for your own business.</p>
+    <div class="card">
+      <div id="reviews-list"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
+  <section id="page-servicesmgr" class="page owner-page">
+    <h1>Services</h1>
+    <p class="muted">Add, edit or remove the services your business offers — prices, descriptions and photos.</p>
+    <div class="card">
+      <h2>🤖 AI Marketing Assistant</h2>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Generate &amp; publish promotions</summary>
+        <label>Describe what kind of promotion you want (optional — leave empty for a general idea)</label>
+        <input id="promo-instruction" placeholder="e.g. fill Monday 8-10am slots, family discount for weekends">
+        <button onclick="suggestPromotion()">Generate promotion idea</button>
+        <div id="promo-result" style="display:none;margin-top:12px">
+          <div class="card" style="background:var(--bg)">
+            <b id="promo-title"></b>
+            <p id="promo-content" style="margin:6px 0"></p>
+            <p class="muted">📅 Best time to publish: <span id="promo-time"></span></p>
+            <p class="muted">📆 Applicable: <span id="promo-day"></span> · ⏰ <span id="promo-when"></span></p>
+            <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="viewRecDetail()">🔍 View / edit details</button>
+            <div id="rec-detail-editor" class="hidden" style="margin-top:8px">
+              <label>Title</label><input id="rec-edit-title">
+              <label>Content</label><textarea id="rec-edit-content" rows="3" style="width:100%"></textarea>
+              <label>Applicable day</label>
+              <select id="rec-edit-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+              <label>Time window (optional)</label>
+              <div style="display:flex;gap:6px;align-items:center"><input type="time" id="rec-edit-from" style="width:auto"> to <input type="time" id="rec-edit-to" style="width:auto"></div>
+              <button onclick="applyRecEdits()">Apply edits</button>
+            </div>
+            <p class="muted">💡 <span id="promo-reason"></span></p>
+            <button onclick="approvePromotion()">Approve &amp; publish</button>
+          </div>
+        </div>
+        <div id="promo-msg" class="msg"></div>
+      </details>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">✏️ Create / manage promotions manually</summary>
+        <label>Title</label><input id="mp-title">
+        <label>Description</label><input id="mp-desc">
+        <label>Discount (RM)</label><input id="mp-discount" type="number">
+        <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
+        <label>Restriction</label>
+        <select id="mp-restriction" style="width:auto" onchange="document.getElementById('mp-rule-fields').style.display = this.value==='none' ? 'none' : 'block'">
+          <option value="none">Not restricted (any day/time while valid)</option>
+          <option value="day">Specific day only</option>
+          <option value="daytime">Specific day AND time window</option>
+        </select>
+        <div id="mp-rule-fields" style="display:none">
+          <label>Day</label>
+          <select id="mp-day" style="width:auto"><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+          <div id="mp-time-wrap" style="display:none"><label>Time window</label>
+          <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div></div>
+        </div>
+        <label>Applicable day (optional rule)</label>
+        <select id="mp-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+        <label>Applicable time window (optional)</label>
+        <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div>
+        <label>Start date</label><input id="mp-start" type="date">
+        <label>Expiry date</label><input id="mp-expiry" type="date">
+        <button onclick="createPromoManually()">Publish promotion</button>
+        <div id="mp-msg" class="msg"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>✂️ Services</h2>
+      <div id="owner-services"><p class="muted">Loading services…</p></div>
+      <details style="margin-top:10px">
+        <summary style="cursor:pointer;color:var(--primary)">Add a service</summary>
+        <label>Service name</label><input id="svc-name">
+        <label>Description</label><input id="svc-desc">
+        <label>Price (RM)</label><input id="svc-price" type="number">
+        <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
+        <label>Category (determines cancellation policy &amp; slot length)</label>
+        <select id="svc-category"><option value="DENTAL">Dental (45-min slots, strict fee)</option>
+        <option value="SALON">Salon (60-min slots, lenient fee)</option>
+        <option value="HOTEL">Hotel (full-day, strictest fee)</option></select>
+        <button onclick="addService()">Add service</button>
+        <div id="svc-msg" class="msg"></div>
+      </details>
+    </div>
+    <div class="card">
+      <h2>🎁 Promotions &amp; Vouchers — ongoing</h2>
+      <p class="muted">Everything currently published for your business, so you always know what is still running.</p>
+      <div id="ongoing-promo-list"><p class="muted">Loading promotions…</p></div>
+      <h2 style="margin-top:16px">📋 All my promotions</h2>
+      <div id="promo-list" style="margin-top:8px"><p class="muted">Loading…</p></div>
+    </div>
+  </section>
+
+  <section id="page-ownermgr" class="page owner-page">
+    <h1>Bookings</h1>
+    
+
+    <div class="card" style="border:2px solid var(--warning)">
+      <h2>⚠️ Unassigned bookings</h2>
+      <p class="muted">These need a staff member. Use 🤖 AI or pick manually.</p>
+      <div id="unassigned-list" style="margin-top:8px"></div>
+    </div>
+
+    <div class="card">
+      <h2>📅 Incoming Bookings</h2>
+      <div style="display:flex;gap:6px;margin:10px 0;flex-wrap:wrap">
+        <button class="secondary status-tab active" data-f="ALL" aria-pressed="true" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">All</button>
+        <button class="secondary status-tab" data-f="BOOKED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Upcoming</button>
+        <button class="secondary status-tab" data-f="COMPLETED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Completed</button>
+        <button class="secondary status-tab" data-f="CANCELLED" aria-pressed="false" onclick="setStatusTab(this)" style="padding:5px 12px;font-size:.8rem">Cancelled</button>
+      </div>
+      <div class="owner-calendar-controls">
+        <button id="cal-prev" onclick="changeMonth(-1)" class="secondary">◀</button>
+        <b id="cal-label" style="min-width:140px;text-align:center"></b>
+        <button id="cal-next" onclick="changeMonth(1)" class="secondary">▶</button>
+        <select id="cal-filter-staff" style="width:auto;margin:0" onchange="renderCalendar()"><option value="">All staff</option></select>
+        <select id="cal-filter-service" style="width:auto;margin:0" onchange="renderCalendar()"><option value="">All services</option></select>
+      </div>
+      <div id="calendar"></div>
+      <div class="muted" style="margin-top:6px">
+        <span style="display:inline-block;width:12px;height:12px;background:#fee2e2;border:1px solid #fca5a5;border-radius:3px"></span> fully booked
+        &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#dcfce7;border:1px solid #86efac;border-radius:3px"></span> has bookings
+        &nbsp;&nbsp;<span style="display:inline-block;width:12px;height:12px;background:#fff;border:1px solid var(--border);border-radius:3px"></span> empty
+      </div>
+      <div id="day-detail" style="margin-top:12px"></div>
+      <div style="margin-top:16px">
+        <b>📋 By status</b>
+        <button type="button" class="secondary" id="status-toggle" style="padding:2px 10px;font-size:.75rem;margin-left:8px" onclick="toggleStatusList()">Hide</button>
+        <div id="status-list" style="margin-top:8px"></div>
+      </div>
+      
+      <div style="margin-top:16px">
+        <b>🌴 Staff leave / unavailable days</b>
+        <details style="margin-top:6px" onToggle="if(this.open)renderLeaveMiniCalendar()">
+          <summary style="cursor:pointer;color:var(--primary)">Report staff unavailable days</summary>
+          <p class="muted" style="font-size:.8rem">1. Pick staff → 2. Click start day, then click end day below (click the same day twice = single day). Whole day off.</p>
+          <label>Staff</label>
+          <select id="leave-staff" style="width:auto"></select>
+          <label>Reason (MC, family issue...)</label><input id="leave-reason">
+          <div id="leave-mini-calendar" style="margin:8px 0"></div>
+          <div class="muted" id="leave-range-label" style="margin:6px 0">Range: none selected</div>
+          <button onclick="submitLeaveRange()">Submit</button>
+          <button class="secondary" onclick="leaveStart=null;updateLeaveLabel()">Clear selection</button>
+          <div id="leave-msg" class="msg"></div>
+        </details>
+        <div id="leave-list" style="margin-top:8px"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- AUTH (guest view) -->
+  <section id="page-auth" class="page">
+    <div style="max-width:420px;margin:0 auto">
+      <div class="card" id="login-card">
+        <h2>Welcome back</h2>
+        <label>Email</label><input type="email" id="login-email" onkeydown="if(event.key==='Enter')login()">
+        <label>Password</label>
+        <div style="display:flex;gap: 6px; margin-bottom: 12px">
+          <input type="password" id="login-password" style="flex:1;margin:0" onkeydown="if(event.key==='Enter')login()">
+          <button type="button" class="setting-control" onclick="togglePw('login-password', this)">👁</button>
+        </div>
+        <button onclick="login()" style="width:100%">Login</button>
+        <p class="muted" style="text-align:center;margin-top:12px">
+          No account yet? <a href="#" onclick="toggleAuth('register');return false" style="color:var(--primary)">Register here</a>
+        </p>
+        <p class="muted" style="text-align:center">
+          Just looking around? <a href="#" onclick="browseAsGuest();return false" style="color:var(--primary)">Browse as guest</a>
+        </p>
+        <div id="login-msg" class="msg"></div>
+      </div>
+      <div class="card hidden" id="register-card">
+        <h2>Create account</h2>
+        <label>Full name</label><input id="reg-name">
+        <label>Email</label><input type="email" id="reg-email">
+        <label>Password</label><input type="password" id="reg-password">
+        <label>Role</label>
+        <select id="reg-role"><option value="CUSTOMER">Customer — I want to book appointments</option><option value="OWNER">Business Owner — I want to offer services</option></select>
+        <p class="muted" style="font-size:.78rem;margin-top:-6px">Staff accounts are created by the business manager from the Dashboard → Staff section.</p>
+        <button class="secondary" onclick="register()" style="width:100%">Create account</button>
+        <p class="muted" style="text-align:center;margin-top:12px">
+          Already have an account? <a href="#" onclick="toggleAuth('login');return false" style="color:var(--primary)">Login here</a>
+        </p>
+        <div id="reg-msg" class="msg"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- AI AGENT CHAT -->
+<button id="chat-fab" onclick="toggleChat()" title="AI Assistant">🤖</button>
+<div id="chat-widget">
+  <div id="chat-header">
+    <span id="chat-title">AI Booking Assistant</span>
+    <button id="chat-close" onclick="toggleChat()" title="Close">✕</button>
+  </div>
+  <div id="chat-messages">
+    <div class="msg-ai" id="chat-greeting">Hi! I'm your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm" or "show my bookings".</div>
+  </div>
+  <div id="chat-input-row">
+    <input id="chat-input" placeholder="Type a message..." onkeydown="if(event.key==='Enter')sendChat()">
+    <button onclick="sendChat()">Send</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const root=document.getElementById('toast-root');
+  window.toast=function(msg,type){
+    const el=document.createElement('div');
+    type=type||(/fail|error|unavailable|no staff|only valid|tap a rating|no services/i.test(msg)?'error':/claimed|thanks|rescheduled|published|filed|assigned|confirmed/i.test(msg)?'success':'info');
+    el.className='toast '+type;el.setAttribute('role','status');
+    const t=document.createElement('span');t.textContent=msg;
+    const x=document.createElement('button');x.className='t-x';x.setAttribute('aria-label','Dismiss');x.textContent='✕';
+    el.append(t,x);root.appendChild(el);
+    const close=()=>{el.classList.add('out');setTimeout(()=>el.remove(),250)};
+    x.onclick=close;setTimeout(close,Math.min(9000,3600+msg.length*35));
+  };
+  window.alert=m=>window.toast(String(m));   // confirm()/prompt() stay native: your code depends on their sync return value
+
+  const p2=n=>String(n).padStart(2,'0');
+  const markToday=()=>{const d=new Date(),k=`${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`;
+    document.querySelectorAll(`[id$="calendar"] [data-date="${k}"]:not(.is-today)`).forEach(c=>c.classList.add('is-today'))};
+  new MutationObserver(markToday).observe(document.querySelector('main'),{childList:true,subtree:true});markToday();
+
+  const nu=document.getElementById('nav-user'),w=document.getElementById('nav-user-wrap');
+  const ini=()=>{const n=nu.textContent.trim();w.dataset.initials=/login/i.test(n)?'👤':n.split(/\s+/).slice(0,2).map(s=>s[0]).join('').toUpperCase();w.setAttribute('aria-label',n)};
+  new MutationObserver(ini).observe(nu,{childList:true,characterData:true,subtree:true});ini();
+
+  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&typeof closeNavMenu==='function')closeNavMenu()});
+  document.addEventListener('click',e=>{const n=document.querySelector('nav');if(n.classList.contains('menu-open')&&!n.contains(e.target)&&typeof closeNavMenu==='function')closeNavMenu()});
+})();
+</script>
+<script>
+const API = '';
+let state = { user: null, services: [], selectedService: null };
+
+// ---------- navigation ----------
+function closeNavMenu() {
+  const nav = document.querySelector('nav');
+  const button = document.getElementById('nav-menu-toggle');
+  nav.classList.remove('menu-open');
+  button.setAttribute('aria-expanded', 'false');
+  button.setAttribute('aria-label', 'Open navigation menu');
+  button.textContent = '☰ Menu';
+}
+
+function toggleNavMenu() {
+  const nav = document.querySelector('nav');
+  const button = document.getElementById('nav-menu-toggle');
+  const isOpen = nav.classList.toggle('menu-open');
+  button.setAttribute('aria-expanded', String(isOpen));
+  button.setAttribute('aria-label', isOpen ? 'Close navigation menu' : 'Open navigation menu');
+  button.textContent = isOpen ? '✕ Close' : '☰ Menu';
+}
+
+function showPage(name) {
+  closeNavMenu();
+  state.currentPage = name;
+  // nav active state: highlight the tab for the current page
+  document.querySelectorAll('nav a').forEach(a => a.classList.remove('nav-active'));
+  const map = { browse: 'nav-browse', promotions: 'nav-promotions', mybookings: 'nav-mybookings',
+    vouchers: 'nav-vouchers', favorites: 'nav-favorites', dashboard: 'nav-dashboard',
+    account: 'nav-account', servicesmgr: 'nav-services', reviews: 'nav-reviews', services: 'nav-services', ownermgr: 'nav-ownermgr', staffportal: 'nav-staff' };
+  const activeId = map[name];
+  if (activeId) {
+    const el = document.getElementById(activeId);
+    if (el) el.classList.add('nav-active');
+  }
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  const customerPage = ['browse', 'services', 'mybookings', 'favorites', 'promotions', 'vouchers'].includes(name)
+    || (['account', 'auth'].includes(name) && (!state.user || state.user.role === 'Customer'));
+  document.body.classList.toggle('customer-view', customerPage);
+  if (name === 'browse') {
+    if (localStorage.getItem('servego-theme') === 'dark') document.body.classList.add('dark-mode');
+document.addEventListener('DOMContentLoaded', () => { const dark = document.body.classList.contains('dark-mode'); const navBtn = document.getElementById('nav-theme'); if (navBtn) { navBtn.textContent = dark ? '☀️' : '🌙'; navBtn.setAttribute('aria-pressed', String(dark)); } });
+    loadBusinesses();
+  }
+  if (name === 'mybookings') loadMyBookings();
+  if (name === 'promotions') loadPublicPromotions();
+  if (name === 'favorites') loadFavoritesPage();
+  if (name === 'vouchers') loadVoucherPage();
+  if (name === 'dashboard') loadDashboard();
+  if (name === 'ownermgr') loadOwnerMgr();
+  if (name === 'services') loadServicesPage();
+  if (name === 'reviews') loadReviews();
+  if (name === 'staffportal') loadStaffPortal();
+  if (name === 'account') { loadAccount(); loadMarketingPref(); }
+  if (name === 'auth') { if (state.user) showPage('account'); }
+}
+
+function toggleAuth(which) {
+  document.getElementById('login-card').classList.toggle('hidden', which !== 'login');
+  document.getElementById('register-card').classList.toggle('hidden', which !== 'register');
+}
+
+function browseAsGuest() {
+  showPage('browse');
+}
+
+async function updateNavUser() {
+  const el = document.getElementById('nav-user');
+  const owner = state.user && state.user.role === 'BusinessOwner';
+  const staffMember = state.user && state.user.role === 'StaffAccount';
+  // staff portal nav + staff don't see customer tabs
+  document.getElementById('nav-staff').classList.toggle('hidden', !staffMember);
+  document.getElementById('nav-browse').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-favorites').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-vouchers').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-account').classList.toggle('hidden', !state.user || !!owner || !!staffMember);
+  if (staffMember) {
+    const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
+    document.getElementById('nav-rank').textContent = me.rank;
+  } else if (owner) {
+    document.getElementById('nav-rank').textContent = 'Owner';
+  } else {
+    document.getElementById('nav-rank').classList.add('hidden');
+  }
+  // owners see only Dashboard; customers/guests see the customer tabs
+  document.getElementById('nav-browse').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-promotions').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
+  document.getElementById('nav-dashboard').classList.toggle('hidden', !owner);
+      document.getElementById('nav-reviews').classList.toggle('hidden', !owner);
+  document.getElementById('nav-services').classList.toggle('hidden', !owner);
+  document.getElementById('nav-ownermgr').classList.toggle('hidden', !owner);
+  if (state.user) {
+    el.textContent = state.user.fullName;
+  } else {
+    el.textContent = 'Login / Sign up';
+  }
+}
+
+function logout() {
+  state.user = null;
+  updateNavUser();
+  showPage('auth'); // land on the login page so the next user logs in naturally
+}
+
+// ---------- vouchers ----------
+async function loadVoucherPage() {
+  if (!state.user) { showPage('auth'); return; }
+  const d = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
+  const active = d.active || [], redeemed = d.redeemed || [];
+  const aEl = document.getElementById('voucher-active');
+  aEl.innerHTML = active.length ? '' : '<p class="muted">No active vouchers — claim one below or enter a code.</p>';
+  active.forEach(v => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><span class="voucher-code">${v.code}</span> <b>${v.title}</b> — RM${v.discountValue} off
+      <div class="muted">${v.business ? v.business.businessName : ''} · valid until ${v.expiryDate || '—'}</div></div>
+      <span class="badge">${v.status}</span>`;
+    if (v.business && v.business.businessId) {
+      const useButton = document.createElement('button');
+      useButton.textContent = 'Use now';
+      useButton.addEventListener('click', () => useVoucherNow(v.voucherId, v.business.businessId, v.business.businessName));
+      row.appendChild(useButton);
+    }
+    aEl.appendChild(row);
+  });
+  const rEl = document.getElementById('voucher-redeemed');
+  rEl.innerHTML = redeemed.length ? '' : '<p class="muted">No redeemed vouchers yet.</p>';
+  redeemed.forEach(v => {
+    rEl.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+      <span class="voucher-code">${v.code}</span> <b>${v.title}</b>
+      <span class="muted">redeemed ${v.redeemedAt || '—'}</span> <span class="badge">${v.status}</span></div>`);
+  });
+  // claimable public promos
+  const promos = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const cEl = document.getElementById('voucher-claimable');
+  cEl.innerHTML = '';
+  promos.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.style.minWidth = '220px';
+    card.innerHTML = `<div class="muted" style="font-size:.75rem">${p.businessName}</div>
+      <b class="promo-title">${p.title}</b>
+      <p class="muted" style="font-size:.85rem">${p.description.slice(0, 70)}</p>
+      <button onclick="claimVoucher(${p.promotionId})">Claim voucher</button>`;
+    cEl.appendChild(card);
+  });
+}
+
+async function claimVoucher(promoId) {
+  if (!state.user) { showPage('auth'); return; }
+  const res = await fetch(API + '/api/customer/vouchers/claim', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, promotionId: promoId })
+  }).then(r => r.json());
+  if (res.code) { alert('Voucher claimed! Code: ' + res.code); showPage('vouchers'); }
+  else alert(res.error || 'Failed');
+}
+
+async function claimByCode() {
+  const msg = document.getElementById('voucher-msg');
+  const code = document.getElementById('voucher-code-input').value.trim();
+  if (!code) { msg.className = 'msg error'; msg.textContent = 'Type a code first.'; return; }
+  const res = await fetch(API + '/api/customer/vouchers/by-code', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, code })
+  }).then(r => r.json());
+  if (res.code) { msg.className = 'msg success'; msg.textContent = 'Voucher claimed: ' + res.code; loadVoucherPage(); }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
+}
+
+async function useVoucherNow(voucherId, businessId, businessName) {
+  await loadServices(businessId, businessName);
+  if (!state.services.length) {
+    alert('This business has no services available to book.');
+    return;
+  }
+  const service = state.services[0];
+  await openBookingForm(service.serviceId, service.serviceName);
+  document.getElementById('booking-voucher').value = String(voucherId);
+}
+
+// ---------- owner dashboard ----------
+let ownerBiz = null;
+let calYear = new Date().getFullYear();
+let calMonth = new Date().getMonth(); // 0-based
+let ownerBookings = [];
+
+async function loadDashboard() {
+  if (!state.user || state.user.role !== 'BusinessOwner') return;
+  await loadDashboardData();
+}
+
+async function loadDashboardData() {
+  try {
+    ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+    if (ownerBiz.error) {
+      document.getElementById('biz-profile').innerHTML = '<p class="muted">No business registered yet.</p>';
+      return;
+    }
+    renderBizProfile();
+    loadAnalytics();
+    loadToday();
+    loadNotifications();
+    loadRecommendations();
+    loadStaffAndServiceFilters();
+    await loadOwnerBookings();
+    renderCalendar();
+    loadPromotions();
+  } catch (e) {
+    document.getElementById('biz-profile').innerHTML = '<p class="muted">Failed to load business.</p>';
+  }
+}
+
+function renderBizProfile() {
+  document.getElementById('biz-profile').innerHTML =
+    `<div style="display:flex;gap:14px;align-items:center;margin-bottom:8px">
+      ${ownerBiz.imageUrl ? `<img src="${ownerBiz.imageUrl}" style="width:80px;height:80px;object-fit:cover;border-radius:10px" onerror="this.style.display='none'">` : ''}
+      <div><b>${ownerBiz.businessName}</b> <span class="badge">${ownerBiz.businessCategory}</span></div>
+    </div>
+     <p style="margin:8px 0">${ownerBiz.aboutUs || ownerBiz.description || ''}</p>
+     <p class="muted">📍 ${ownerBiz.address || 'No address set'}</p>
+     <p class="muted">📞 ${ownerBiz.contactNumber || 'No contact set'}</p>
+     <p class="muted">🕒 ${ownerBiz.operatingHours || 'No operating hours set'}</p>`;
+  document.getElementById('biz-name').value = ownerBiz.businessName || '';
+  document.getElementById('biz-desc').value = ownerBiz.description || '';
+  document.getElementById('biz-address').value = ownerBiz.address || '';
+  document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
+  document.getElementById('biz-hours').value = ownerBiz.operatingHours || '';
+  document.getElementById('biz-image').value = ownerBiz.imageUrl || '';
+  document.getElementById('biz-about').value = ownerBiz.aboutUs || '';
+}
+
+async function saveBusiness() {
+  const res = await fetch(API + '/api/owner/business', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ownerId: state.user.userId,
+      name: document.getElementById('biz-name').value,
+      description: document.getElementById('biz-desc').value,
+      address: document.getElementById('biz-address').value,
+      contactNumber: document.getElementById('biz-contact').value,
+      operatingHours: document.getElementById('biz-hours').value,
+      aboutUs: document.getElementById('biz-about').value,
+      imageUrl: document.getElementById('biz-image').value })
+  });
+  ownerBiz = await res.json();
+  renderBizProfile();
+  const msg = document.getElementById('biz-msg');
+  msg.className = 'msg success'; msg.textContent = 'Business info saved.';
+  setTimeout(() => msg.className = 'msg', 2500);
+}
+
+async function loadOwnerServices() {
+  const data = await fetch(API + `/api/owner/services/${ownerBiz.businessId}`).then(r => r.json());
+  const el = document.getElementById('owner-services');
+  el.innerHTML = data.length ? '' : '<p class="muted">No services yet — add one below.</p>';
+  data.forEach(s => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:12px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)';
+    const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:64px;height:64px;object-fit:cover;border-radius:8px" onerror="this.style.display='none'">` : '';
+    row.innerHTML = img +
+      `<div style="flex:1"><b>${s.serviceName}</b> — RM ${s.price}
+      <span class="muted">(${slotLabel(s)})</span><br><span class="muted">${s.description || ''}</span></div>
+      <button class="danger" onclick="deleteService(${s.serviceId})">Remove</button>`;
+    el.appendChild(row);
+  });
+}
+
+async function addService() {
+  const msg = document.getElementById('svc-msg');
+  const res = await fetch(API + '/api/owner/services', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: ownerBiz.businessId,
+      serviceName: document.getElementById('svc-name').value,
+      description: document.getElementById('svc-desc').value,
+      price: parseFloat(document.getElementById('svc-price').value || '0'),
+      category: document.getElementById('svc-category').value,
+      imageUrl: document.getElementById('svc-image').value })
+  });
+  const body = await res.json();
+  if (res.ok) { msg.className = 'msg success'; msg.textContent = 'Service added.'; loadOwnerServices(); loadStaffAndServiceFilters(); }
+  else { msg.className = 'msg error'; msg.textContent = body.error || 'Failed.'; }
+}
+
+async function deleteService(id) {
+  await fetch(API + `/api/owner/services/${id}`, { method: 'DELETE' });
+  loadOwnerServices();
+}
+
+async function loadStaffAndServiceFilters() {
+  const staff = await fetch(API + `/api/owner/staff/${ownerBiz.businessId}`).then(r => r.json());
+  const staffSel = document.getElementById('cal-filter-staff');
+  staffSel.innerHTML = '<option value="">All staff</option>' + staff.map(s => `<option value="${s.staffId}">${s.staffName} (${s.role})</option>`).join('');
+  const svcs = await fetch(API + `/api/owner/services/${ownerBiz.businessId}`).then(r => r.json());
+  const svcSel = document.getElementById('cal-filter-service');
+  svcSel.innerHTML = '<option value="">All services</option>' + svcs.map(s => `<option value="${s.serviceId}">${s.serviceName}</option>`).join('');
+  const leaveSel = document.getElementById('leave-staff');
+  if (leaveSel) leaveSel.innerHTML = staff.map(s => `<option value="${s.staffId}">${s.staffName}</option>`).join('');
+}
+
+async function loadOwnerBookings() {
+  const statusRank = s => s === 'BOOKED' ? 0 : s === 'RESCHEDULED' ? 1 : s === 'COMPLETED' ? 2 : s === 'NO_SHOW' ? 3 : 4;
+  ownerBookings = await fetch(API + `/api/owner/bookings/${ownerBiz.businessId}`).then(r => r.json());
+  ownerBookings.sort((x, y) => {
+    const rx = statusRank(x.status), ry = statusRank(y.status);
+    if (rx !== ry) return rx - ry;
+    const dx = `${x.appointmentDate}T${x.startTime}`, dy = `${y.appointmentDate}T${y.startTime}`;
+    return dx.localeCompare(dy);
+  });
+  renderUnassigned();
+  renderLeaveList();
+  renderStatusList();
+}
+
+async function aiAssign(appointmentId) {
+  const res = await fetch(API + `/api/owner/ai-assign/${appointmentId}`, { method: 'POST' }).then(r => r.json());
+  if (res.assigned) {
+    alert(`🤖 AI assigned ${res.staffName} (${res.role})\n\nReason: ${res.reason}`);
+  } else {
+    alert(res.message || 'No staff available.');
+  }
+  await loadOwnerBookings();
+  renderCalendar();
+  if (lastDayShown) showDay(lastDayShown);
+}
+
+function renderUnassigned() {
+  const el = document.getElementById('unassigned-list');
+  const pending = ownerBookings.filter(a => a.status === 'BOOKED' && !a.staff);
+  el.innerHTML = pending.length ? '' : '<p class="muted">All bookings have staff assigned ✓</p>';
+  if (!pending.length) return;
+  pending.forEach(a => {
+    const row = document.createElement('div');
+    row.className = 'owner-booking-row';
+    row.innerHTML = `<div class="owner-booking-info"><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <span class="muted">(${a.customer ? a.customer.fullName : ''})</span></div>
+      <div class="owner-booking-actions"><button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI assign</button>
+      <button class="secondary" onclick="openAssign(${a.appointmentId}, null)">Pick manually</button></div>`;
+    el.appendChild(row);
+  });
+}
+
+function renderLeaveList() {
+  fetch(API + `/api/owner/leave/${ownerBiz.businessId}`).then(r => r.json()).then(data => {
+    const el = document.getElementById('leave-list');
+    el.innerHTML = data.length ? '' : '<p class="muted">No leave reported.</p>';
+    data.filter(l => l.status === 'PENDING').forEach(l => {
+      const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
+      const row = document.createElement('div');
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+      row.innerHTML = `<div><b>${l.staff.staffName}</b> — ${range} <span class="badge PENDING">PENDING</span><br>
+        <span class="muted">${l.reason || 'Whole day off'}</span></div>
+        <div><button onclick="decideLeave(${l.leaveId},'APPROVED')">Approve</button>
+        <button class="danger" onclick="decideLeave(${l.leaveId},'REJECTED')">Reject</button></div>`;
+      el.appendChild(row);
+    });
+    data.filter(l => l.status !== 'PENDING').slice(-5).forEach(l => {
+      const row = document.createElement('div');
+      row.style.padding = '4px 0';
+      row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:4px 0;cursor:pointer';
+      row.onclick = () => viewLeaveDetail(l.leaveId);
+      const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
+      row.innerHTML = `<span>${l.staff.staffName} — ${range}</span> <span class="badge ${l.status}">${l.status}</span>`;
+      el.appendChild(row);
+    });
+  });
+}
+
+async function submitLeaveRange() {
+  const msg = document.getElementById('leave-msg');
+  const staffId = document.getElementById('leave-staff').value;
+  const reason = document.getElementById('leave-reason').value;
+  if (!staffId || !leaveStart || !leaveEndDate) {
+    msg.className = 'msg error'; msg.textContent = 'Select the start day and end day on the calendar first (same day twice = one day).';
+    return;
+  }
+  const res = await fetch(API + '/api/owner/leave', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: parseInt(staffId), date: leaveStart, endDate: leaveEndDate || leaveStart, reason, reportedByManager: true })
+  }).then(r => r.json());
+  if (res.leaveId || res.staff) {
+    msg.className = 'msg success'; msg.textContent = 'Leave reported (' + leaveStart + ' → ' + leaveEndDate + ') — approve it below to activate.';
+    leaveStart = null; leaveEndDate = null; updateLeaveLabel();
+    renderLeaveList();
+  } else {
+    msg.className = 'msg error'; msg.textContent = res.error || 'Failed.';
+  }
+}
+
+async function decideLeave(id, status) {
+  await fetch(API + `/api/owner/leave/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  renderLeaveList();
+}
+
+async function loadReviews() {
+  const data = await fetch(API + `/api/manager/reviews/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('reviews-list');
+  el.innerHTML = '';
+  data.forEach(r => {
+    el.insertAdjacentHTML('beforeend',
+      `<div style="padding:8px 0;border-bottom:1px solid var(--border)">
+        <b>${r.customer}</b> <span style="color:var(--secondary)">${'★'.repeat(r.rating)}${'☆'.repeat(5-r.rating)}</span>
+        <span class="muted" style="font-size:.75rem">${r.date}</span>
+        <div class="muted">${r.comment}</div></div>`);
+  });
+}
+
+async function loadServicesPage() {
+    if (!state.user || state.user.role !== 'BusinessOwner') return;
+    if (!ownerBiz) {
+      // fetch only what's needed for this page instead of the whole dashboard
+      ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+      if (ownerBiz.error) return;
+    }
+    await loadOwnerServices();
+    loadPromotions();
+    loadOngoingPromotions();
+  }
+
+  async function loadOngoingPromotions() {
+    const el = document.getElementById('ongoing-promo-list');
+    if (!el || !ownerBiz) return;
+    const promos = await fetch(API + `/api/owner/promotions?ownerId=${state.user.userId}`).then(r => r.json());
+    const mine = promos; // already scoped server-side to this owner's business
+    const today = new Date().toISOString().slice(0, 10);
+    const active = mine.filter(p => p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today));
+    const ended = mine.filter(p => !(p.status === 'ACTIVE' && (!p.expiryDate || p.expiryDate >= today)));
+    el.innerHTML = active.length ? '' : '<p class="muted">No ongoing promotions — create one above so customers see your offers.</p>';
+    active.forEach(p => {
+      el.insertAdjacentHTML('beforeend', `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+        <div><b class="promo-title">${p.title}</b> <span class="badge ACTIVE">ONGOING</span><br>
+        <span class="muted">${p.description || ''} · valid until ${p.expiryDate || '—'}</span></div></div>`);
+    });
+    ended.slice(-4).forEach(p => {
+      el.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;opacity:.6"><b>${p.title}</b> <span class="badge ${p.status}">${p.status}</span> <span class="muted" style="font-size:.8rem">${p.expiryDate ? 'ended ' + p.expiryDate : ''}</span></div>`);
+    });
+  }
+
+  async function loadOwnerMgr() {
+  renderLeaveMiniCalendar();
+  if (!state.user || state.user.role !== 'BusinessOwner') return;
+  if (!ownerBiz) await loadDashboardData();
+  loadOwnerServices();
+  loadStaffAndServiceFilters();
+  await loadOwnerBookings();
+  renderCalendar();
+  loadReviews();
+}
+
+function changeMonth(delta) {
+  calMonth += delta;
+  if (calMonth < 0) { calMonth = 11; calYear--; }
+  if (calMonth > 11) { calMonth = 0; calYear++; }
+  renderCalendar();
+}
+
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function filteredBookings() {
+  const staffF = document.getElementById('cal-filter-staff').value;
+  const svcF = document.getElementById('cal-filter-service').value;
+  return ownerBookings.filter(a => {
+    if (a.status === 'CANCELLED') return false;
+    if (staffF && (!a.staff || String(a.staff.staffId) !== staffF)) return false;
+    if (svcF && (!a.service || String(a.service.serviceId) !== svcF)) return false;
+    return true;
+  });
+}
+
+function renderCalendar() {
+  document.getElementById('cal-label').textContent = MONTHS[calMonth] + ' ' + calYear;
+  const first = new Date(calYear, calMonth, 1);
+  const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7; // Monday-first
+  const bookings = filteredBookings();
+
+  const perDay = {};
+  bookings.forEach(a => {
+    const d = a.appointmentDate;
+    if (d.startsWith(`${calYear}-${String(calMonth+1).padStart(2,'0')}`)) {
+      perDay[d] = (perDay[d] || 0) + 1;
+    }
+  });
+  const maxPerDay = Math.max(1, ...Object.values(perDay));
+
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const count = perDay[dateStr] || 0;
+    const dayClass = count >= maxPerDay && count > 0
+      ? 'owner-calendar-full'
+      : count > 0 ? 'owner-calendar-has-bookings' : '';
+    let bg = '#fff', border = 'var(--border)';
+    if (count >= maxPerDay && count > 0) { bg = '#fee2e2'; border = '#fca5a5'; }
+    else if (count > 0) { bg = '#dcfce7'; border = '#86efac'; }
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    const selCls = ownerSelectedDay === dateStr ? 'my-day-selected' : '';
+    html += `<div data-date="${dateStr}" class="${selCls} ${dayClass}" onclick="ownerSelectedDay='${dateStr}'; document.querySelectorAll('#calendar [data-date]').forEach(c=>c.classList.toggle('my-day-selected', c.dataset.date===ownerSelectedDay)); showDay('${dateStr}'); if (typeof leaveClick==='function') leaveClick('${dateStr}');" style="cursor:pointer;min-height:52px;padding:4px;background:${bg};border:1px solid ${border};border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.7rem">${count} booking${count>1?'s':''}</div>` : ''}</div>`;
+  }
+  html += '</div>';
+  document.getElementById('calendar').innerHTML = html;
+}
+
+let ownerSelectedDay = null;
+let statusTabFilter = 'ALL';
+function setStatusTab(btn) {
+  document.querySelectorAll('.status-tab').forEach(b => {
+    const active = b === btn;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-pressed', String(active));
+  });
+  statusTabFilter = btn.dataset.f;
+  renderUnassigned();
+  renderStatusList();
+}
+
+function toggleStatusList() {
+  const el = document.getElementById('status-list');
+  const btn = document.getElementById('status-toggle');
+  const hidden = el.style.display === 'none';
+  el.style.display = hidden ? '' : 'none';
+  btn.textContent = hidden ? 'Hide' : 'Show';
+}
+
+function renderStatusList() {
+  const el = document.getElementById('status-list');
+  if (!el) return;
+  const list = ownerBookings.filter(a => statusTabFilter === 'ALL' || a.status === statusTabFilter);
+  el.innerHTML = list.length ? '' : '<p class="muted">Nothing in this category.</p>';
+  list.slice(0, 15).forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <span class="muted">(${a.customer ? a.customer.fullName : ''})</span> <span class="badge ${a.status}">${a.status}</span></div>`;
+    el.appendChild(row);
+  });
+}
+
+let leaveStart = null;
+function updateLeaveLabel() {
+  const el = document.getElementById('leave-range-label');
+  if (el) el.textContent = 'Range: ' + (leaveStart ? (leaveEndDate ? leaveStart + ' → ' + leaveEndDate : leaveStart + ' (click end day, or same day again for single day)') : 'none selected');
+}
+let leaveEndDate = null;
+function renderLeaveMiniCalendar() {
+  const el = document.getElementById('leave-mini-calendar');
+  if (!el) return;
+  const first = new Date(leaveCalYear, leaveCalMonth, 1);
+  const daysInMonth = new Date(leaveCalYear, leaveCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="leaveCalChange(-1)">◀</button>'
+    + '<b>' + LEAVEMONTHS[leaveCalMonth] + ' ' + leaveCalYear + '</b>'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="leaveCalChange(1)">▶</button></div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += '<div class="muted" style="text-align:center;font-weight:600;font-size:.7rem">' + d + '</div>';
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = leaveCalYear + '-' + String(leaveCalMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    const isStart = dateStr === leaveStart;
+    const isEnd = dateStr === leaveEndDate && leaveEndDate !== leaveStart;
+    const inRange = leaveStart && leaveEndDate && dateStr > leaveStart && dateStr < leaveEndDate;
+    const singleDay = leaveSingleDay && leaveStart === dateStr && leaveEndDate === dateStr;
+    const cls = singleDay ? 'leave-day-single' : (isStart || isEnd) ? 'leave-day-endpoint' : (inRange ? 'leave-day-middle' : 'leave-day-normal');
+    html += `<div class="${cls}" onclick="leaveClick('${dateStr}');renderLeaveMiniCalendar();" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;border-radius:5px;font-size:.8rem">${day}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+let leaveCalYear = new Date().getFullYear();
+let leaveCalMonth = new Date().getMonth();
+const LEAVEMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function leaveCalChange(d) {
+  leaveCalMonth += d;
+  if (leaveCalMonth < 0) { leaveCalMonth = 11; leaveCalYear--; }
+  if (leaveCalMonth > 11) { leaveCalMonth = 0; leaveCalYear++; }
+  renderLeaveMiniCalendar();
+}
+
+let leaveSingleDay = false;
+function leaveClick(dateStr) {
+  if (!leaveStart || (leaveStart && leaveEndDate)) {
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
+  } else if (dateStr === leaveStart && !leaveSingleDay) {
+    // second click on same day = SINGLE day off → amber state, not maroon endpoint
+    leaveEndDate = dateStr;
+    leaveSingleDay = true;
+    updateLeaveLabel();
+    renderLeaveMiniCalendar();
+    return;
+  } else if (dateStr === leaveStart && leaveSingleDay) {
+    // third click on the same day: reset back to a fresh start (amber gone)
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
+    updateLeaveLabel();
+    renderLeaveMiniCalendar();
+    return;
+  } else if (dateStr > leaveStart) {
+    leaveEndDate = dateStr;
+    leaveSingleDay = false;
+  } else {
+    leaveStart = dateStr; leaveEndDate = null; leaveSingleDay = false;
+  }
+  updateLeaveLabel();
+  renderLeaveMiniCalendar();
+}
+
+function showDay(dateStr) {
+  if (dateStr) lastDayShown = dateStr;
+  const el = document.getElementById('day-detail');
+  if (!dateStr) { el.innerHTML = ''; return; }
+  const bookings = filteredBookings().filter(a => a.appointmentDate === dateStr)
+    .sort((x, y) => x.startTime.localeCompare(y.startTime));
+  if (!bookings.length) {
+    el.innerHTML = `<p class="muted">No bookings on ${dateStr} with the current filters.</p>
+      <button class="secondary" onclick="closeDay()">Close</button>`;
+    return;
+  }
+  let html = `<b>Bookings on ${dateStr}:</b>`;
+  bookings.forEach(a => {
+    html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      with ${a.staff ? a.staff.staffName : 'unassigned'}<br>
+      <span class="muted">${a.customer ? a.customer.fullName : ''} · #${a.appointmentId}</span>
+      <span class="badge ${a.status}">${a.status}</span></div>
+      <div>${a.status === 'BOOKED' ? `
+        <button onclick="openAssign(${a.appointmentId}, ${a.staff ? a.staff.staffId : 'null'})">${a.staff ? 'Re-assign' : 'Assign'}</button>
+        <button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI</button>
+        ${slotPassed(a) ? `
+        <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
+        <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>`
+        : '<span class="muted" style="font-size:.75rem">completable after ' + (a.endTime || a.startTime).slice(0,5) + '</span>'}
+        <button class="danger" onclick="openReschedule(${a.appointmentId})">Can't attend → reschedule</button>` : ''}
+      </div></div>`;
+  });
+  html += '<button class="secondary" style="margin-top:8px" onclick="closeDay()">Close</button>';
+  el.innerHTML = html;
+}
+
+let lastDayShown = '';
+function closeDay() { lastDayShown = ''; document.getElementById('day-detail').innerHTML = ''; }
+
+async function setBookingStatus(id, status) {
+  await fetch(API + `/api/owner/bookings/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  });
+  await loadOwnerBookings();
+  renderCalendar();
+  showDay(lastDayShown);
+}
+
+
+// ---------- staff portal ----------
+async function loadStaffPortal() {
+  if (!state.user || state.user.role !== 'StaffAccount') return;
+  renderUnavailCalendar();
+  const me = await fetch(API + `/api/staff/me/${state.user.userId}`).then(r => r.json());
+  document.getElementById('staff-hello').textContent = `My schedule — ${me.name} (${me.rank})`;
+  loadMyAvailability();
+  loadMySchedule();
+}
+
+// unavailability range selection state
+let unavailStart = null;
+let unavailEnd = null;
+let unavailCalYear = new Date().getFullYear();
+let unavailCalMonth = new Date().getMonth();
+const UNMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function unavailModeChanged() {
+  const custom = document.querySelector('input[name="unavail-mode"]:checked').value === 'custom';
+  document.getElementById('unavail-time-fields').classList.toggle('hidden', !custom);
+}
+
+let unavailSingleDay = false;
+function unavailClick(dateStr) {
+  if (!unavailStart || (unavailStart && unavailEnd)) {
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
+  } else if (dateStr === unavailStart && !unavailSingleDay) {
+    // second click on same day = take just that one day off (distinct colour)
+    unavailEnd = dateStr;
+    unavailSingleDay = true;
+  } else if (dateStr === unavailStart && unavailSingleDay) {
+    // third click: deselect back to a fresh start (yellow/normal again)
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
+  } else if (dateStr > unavailStart) {
+    unavailEnd = dateStr;
+  } else {
+    unavailStart = dateStr; unavailEnd = null; unavailSingleDay = false;
+  }
+  renderUnavailCalendar();
+}
+
+function unavailCalChange(d) {
+  unavailCalMonth += d;
+  if (unavailCalMonth < 0) { unavailCalMonth = 11; unavailCalYear--; }
+  if (unavailCalMonth > 11) { unavailCalMonth = 0; unavailCalYear++; }
+  renderUnavailCalendar();
+}
+
+function renderUnavailCalendar() {
+  const el = document.getElementById('unavail-mini-calendar');
+  if (!el) return;
+  const label = document.getElementById('unavail-range-label');
+  if (label) label.textContent = 'Range: ' + (unavailStart ? (unavailEnd ? unavailStart + ' → ' + unavailEnd : unavailStart + ' (click end day, or same day again)') : 'none selected');
+  const first = new Date(unavailCalYear, unavailCalMonth, 1);
+  const daysInMonth = new Date(unavailCalYear, unavailCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:flex;gap:6px;align-items:center;margin-bottom:6px">'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="unavailCalChange(-1)">◀</button>'
+    + '<b>' + UNMONTHS[unavailCalMonth] + ' ' + unavailCalYear + '</b>'
+    + '<button type="button" class="secondary" style="padding:2px 8px" onclick="unavailCalChange(1)">▶</button></div>';
+  html += '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += '<div class="muted" style="text-align:center;font-weight:600;font-size:.7rem">' + d + '</div>';
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = unavailCalYear + '-' + String(unavailCalMonth+1).padStart(2,'0') + '-' + String(day).padStart(2,'0');
+    let bg = '#fff', border = 'var(--border)', color = 'var(--text)';
+    const isEndpoint = unavailStart === dateStr || (unavailEnd && unavailEnd === dateStr);
+    const inRange = unavailStart && unavailEnd && dateStr > unavailStart && dateStr < unavailEnd;
+    const isSelectedDay = unavailSingleDay && dateStr === unavailStart;
+    const dayClass = isSelectedDay ? 'unavail-single-day' : isEndpoint ? 'unavail-range-endpoint' : inRange ? 'unavail-range-middle' : '';
+    if (isSelectedDay) { bg = 'var(--warning)'; color = '#fff'; border = '#a86f1c'; }
+    else if (isEndpoint) { bg = 'var(--primary)'; color = '#fff'; border = 'var(--primary)'; }
+    else if (inRange) { bg = '#f3e3e9'; border = 'var(--secondary)'; }
+    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="unavailClick('${dateStr}')" style="cursor:pointer;min-height:36px;display:flex;align-items:center;justify-content:center;background:${bg};border:1px solid ${border};border-radius:5px;color:${color};font-size:.8rem">${day}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+
+async function withdrawUnavailable(id) {
+  if (!confirm('Withdraw this day-off request? It will be removed before the manager reviews it.')) return;
+  const res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' }).then(r => r.json());
+  if (res.withdrawn) { loadMyAvailability(); }
+  else alert(res.error || 'Failed to withdraw');
+}
+
+function addUnavailable() {
+  const msg = document.getElementById('avail-list');
+  if (!unavailStart || !unavailEnd) {
+    msg.className = 'msg error'; msg.textContent = 'Select the range on the calendar first.';
+    return;
+  }
+  const mode = document.querySelector('input[name="unavail-mode"]:checked').value;
+  const customTime = mode === 'custom'
+    ? (document.getElementById('unavail-from').value + '-' + document.getElementById('unavail-to').value)
+    : null;
+  if (mode === 'custom' && (!document.getElementById('unavail-from').value || !document.getElementById('unavail-to').value)) {
+    msg.className = 'msg error'; msg.textContent = 'Enter from/to time for custom mode.';
+    return;
+  }
+  const reason = document.getElementById('avail-reason').value || 'Unavailable';
+  // styled confirmation popup: shows reason, dates and time before submitting
+  const rangeText = unavailStart === unavailEnd ? unavailStart : unavailStart + ' → ' + unavailEnd;
+  document.getElementById('confirm-range').textContent = rangeText;
+  document.getElementById('confirm-time').textContent = customTime ? customTime : 'Whole day';
+  document.getElementById('confirm-reason').textContent = reason;
+  document.getElementById('unavail-confirm').classList.remove('hidden');
+}
+
+async function confirmUnavailable() {
+  const msg = document.getElementById('avail-list');
+  const mode = document.querySelector('input[name="unavail-mode"]:checked').value;
+  let reason = document.getElementById('avail-reason').value || 'Unavailable';
+  if (mode === 'custom') {
+    reason = reason + ' (off ' + document.getElementById('unavail-from').value + '-' + document.getElementById('unavail-to').value + ')';
+  } else {
+    reason = reason + ' (whole day)';
+  }
+  const res = await fetch(API + '/api/staff/unavailable', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: await myStaffId(), date: unavailStart, endDate: unavailEnd, reason })
+  }).then(r => r.json());
+  document.getElementById('unavail-confirm').classList.add('hidden');
+  msg.insertAdjacentHTML('afterbegin', '<div class="badge PENDING">Submitted: ' + res.date + (res.endDate && res.endDate !== res.date ? ' → ' + res.endDate : '') + ' — awaiting manager approval</div> ');
+  unavailStart = null; unavailEnd = null; unavailSingleDay = false;
+  renderUnavailCalendar();
+  loadMyAvailability();
+}
+
+function cancelUnavailable() {
+  document.getElementById('unavail-confirm').classList.add('hidden');
+}
+
+let myStaffIdCache = null;
+async function myStaffId() {
+  if (myStaffIdCache) return myStaffIdCache;
+  const me = await fetch(API + `/api/staff/me/${state.user.userId}`).then(r => r.json());
+  myStaffIdCache = me.staffId;
+  return me.staffId;
+}
+
+async function loadMyAvailability() {
+  const staffId = await myStaffId();
+  const data = await fetch(API + `/api/staff/unavailable/${staffId}`).then(r => r.json());
+  const el = document.getElementById('avail-list');
+  el.innerHTML = data.length ? '' : '<p class="muted">No unavailable days reported — you are expected at work every business day. 🎉</p>';
+  data.slice().reverse().forEach(l => {
+    const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
+    const withdraw = l.status === 'PENDING' ? ` <button class="danger" style="padding:2px 10px;font-size:.75rem" onclick="withdrawUnavailable(${l.leaveId})">Withdraw</button>` : '';
+    el.insertAdjacentHTML('beforeend',
+      `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">
+        <div><b>${range}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>
+        <div>${withdraw}</div></div>`);
+  });
+}
+
+let sCalYear = new Date().getFullYear();
+let sCalMonth = new Date().getMonth();
+let myAppointments = [];
+const SMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+function staffCalChange(d) {
+  sCalMonth += d;
+  if (sCalMonth < 0) { sCalMonth = 11; sCalYear--; }
+  if (sCalMonth > 11) { sCalMonth = 0; sCalYear++; }
+  renderStaffCalendar();
+}
+
+async function loadMySchedule() {
+  const statusRank = s2 => s2 === 'BOOKED' ? 0 : s2 === 'RESCHEDULED' ? 1 : s2 === 'COMPLETED' ? 2 : s2 === 'NO_SHOW' ? 3 : 4;
+  myAppointments = await fetch(API + `/api/staff/schedule/${state.user.userId}`).then(r => r.json());
+  myAppointments.sort((x, y) => {
+    const rx = statusRank(x.status), ry = statusRank(y.status);
+    if (rx !== ry) return rx - ry;
+    return `${x.appointmentDate}T${x.startTime}`.localeCompare(`${y.appointmentDate}T${y.startTime}`);
+  });
+  renderStaffCalendar();
+}
+
+function renderStaffCalendar() {
+  document.getElementById('staff-cal-label').textContent = SMONTHS[sCalMonth] + ' ' + sCalYear;
+  const el = document.getElementById('staff-calendar');
+  const first = new Date(sCalYear, sCalMonth, 1);
+  const daysInMonth = new Date(sCalYear, sCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  const prefix = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}`;
+  const perDay = {};
+  myAppointments.filter(a => a.status !== 'CANCELLED').forEach(a => {
+    if (a.appointmentDate.startsWith(prefix)) {
+      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { count:0, completed:0 };
+      perDay[a.appointmentDate].count++;
+      if (a.status === 'COMPLETED' || a.status === 'NO_SHOW') perDay[a.appointmentDate].completed++;
+    }
+  });
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const todayStr = new Date().toISOString().slice(0, 10);
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${sCalYear}-${String(sCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const info = perDay[dateStr] || { count:0, completed:0 };
+    const count = info.count;
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    const selCls = staffSelectedDay === dateStr ? 'my-day-selected' : '';
+    const dayClass = count > 0 && info.completed === count ? 'staff-calendar-completed' : count > 0 ? 'staff-calendar-has-appointments' : '';
+    html += `<div data-date="${dateStr}" class="${selCls} ${dayClass}" onclick="staffDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${count > 0 ? `<div class="muted" style="font-size:.65rem">${count} appt${count>1?'s':''}</div>` : ''}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// is a slot finishable? only after its end time has passed
+function slotPassed(a) {
+  const end = LocalDateTimeStub(a);
+  return end <= Date.now();
+}
+function LocalDateTimeStub(a) {
+  const t = (a.endTime || a.startTime || '09:00').slice(0, 5).split(':');
+  return new Date(a.appointmentDate + 'T' + t[0] + ':' + t[1]).getTime();
+}
+
+let staffSelectedDay = null;
+function staffDay(dateStr) {
+  const el = document.getElementById('staff-day-detail');
+  // remember selection; class-based highlight survives re-renders
+  staffSelectedDay = dateStr;
+  document.querySelectorAll('#staff-calendar [data-date]').forEach(cell => {
+    cell.classList.toggle('my-day-selected', cell.dataset.date === staffSelectedDay);
+  });
+  const list = myAppointments.filter(a => a.appointmentDate === dateStr && a.status !== 'CANCELLED');
+  if (!list.length) { el.innerHTML = `<p class="muted">No appointments on ${dateStr}.</p>`; return; }
+  let html = `<b>${dateStr}:</b>`;
+  list.forEach(a => {
+    const passed = slotPassed(a);
+    html += `<div class="staff-appointment-row">
+      <div class="staff-appointment-info"><b>${a.startTime.slice(0,5)}</b>${a.endTime ? '–' + a.endTime.slice(0,5) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
+      <div class="staff-appointment-actions">
+        ${a.status === 'BOOKED' && passed ? `<button onclick="staffComplete(${a.appointmentId})">Complete</button>
+        <button class="danger" onclick="staffNoShow(${a.appointmentId})">No-show</button>` : ''}
+        ${a.status === 'BOOKED' && !passed ? `<span class="muted" style="font-size:.78rem">completable after ${(a.endTime || a.startTime).slice(0,5)}</span>` : ''}
+        ${a.status === 'COMPLETED' ? `<button class="secondary" onclick="openStaffReport(${a.appointmentId})">📝 Report</button>` : ''}
+        <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button>
+      </div></div>`;
+  });
+  el.innerHTML = html;
+}
+
+function staffComplete(id) {
+  completeStatus(id, 'COMPLETED', loadMySchedule);
+}
+function staffNoShow(id) {
+  completeStatus(id, 'NO_SHOW', loadMySchedule);
+}
+async function completeStatus(id, status, refresh) {
+  const res = await fetch(API + `/api/owner/bookings/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status })
+  }).then(r => r.json());
+  if (res.error) { alert(res.error); return; }
+  refresh();
+}
+
+// staff incident report for a completed appointment
+let reportApptId = null;
+function openStaffReport(id) {
+  reportApptId = id;
+  document.getElementById('staff-report-dialog').classList.remove('hidden');
+  document.getElementById('staff-report-msg').className = 'msg';
+}
+
+async function submitStaffReport() {
+  const msg = document.getElementById('staff-report-msg');
+  const text = document.getElementById('staff-report-text').value.trim();
+  if (!text) { msg.className = 'msg error'; msg.textContent = 'Describe what happened first.'; return; }
+  // reports go to the manager as a REVIEW-type notification? No — as SYSTEM note on the business
+  const a = myAppointments.find(x => x.appointmentId === reportApptId);
+  const bizId = a && a.service && a.service.business ? a.service.business.businessId : null;
+  if (!bizId) { msg.className = 'msg error'; msg.textContent = 'Cannot resolve business.'; return; }
+  // reuse recommendation endpoint as report channel is wrong; use notifications via leave API? simplest: POST to manager notifications is not public.
+  // Store as a leave-style report is also wrong. Use the AI recommendation store with type REPORT:
+  const res = await fetch(API + '/api/manager/recommendations', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: bizId, type: 'REPORT: appt #' + reportApptId, content: text, reason: 'Filed by staff after completed appointment' })
+  }).then(r => r.json());
+  if (res.recommendationId || res.status) {
+    document.getElementById('staff-report-dialog').classList.add('hidden');
+    document.getElementById('staff-report-text').value = '';
+    alert('Report filed — the manager can see it in the Dashboard recommendations list.');
+  } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
+}
+
+async function showAppointmentDetail(id) {
+  const a = await fetch(API + `/api/staff/appointment/${id}`).then(r => r.json());
+  document.getElementById('staff-detail-card').classList.remove('hidden');
+  document.getElementById('staff-detail').innerHTML = `<p><b>Service:</b> ${a.service ? a.service.serviceName : ''}</p>
+    <p><b>Date & time:</b> ${a.appointmentDate} at ${a.startTime.slice(0,5)}</p>
+    <p><b>Customer:</b> ${a.customer ? a.customer.fullName : 'unknown'}</p>
+    <p><b>Contact:</b> ${a.customer && a.customer.phoneNumber ? a.customer.phoneNumber : 'not provided'}</p>
+    <p><b>Email:</b> ${a.customer ? a.customer.email : ''}</p>
+    <p><b>Status:</b> <span class="badge ${a.status}">${a.status}</span></p>`;
+}
+
+// ---------- analytics, today, notifications, recommendations ----------
+async function loadAnalytics() {
+  const d = await fetch(API + `/api/manager/analytics/${state.user.userId}`).then(r => r.json());
+  document.getElementById('stat-revenue').textContent = 'RM ' + (d.revenue || 0).toFixed(0);
+  document.getElementById('stat-bookings').textContent = d.totalBookings || 0;
+  document.getElementById('stat-promos').textContent = d.activePromotions || 0;
+  document.getElementById('stat-rating').textContent = (d.avgRating || 0) + ' ★';
+  const target = d.monthlySalesTarget || 0;
+  const pct = target > 0 ? Math.min(100, Math.round((d.revenue || 0) / target * 100)) : 0;
+  document.getElementById('sales-bar').style.width = pct + '%';
+  document.getElementById('sales-bar-label').textContent =
+    `RM ${(d.revenue || 0).toFixed(0)} of RM ${target.toFixed(0)} target (${pct}%)`;
+}
+
+async function editTarget() {
+  const cur = ownerBiz.monthlySalesTarget || 0;
+  const val = prompt('New monthly sales target (RM):', cur);
+  if (val === null) return;
+  await fetch(API + `/api/manager/sales-target/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ monthlySalesTarget: parseFloat(val) || 0 })
+  });
+  ownerBiz.monthlySalesTarget = parseFloat(val) || 0;
+  loadAnalytics();
+}
+
+async function loadToday() {
+  const data = await fetch(API + `/api/manager/today/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('today-list');
+  document.getElementById('today-count').textContent = '(' + data.length + ')';
+  el.innerHTML = data.length ? '' : '<p class="muted">No appointments today — enjoy the quiet! 🍵</p>';
+  if (!data.length) return;
+  data.forEach(a => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''} with ${a.staff ? a.staff.staffName : 'unassigned'}
+      <br><span class="muted">${a.customer ? a.customer.fullName : ''}</span> <span class="badge ${a.status}">${a.status}</span></div>`;
+    el.appendChild(row);
+  });
+}
+
+async function loadNotifications() {
+  const d = await fetch(API + `/api/manager/notifications/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('notif-list');
+  const unreadBadge = document.getElementById('notif-unread');
+  if (unreadBadge) unreadBadge.textContent = d.unread > 0 ? d.unread : '';
+  el.innerHTML = (d.items || []).length ? '' : '<p class="muted">No notifications.</p>';
+  (d.items || []).slice(0, 8).forEach(n => {
+    el.insertAdjacentHTML('beforeend',
+      `<div style="padding:6px 0;border-bottom:1px solid var(--border);opacity:${n.read ? 0.6 : 1}">
+        <b>${n.title}</b> <span class="badge">${n.type}</span> <span class="muted" style="font-size:.75rem">${(n.createdAt || '').slice(0, 16).replace('T', ' ')}</span>
+        <div class="muted">${n.message}</div></div>`);
+  });
+}
+
+async function markAllRead() {
+  await fetch(API + '/api/manager/notifications/mark-read', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ ownerId: state.user.userId })
+  });
+  loadNotifications();
+}
+
+async function generateStoredRec() {
+  const res = await fetch(API + `/api/owner/marketing-suggest/${ownerBiz.businessId}`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ instruction: 'suggest one promotion idea for this month' })
+  }).then(r => r.json());
+  if (res.title) {
+    await fetch(API + '/api/manager/recommendations', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ businessId: ownerBiz.businessId, type: 'PROMO', content: res.title + ' — ' + res.content, reason: res.reason })
+    });
+    loadRecommendations();
+  } else { alert(res.error || 'AI unavailable'); }
+}
+
+async function loadRecommendations() {
+  const data = await fetch(API + `/api/manager/recommendations/${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('rec-list');
+  el.innerHTML = data.length ? '' : '<p class="muted">No recommendations yet — generate one above.</p>';
+  data.forEach(r => {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<b>${r.suggestedContent.slice(0, 80)}</b> <span class="badge ${r.status}">${r.status}</span>
+      <div class="muted">💡 ${r.reason || ''}</div>
+      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="approveRec(${r.recommendationId})">✅ Approve → auto-draft promo</button>
+      <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>` : ''}`;
+    el.appendChild(row);
+  });
+}
+
+function viewRecDetail() {
+  const ed = document.getElementById('rec-detail-editor');
+  if (ed) ed.classList.toggle('hidden');
+}
+
+function applyRecEdits() {
+  if (!lastSuggestion) return;
+  lastSuggestion.title = document.getElementById('rec-edit-title').value;
+  lastSuggestion.content = document.getElementById('rec-edit-content').value;
+  lastSuggestion.applicableDay = document.getElementById('rec-edit-day').value || 'Any day';
+  const from = document.getElementById('rec-edit-from').value, to = document.getElementById('rec-edit-to').value;
+  lastSuggestion.applicableTime = (from && to) ? from + '-' + to : 'Any time';
+  document.getElementById('promo-title').textContent = lastSuggestion.title;
+  document.getElementById('promo-content').textContent = lastSuggestion.content;
+  document.getElementById('promo-day').textContent = lastSuggestion.applicableDay;
+  document.getElementById('promo-when').textContent = lastSuggestion.applicableTime;
+  document.getElementById('rec-detail-editor').classList.add('hidden');
+}
+
+async function approveRec(id) {
+  const res = await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
+  if (res.approved) { alert('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
+}
+
+async function rejectRec(id) {
+  await fetch(API + `/api/manager/recommendations/${id}/reject`, { method: 'POST' });
+  loadRecommendations();
+}
+
+// ---------- manager: assign & reschedule ----------
+let rescheduleTarget = null;
+
+function openAssign(appointmentId, currentStaffId) {
+  const sel = document.getElementById('cal-filter-staff');
+  const dialog = document.getElementById('assign-dialog');
+  document.getElementById('assign-title').textContent = (currentStaffId ? 'Re-assign staff' : 'Assign staff') + ' for booking #' + appointmentId;
+  const assignSel = document.getElementById('assign-staff-select');
+  assignSel.innerHTML = '<option value="">Unassigned</option>' + sel.innerHTML;
+  if (currentStaffId) assignSel.value = String(currentStaffId);
+  dialog.classList.remove('hidden');
+  dialog.dataset.appointmentId = appointmentId;
+}
+
+async function confirmAssign() {
+  const dialog = document.getElementById('assign-dialog');
+  const id = dialog.dataset.appointmentId;
+  const staffId = document.getElementById('assign-staff-select').value || null;
+  await fetch(API + `/api/owner/bookings/${id}/assign`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ staffId: staffId ? parseInt(staffId) : null })
+  });
+  dialog.classList.add('hidden');
+  await loadOwnerBookings();
+  renderCalendar();
+  if (lastDayShown) showDay(lastDayShown);
+}
+
+function openReschedule(appointmentId) {
+  rescheduleTarget = appointmentId;
+  document.getElementById('reschedule-dialog').classList.remove('hidden');
+  document.getElementById('reschedule-msg').className = 'msg';
+}
+
+async function confirmReschedule() {
+  const msg = document.getElementById('reschedule-msg');
+  const newDate = document.getElementById('reschedule-date').value;
+  const newTime = document.getElementById('reschedule-time').value;
+  const note = document.getElementById('reschedule-note').value;
+  if (!newDate || !newTime) { msg.className = 'msg error'; msg.textContent = 'Pick a new date and time.'; return; }
+  const res = await fetch(API + `/api/owner/bookings/${rescheduleTarget}/reschedule`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newDate, newTime, note })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    document.getElementById('reschedule-dialog').classList.add('hidden');
+    alert('Customer should be informed:\n\n' + body.customerMessage);
+    await loadOwnerBookings();
+    renderCalendar();
+    if (lastDayShown) showDay(lastDayShown);
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Failed.';
+  }
+}
+
+// ---------- AI marketing ----------
+let lastSuggestion = null;
+
+async function suggestPromotion() {
+  const msg = document.getElementById('promo-msg');
+  msg.className = 'msg';
+  const btn = event.target;
+  btn.textContent = 'Thinking...';
+  try {
+    const res = await fetch(API + `/api/owner/marketing-suggest/${ownerBiz.businessId}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ instruction: document.getElementById('promo-instruction').value || 'attract more customers' })
+    });
+    const body = await res.json();
+    if (!res.ok) throw new Error(body.error || 'AI failed');
+    lastSuggestion = body;
+    document.getElementById('promo-title').textContent = body.title || 'Promotion';
+    document.getElementById('promo-content').textContent = body.content || '';
+    document.getElementById('promo-time').textContent = body.recommendedTime || '—';
+    document.getElementById('promo-day').textContent = body.applicableDay || 'Any day';
+    document.getElementById('promo-when').textContent = body.applicableTime || 'Any time';
+    lastSuggestion = body;
+    const ed = document.getElementById('rec-detail-editor');
+    if (ed && body.title) {
+      document.getElementById('rec-edit-title').value = body.title || '';
+      document.getElementById('rec-edit-content').value = body.content || '';
+      const day = (body.applicableDay || '').replace(/s$/i, '');
+      const sel = document.getElementById('rec-edit-day');
+      [...sel.options].forEach(o => { if (o.value.toLowerCase() === day.toLowerCase()) sel.value = o.value; });
+      if (body.applicableTime && body.applicableTime.includes('-')) {
+        document.getElementById('rec-edit-from').value = body.applicableTime.split('-')[0].trim();
+        document.getElementById('rec-edit-to').value = body.applicableTime.split('-')[1].trim();
+      }
+    }
+    document.getElementById('promo-reason').textContent = body.reason || '';
+    document.getElementById('promo-result').style.display = 'block';
+    loadPromotions();
+  } catch (e) {
+    msg.className = 'msg error'; msg.textContent = e.message;
+  } finally {
+    btn.textContent = 'Generate promotion idea';
+  }
+}
+
+async function approvePromotion() {
+  if (!lastSuggestion) return;
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const res = await fetch(API + '/api/owner/promotions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title: lastSuggestion.title,
+      description: lastSuggestion.content + ' | Applicable: ' + (lastSuggestion.applicableDay || 'Any day') + ' ' + (lastSuggestion.applicableTime && lastSuggestion.applicableTime !== 'Any time' ? lastSuggestion.applicableTime : ''),
+      discountValue: 0, startDate: today, expiryDate: nextMonth })
+  });
+  if (res.ok) {
+    document.getElementById('promo-result').style.display = 'none';
+    document.getElementById('promo-msg').className = 'msg success';
+    document.getElementById('promo-msg').textContent = 'Promotion published!';
+    loadPromotions();
+  }
+}
+
+function mpRestrictionChanged() {}
+document.addEventListener('change', e => {
+  if (e.target && e.target.id === 'mp-restriction') {
+    const v = e.target.value;
+    document.getElementById('mp-rule-fields').style.display = v === 'none' ? 'none' : 'block';
+    document.getElementById('mp-time-wrap').style.display = v === 'daytime' ? 'flex' : 'none';
+  }
+});
+
+async function createPromoManually() {
+  const msg = document.getElementById('mp-msg');
+  const title = document.getElementById('mp-title').value;
+  const start = document.getElementById('mp-start').value;
+  const expiry = document.getElementById('mp-expiry').value;
+  if (!title || !start || !expiry) { msg.className = 'msg error'; msg.textContent = 'Title, start and expiry dates are required.'; return; }
+  const res = await fetch(API + '/api/manager/promotions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ businessId: ownerBiz.businessId,
+      title, description: document.getElementById('mp-desc').value
+        + (document.getElementById('mp-restriction').value !== 'none'
+          ? ' | Applicable: ' + document.getElementById('mp-day').value
+            + (document.getElementById('mp-restriction').value === 'daytime'
+              ? ' ' + document.getElementById('mp-from').value + '-' + document.getElementById('mp-to').value : '')
+          : ''),
+      discountValue: parseFloat(document.getElementById('mp-discount').value || '0'),
+      voucherCode: document.getElementById('mp-code').value,
+      startDate: start, expiryDate: expiry })
+  }).then(r => r.json());
+  if (res.promotionId) { msg.className = 'msg success'; msg.textContent = 'Promotion published!'; loadPromotions(); }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
+async function cancelPromo(id) {
+  await fetch(API + `/api/manager/promotions/${id}/status`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ status: 'CANCELLED' })
+  });
+  loadPromotions();
+}
+
+async function loadPromotions() {
+  const data = await fetch(API + `/api/owner/promotions?ownerId=${state.user.userId}`).then(r => r.json());
+  const el = document.getElementById('promo-list');
+  el.innerHTML = data.length ? '' : '<p class="muted">No promotions yet.</p>';
+  data.forEach(p => {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
+    row.innerHTML = `<div><b>${p.title}</b> <span class="badge">${p.status}</span><br><span class="muted">${p.description || ''}</span></div>
+      ${p.status === 'ACTIVE' ? `<button class="danger" style="padding:4px 10px;font-size:.78rem" onclick="cancelPromo(${p.promotionId})">Cancel</button>` : ''}`;
+    el.appendChild(row);
+  });
+}
+
+// ---------- browse & booking ----------
+async function loadBusinesses() {
+  // reminders + personalised feed (customer only)
+  const reminderCard = document.getElementById('reminder-card');
+  const feedCard = document.getElementById('home-feed-card');
+  if (state.user && state.user.role === 'Customer') {
+    const rem = await fetch(API + `/api/customer/reminders/${state.user.userId}`).then(r => r.json());
+    reminderCard.classList.toggle('hidden', rem.length === 0);
+    const rl = document.getElementById('reminder-list');
+    rl.innerHTML = '';
+    rem.slice(0, 3).forEach(a => {
+      rl.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
+        <b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+        <span class="muted">(${a.service && a.service.business ? a.service.business.businessName : ''})</span></div>`);
+    });
+    const [feed, publicPromotions] = await Promise.all([
+      fetch(API + `/api/customer/feed/${state.user.userId}`).then(r => r.json()),
+      fetch(API + '/api/owner/public-promotions').then(r => r.json())
+    ]);
+    feedCard.classList.toggle('hidden', feed.length === 0);
+    const hf = document.getElementById('home-feed');
+    hf.innerHTML = '';
+    feed.slice(0, 4).forEach(p => {
+      const promotion = publicPromotions.find(item =>
+        item.businessId === p.businessId && item.title === p.title);
+      hf.insertAdjacentHTML('beforeend', `<div class="card" style="min-width:220px;flex:1">
+        <div class="muted" style="font-size:.75rem">${p.businessName}</div>
+        <b class="promo-title">${p.title}</b>
+        <p class="muted" style="font-size:.85rem">${p.description.slice(0, 80)}</p>
+        ${promotion ? `<button onclick="claimVoucher(${promotion.promotionId})">Claim voucher</button>` : ''}</div>`);
+    });
+  } else {
+    reminderCard.classList.add('hidden');
+    feedCard.classList.add('hidden');
+  }
+  const data = await fetch(API + '/api/users/businesses').then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  renderBizCards(document.getElementById('business-list'), data);
+}
+
+async function renderBizCards(el, data) {
+  const favs = state.user ? await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json()).catch(() => []) : [];
+  const favIds = favs.map(x => x.businessId);
+  data.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const isFav = favIds.includes(b.businessId);
+    const img = b.imageUrl ? `<img src="${b.imageUrl}" style="width:100%;height:130px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<div style="display:flex;justify-content:space-between;align-items:start">
+      <h2>${b.businessName}</h2>
+      <button type="button" class="secondary" style="padding:4px 10px;font-size:.8rem;pointer-events:auto" onclick="event.stopPropagation();toggleFavorite(${b.businessId}, this)">${isFav ? '★ Favourited' : '☆ Favourite'}</button>
+    </div>
+      <div class="badge">${b.businessCategory}</div>
+      <p class="muted" style="margin-top:8px">${b.description || ''}</p>
+      <p class="muted" style="margin-top:6px">🕒 ${b.operatingHours || ''}</p>
+      <p style="margin-top:8px;font-size:.9rem">${b.aboutUs || ''}</p>
+      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services</button>`;
+    el.appendChild(card);
+  });
+}
+
+let currentBusinessIdVar;
+let servicesFromPage = 'browse';
+function servicesBack() {
+  showPage(servicesFromPage === 'promotions' ? 'promotions' : 'browse');
+}
+
+let selectedServiceCardId = null;
+function highlightServiceCard(serviceId) {
+  selectedServiceCardId = serviceId;
+  document.querySelectorAll('#service-list .card').forEach(c => {
+    const isSel = c.dataset.serviceId === String(serviceId);
+    c.style.outline = isSel ? '3px solid var(--primary)' : '';
+    c.style.outlineOffset = isSel ? '-2px' : '';
+    c.style.background = isSel ? 'rgba(220,171,107,.15)' : '';
+  });
+}
+
+async function loadServices(businessId, name) {
+  state.currentBusinessId = businessId;
+  state.services = await fetch(API + `/api/services/business/${businessId}`).then(r => r.json());
+  const biz = (await fetch(API + '/api/users/businesses').then(r => r.json())).find(b => b.businessId === businessId);
+  document.getElementById('service-bizinfo').textContent =
+    biz ? `${biz.description || ''} · 📍 ${biz.address || ''} · 🕒 ${biz.operatingHours || ''}` : '';
+  document.getElementById('service-title').textContent = 'Services at ' + name;
+  document.getElementById('booking-form').classList.add('hidden');
+  const el = document.getElementById('service-list');
+  el.innerHTML = '';
+  selectedServiceCardId = null;
+  state.services.forEach(s => {
+    // (card created below in this iteration)
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.serviceId = s.serviceId;
+    const img = s.imageUrl ? `<img src="${s.imageUrl}" style="width:100%;height:140px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<h2>${s.serviceName}</h2>
+      <p class="muted">${s.description || ''}</p>
+      <p class="muted">${biz && biz.businessCategory ? biz.businessCategory : ''}</p>
+      <p style="margin:8px 0"><b>RM ${s.price}</b> · ${slotLabel(s)}</p>
+      <button onclick="openBookingForm(${s.serviceId}, '${s.serviceName}')">Book</button>`;
+    el.appendChild(card);
+  });
+  showPage('services');
+}
+
+function slotLabel(s) {
+  // polymorphic info from backend: slotDuration & fee policy differ per subclass
+  return s.slotDurationMinutes ? `${s.slotDurationMinutes} min slots` : '';
+}
+
+let bCalYear = new Date().getFullYear();
+let bCalMonth = new Date().getMonth();
+let bookingBiz = null;
+let bookingServiceBusinessId = null;
+
+async function openBookingForm(serviceId, name) {
+  if (!state.user) { showPage('auth'); document.getElementById('login-msg').className = 'msg error'; document.getElementById('login-msg').textContent = 'Please login first to book.'; return; }
+  document.getElementById('booking-receipt').classList.add('hidden');
+  bookingServiceBusinessId = state.currentBusinessId || null;
+  // load claimable vouchers into the dropdown
+  const vSel = document.getElementById('booking-voucher');
+  vSel.innerHTML = '<option value="">No voucher</option>';
+  vSel.onchange = () => renderBookingCalendar();
+  try {
+    const v = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());
+    window.activeVoucherRules = [];
+    (v.active || []).forEach(x => {
+      // scope: only vouchers for THIS business (or universal ones with no business)
+      const matchesBiz = !x.business || !x.business.businessId || !bookingServiceBusinessId || Number(x.business.businessId) === Number(bookingServiceBusinessId);
+      if (!matchesBiz) return;
+      const scope = x.business ? ` (${x.business.businessName})` : '';
+      vSel.insertAdjacentHTML('beforeend', `<option value="${x.voucherId}">🎟️ ${x.code} — RM${x.discountValue} off${scope}</option>`);
+      // stash day/time rules so the calendar + slots can grey out non-applicable picks
+      const text = ((x.title || '') + ' ' + (x.description || '')).toLowerCase();
+      const days = ['monday','tuesday','wednesday','thursday','friday','saturday','sunday'];
+      let ruleDay = null;
+      days.forEach((d, k) => { if (text.includes(d)) ruleDay = k + 1; }); // 1=Mon..7=Sun
+      let ruleFrom = null, ruleTo = null;
+      const tm = text.match(/(\d{1,2}:\d{2})\s*-\s*(\d{1,2}:\d{2})/);
+      if (tm) { ruleFrom = tm[1]; ruleTo = tm[2]; }
+      window.activeVoucherRules.push({ voucherId: x.voucherId, day: ruleDay, from: ruleFrom, to: ruleTo });
+    });
+  } catch (e) { /* vouchers optional */ }
+  state.selectedService = serviceId;
+  highlightServiceCard(serviceId);
+  document.getElementById('booking-service-name').textContent = name;
+  document.getElementById('booking-form').classList.remove('hidden');
+  document.getElementById('booking-msg').className = 'msg';
+  document.getElementById('slot-section').classList.add('hidden');
+  document.getElementById('booking-date').value = '';
+  document.getElementById('booking-time').value = '';
+  bookingSelectedDay = null;
+  renderBookingCalendar();
+}
+
+function hideBookingForm() { document.getElementById('booking-form').classList.add('hidden'); }
+
+const BMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+
+async function renderBookingCalendar() {
+  const labelEl = document.getElementById('booking-cal-label');
+  if (labelEl) labelEl.textContent = BMONTHS[bCalMonth] + ' ' + bCalYear;
+  const el = document.getElementById('booking-calendar');
+  el.innerHTML = '<p class="muted">Loading…</p>';
+  // per-day taken counts for this service
+  let data;
+  try {
+    const response = await fetch(API + `/api/slots/calendar?businessId=${bookingServiceBusinessId}&serviceId=${state.selectedService}&year=${bCalYear}&month=${bCalMonth + 1}`);
+    if (!response.ok) throw new Error('Could not load this month’s availability.');
+    data = await response.json();
+  } catch (error) {
+    el.innerHTML = `<p class="msg error">${error.message || 'Could not load this month’s availability.'}</p>`;
+    return;
+  }
+  const taken = data.takenPerDay || {};
+  const available = data.availablePerDay || {};
+  const capacity = Math.max(4, Math.ceil(480 / (data.slotMinutes || 45)));
+  // parse closing days from operatingHours (very light heuristic: contains day names)
+  const closedDow = [];
+  const hours = (data.operatingHours || '').toLowerCase();
+  const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
+  const weekdays = ['mon-fri','mon-sat','tue-sun','mon-sun','daily'];
+  let hasRange = weekdays.some(w => hours.includes(w));
+  if (hasRange) {
+    // parse "a-b" style: closed days are those not covered
+    const covered = new Set();
+    if (hours.includes('mon-fri')) ['mon','tue','wed','thu','fri'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sat')) ['mon','tue','wed','thu','fri','sat'].forEach(d => covered.add(d));
+    if (hours.includes('tue-sun')) ['tue','wed','thu','fri','sat','sun'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sun') || hours.includes('daily')) dayNames.forEach(d => covered.add(d));
+    if (hours.includes('sat-sun')) ['sat','sun'].forEach(d => covered.add(d));
+    dayNames.forEach((d, i) => { if (!covered.has(d)) closedDow.push(i === 0 ? 7 : i); });
+  }
+  const first = new Date(bCalYear, bCalMonth, 1);
+  const daysInMonth = new Date(bCalYear, bCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${bCalYear}-${String(bCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dow = new Date(bCalYear, bCalMonth, day).getDay(); // 0=Sun
+    const dowNum = dow === 0 ? 7 : dow;
+    const count = taken[dateStr] || 0;
+    const past = dateStr < todayStr;
+    const closed = closedDow.includes(dowNum) || past;
+    const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+    const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
+    const dowNum2 = (() => { const d = new Date(bCalYear, bCalMonth, day).getDay(); return d === 0 ? 7 : d; })();
+    const voucherBlocked = dayRule && dowNum2 !== dayRule.day;
+    const freeSlots = Number.isInteger(available[dateStr]) ? available[dateStr] : Math.max(0, capacity - count);
+    const full = freeSlots === 0;
+    const selected = bookingSelectedDay === dateStr;
+    const action = closed || full || voucherBlocked ? 'void 0' : `pickDay('${dateStr}')`;
+    const dayClass = selected
+      ? 'booking-day-selected'
+      : closed || voucherBlocked ? 'booking-day-closed'
+        : full ? 'booking-day-full'
+          : freeSlots === 1 ? 'booking-day-last-slot'
+            : count > 0 ? 'booking-day-booked' : 'booking-day-available';
+    html += `<div data-date="${dateStr}" class="${dayClass}" onclick="${action}" style="cursor:${closed||full||voucherBlocked?'not-allowed':'pointer'};min-height:44px;padding:4px;border-radius:6px;text-align:center">
+      <div>${day}</div>${!closed && !full ? `<div style="font-size:.65rem">${freeSlots} left</div>` : ''}${full ? '<div style="font-size:.65rem">full</div>' : ''}${closed && !past ? '<div style="font-size:.65rem">closed</div>' : ''}</div>`;
+  }
+  html += '</div>';
+  html += `<div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+    <button id="bcal-prev" class="secondary" style="padding:4px 10px" onclick="bCalMonthChange(-1)">◀</button>
+    <span class="muted">${BMONTHS[bCalMonth]} ${bCalYear}</span>
+    <button id="bcal-next" class="secondary" style="padding:4px 10px" onclick="bCalMonthChange(1)">▶</button>
+  </div>`;
+  el.innerHTML = html;
+}
+
+function bCalMonthChange(d) {
+  bCalMonth += d;
+  if (bCalMonth < 0) { bCalMonth = 11; bCalYear--; }
+  if (bCalMonth > 11) { bCalMonth = 0; bCalYear++; }
+  renderBookingCalendar();
+}
+
+let bookingSelectedDay = null;
+let slotRequestId = 0;
+async function pickDay(dateStr) {
+  const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+  const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
+  if (dayRule) {
+    const dowJs = new Date(dateStr + 'T00:00').getDay();
+    const dowNum = dowJs === 0 ? 7 : dowJs;
+    if (dowNum !== dayRule.day) { alert('Your voucher is only valid on ' + ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][dayRule.day] + 's. Pick that day, or remove the voucher.'); return; }
+  }
+  bookingSelectedDay = dateStr;
+  document.querySelectorAll('#booking-calendar [data-date]').forEach(cell => {
+    cell.classList.toggle('booking-day-selected', cell.dataset.date === dateStr);
+  });
+  document.getElementById('booking-date').value = dateStr;
+  document.getElementById('booking-time').value = '';
+  document.getElementById('slot-section').classList.remove('hidden');
+  const el = document.getElementById('slot-list');
+  el.innerHTML = '<p class="muted">Loading slots…</p>';
+  const requestId = ++slotRequestId;
+  try {
+    const response = await fetch(API + `/api/slots/day?serviceId=${state.selectedService}&date=${dateStr}`);
+    if (!response.ok) throw new Error('Could not load free time slots.');
+    const data = await response.json();
+    if (requestId !== slotRequestId || bookingSelectedDay !== dateStr) return;
+    if (!Array.isArray(data.slots)) throw new Error('The time-slot response was invalid.');
+    renderAvailableSlots(data.slots, el);
+  } catch (error) {
+    if (requestId === slotRequestId) {
+      el.innerHTML = `<p class="msg error">${error.message || 'Could not load free time slots.'}</p>`;
+    }
+  }
+}
+
+function renderAvailableSlots(slots, el) {
+  el.innerHTML = '';
+  const anyFree = slots.some(x => !x.taken);
+  if (!anyFree) { el.innerHTML = '<p class="muted">No free slots this day.</p>'; return; }
+  slots.forEach(x => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'slot-option';
+    b.textContent = x.time.slice(0, 5);
+    b.disabled = x.taken;
+    if (!x.taken) b.onclick = () => {
+      document.getElementById('booking-time').value = x.time;
+      el.querySelectorAll('.slot-option.selected').forEach(y => y.classList.remove('selected'));
+      b.classList.add('selected');
+      b.setAttribute('aria-pressed', 'true');
+      el.querySelectorAll('.slot-option:not(.selected)').forEach(y => y.setAttribute('aria-pressed', 'false'));
+    };
+    
+    // voucher time-rule greying
+    const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
+    const rule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.from && r.to);
+    if (rule) {
+      const slotMin = x.time.slice(0, 5);
+      if (slotMin < rule.from || slotMin >= rule.to) {
+        b.disabled = true;
+        b.title = 'Voucher not applicable at this time (' + rule.from + '-' + rule.to + ')';
+        b.style.cssText = 'background:#e5e5e0;color:#999;padding:5px 9px;font-size:.85rem;text-decoration:line-through';
+      }
+    }
+    el.appendChild(b);
+  });
+}
+
+async function submitBooking() {
+  const msg = document.getElementById('booking-msg');
+  const date = document.getElementById('booking-date').value;
+  const time = document.getElementById('booking-time').value;
+  if (!date || !time) { msg.className = 'msg error'; msg.textContent = 'Pick a date and time.'; return; }
+  const res = await fetch(API + '/api/bookings', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, serviceId: state.selectedService, date, time })
+  });
+  const body = await res.json();
+  if (!res.ok) {
+    msg.className = 'msg error';
+    msg.textContent = body.error || 'Booking failed.';
+    return;
+  }
+  const voucherId = document.getElementById('booking-voucher').value;
+  let voucherMessage = '';
+  if (voucherId) {
+    const redeemParams = new URLSearchParams();
+    if (bookingServiceBusinessId) redeemParams.set('businessId', bookingServiceBusinessId);
+    if (document.getElementById('booking-date').value) redeemParams.set('date', document.getElementById('booking-date').value);
+    const voucherResponse = await fetch(API + `/api/customer/vouchers/${voucherId}/redeem?${redeemParams.toString()}`, { method: 'PUT' });
+    if (!voucherResponse.ok) {
+      const err = await voucherResponse.json().catch(() => ({}));
+      msg.className = 'msg error';
+      msg.textContent = err.error || 'Voucher could not be applied.';
+      document.getElementById('booking-voucher').value = '';
+      return;
+    }
+    if (voucherResponse.ok) {
+      voucherMessage = ' · voucher redeemed';
+    } else {
+      const voucherError = await voucherResponse.json();
+      voucherMessage = ` · booking confirmed, but voucher could not be redeemed: ${voucherError.error || 'please contact support'}`;
+    }
+  }
+  const bookedAt = body.bookingDateTime
+    ? new Date(body.bookingDateTime).toLocaleString(undefined, {
+      day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'
+    })
+    : 'confirmation time unavailable';
+  document.getElementById('booking-receipt-summary').textContent =
+    `Appointment ${body.appointmentId} · ${date} at ${time} · Booked on ${bookedAt}${voucherMessage}`;
+  document.getElementById('booking-receipt').classList.remove('hidden');
+  hideBookingForm();
+  loadMyBookings();
+  if (voucherId && !voucherMessage.includes('could not')) loadVoucherPage();
+}
+
+// ---------- my bookings ----------
+let customerBookings = [];
+let bookingFilter = 'UPCOMING';
+
+async function loadMyBookings() {
+  const el = document.getElementById('bookings-list');
+  if (!state.user) {
+    customerBookings = [];
+    renderMyCalendar();
+    el.innerHTML = '<div class="card muted">Please login first.</div>';
+    return;
+  }
+  el.innerHTML = '<div class="card muted">Loading your bookings…</div>';
+  try {
+    const response = await fetch(API + `/api/bookings/customer/${state.user.userId}`);
+    if (!response.ok) throw new Error('Could not load your bookings.');
+    const bookings = await response.json();
+    if (!Array.isArray(bookings)) throw new Error('The bookings response was invalid.');
+    customerBookings = bookings;
+    renderMyBookings();
+  } catch (error) {
+    customerBookings = [];
+    renderMyCalendar();
+    el.innerHTML = `<div class="card muted">${error.message || 'Could not load your bookings.'}</div>`;
+  }
+}
+
+function setBookingFilter(filter) {
+  if (filter === 'ALL') { bookingFilter = 'ALL'; renderMyBookings(); return; }
+  if (filter === 'ALL') { bookingFilter = 'ALL'; renderMyBookings(); return; }
+  bookingFilter = filter;
+  renderMyBookings();
+}
+
+let myCalYear = new Date().getFullYear();
+let myCalMonth = new Date().getMonth();
+let mySelectedDay = null;
+const MYMONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+function myCalChange(d) {
+  myCalMonth += d;
+  if (myCalMonth < 0) { myCalMonth = 11; myCalYear--; }
+  if (myCalMonth > 11) { myCalMonth = 0; myCalYear++; }
+  renderMyBookings();
+}
+
+function renderMyCalendar() {
+  const el = document.getElementById('my-calendar');
+  if (!el) return;
+  document.getElementById('my-cal-label').textContent = MYMONTHS[myCalMonth] + ' ' + myCalYear;
+  const prefix = `${myCalYear}-${String(myCalMonth+1).padStart(2,'0')}`;
+  const perDay = {};
+  (customerBookings || []).filter(a => a.status !== 'CANCELLED').forEach(a => {
+    if ((a.appointmentDate || '').startsWith(prefix)) {
+      perDay[a.appointmentDate] = perDay[a.appointmentDate] || { upcoming: 0, rescheduled: 0, completed: 0 };
+      if (a.status === 'RESCHEDULED') perDay[a.appointmentDate].rescheduled++;
+      else if (a.status === 'COMPLETED' || a.status === 'NO_SHOW') perDay[a.appointmentDate].completed++;
+      else perDay[a.appointmentDate].upcoming++;
+    }
+  });
+  const first = new Date(myCalYear, myCalMonth, 1);
+  const daysInMonth = new Date(myCalYear, myCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div class="my-calendar-grid" style="display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${myCalYear}-${String(myCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const info = perDay[dateStr];
+    const bold = dateStr === todayStr ? 'font-weight:700;' : '';
+    const appointmentCount = info ? info.upcoming + info.rescheduled + info.completed : 0;
+    const label = appointmentCount ? `<div style="font-size:.65rem">${appointmentCount} appt</div>` : '';
+    const dayStatus = info
+      ? info.rescheduled > 0 ? 'my-calendar-rescheduled'
+        : info.upcoming > 0 ? 'my-calendar-upcoming'
+          : 'my-calendar-completed'
+      : '';
+    const selCls = [dayStatus, mySelectedDay === dateStr ? 'my-day-selected' : ''].filter(Boolean).join(' ');
+    html += `<div data-date="${dateStr}" class="${selCls}" onclick="myCalDay('${dateStr}')" style="cursor:pointer;min-height:48px;padding:4px;border-radius:6px;text-align:center;${bold}">
+      <div>${day}</div>${label}</div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function myCalDay(dateStr) {
+  mySelectedDay = dateStr;
+  document.querySelectorAll('#my-calendar [data-date]').forEach(cell => {
+    cell.classList.toggle('my-day-selected', cell.dataset.date === mySelectedDay);
+  });
+  setBookingFilter('ALL');
+  const el = document.getElementById('bookings-list');
+  const list = (customerBookings || []).filter(a => a.appointmentDate === dateStr);
+  el.innerHTML = '';
+  if (!list.length) { el.innerHTML = '<div class="card muted">No appointments that day.</div>'; return; }
+  list.forEach(a => {
+    const svc = a.service || {};
+    const biz = svc.business || {};
+    const card = document.createElement('div');
+    card.className = 'card booking-card';
+    card.innerHTML = `<div class="muted" style="font-size:.75rem">${biz.businessName || ''}</div>
+      <b>${svc.serviceName || ''}</b> — ${a.appointmentDate} ${a.startTime.slice(0,5)}
+      <span class="badge ${a.status}">${a.status}</span>
+      <div style="margin-top:6px">${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
+      <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}</div>`;
+    el.appendChild(card);
+  });
+}
+
+let reschedTarget = null;
+async function loadReschedSlots() {
+  const date = document.getElementById('resched-date').value;
+  const el = document.getElementById('resched-slots');
+  if (!date || !reschedTarget) return;
+  // find the appointment's service
+  const appt = (customerBookings || []).find(a => a.appointmentId === reschedTarget);
+  if (!appt || !appt.service) { el.innerHTML = '<span class="muted">No service info.</span>'; return; }
+  const data = await fetch(API + `/api/slots/day?serviceId=${appt.service.serviceId}&date=${date}`).then(r => r.json());
+  el.innerHTML = '';
+  const anyFree = data.slots.some(x => !x.taken);
+  if (!anyFree) { el.innerHTML = '<span class="muted">No free slots that day — pick another.</span>'; return; }
+  data.slots.forEach(x => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = x.time.slice(0, 5);
+    b.disabled = x.taken;
+    b.style.cssText = x.taken ? 'background:#e5e5e0;color:#999;text-decoration:line-through;padding:5px 9px;font-size:.85rem' : 'padding:5px 9px;font-size:.85rem';
+    if (!x.taken) b.onclick = () => {
+      document.getElementById('resched-time').value = x.time;
+      el.querySelectorAll('button').forEach(y => y.style.outline = '');
+      b.style.outline = '3px solid var(--primary)';
+    };
+    el.appendChild(b);
+  });
+}
+
+function openRescheduleCustomer(id) {
+  reschedTarget = id;
+  document.getElementById('resched-slots').innerHTML = '<span class="muted">Pick a date to see free slots.</span>';
+  document.getElementById('resched-date').value = '';
+  document.getElementById('resched-msg').className = 'msg';
+  document.getElementById('resched-dialog').classList.remove('hidden');
+}
+
+async function confirmRescheduleCustomer() {
+  const msg = document.getElementById('resched-msg');
+  const newDate = document.getElementById('resched-date').value;
+  const newTime = document.getElementById('resched-time').value;
+  if (!newDate || !newTime) { msg.className = 'msg error'; msg.textContent = 'Pick a new date and time.'; return; }
+  const res = await fetch(API + `/api/owner/bookings/${reschedTarget}/reschedule`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ newDate, newTime, note: 'Customer rescheduled.' })
+  }).then(r => r.json());
+  if (res.appointmentId) {
+    document.getElementById('resched-dialog').classList.add('hidden');
+    alert('Rescheduled to ' + res.newDate + ' at ' + res.newTime.slice(0, 5));
+    loadMyBookings();
+  } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
+function renderMyBookings() {
+  renderMyCalendar();
+  const el = document.getElementById('bookings-list');
+  const matchesFilter = {
+    ALL: a => true,
+    UPCOMING: a => a.status === 'BOOKED',
+    RESCHEDULED: a => a.status === 'RESCHEDULED',
+    COMPLETED: a => a.status === 'COMPLETED'
+  };
+  const filters = Object.keys(matchesFilter);
+  filters.forEach(filter => {
+    const count = customerBookings.filter(matchesFilter[filter]).length;
+    const countEl = document.getElementById(`booking-count-${filter.toLowerCase()}`);
+    if (countEl) countEl.textContent = count;
+    const button = document.querySelector(`.booking-filter[data-filter="${filter}"]`);
+    const selected = filter === bookingFilter;
+    button.classList.toggle('active', selected);
+    button.setAttribute('aria-pressed', String(selected));
+  });
+
+  const data = customerBookings.filter(matchesFilter[bookingFilter]);
+  el.innerHTML = '';
+  if (!customerBookings.length) { el.innerHTML = '<div class="card muted">No bookings yet. Go browse!</div>'; return; }
+  if (!data.length) {
+    const label = bookingFilter === 'UPCOMING' ? 'upcoming' : bookingFilter.toLowerCase();
+    el.innerHTML = `<div class="card muted">No ${label} appointments.</div>`;
+    return;
+  }
+  data.forEach(a => {
+    const card = document.createElement('div');
+    card.className = 'card booking-card';
+    const bizName = a.service && a.service.business ? a.service.business.businessName : '';
+    card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+      <div>
+        <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">${bizName}</div>
+        <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
+        <div class="muted">Booked on ${a.bookingDateTime ? new Date(a.bookingDateTime).toLocaleString() : '—'}</div>
+        <span class="badge ${a.status}">${a.status}</span>
+      </div>
+      <div style="display:flex;gap:6px">
+        ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
+        <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
+        <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
+      ${a.status === 'COMPLETED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openReview(${a.appointmentId})">⭐ Rate</button>` : ''}
+      </div>
+    </div>
+    <div id="fee-${a.appointmentId}" class="muted" style="margin-top:6px"></div>`;
+    el.appendChild(card);
+  });
+}
+
+async function showBookingDetail(id) {
+  const a = (await fetch(API + `/api/bookings/customer/${state.user.userId}`).then(r => r.json())).find(x => x.appointmentId === id);
+  if (!a) return;
+  const svc = a.service || {};
+  const biz = svc.business || {};
+  alert(`Booking #${a.appointmentId}
+
+Business: ${biz.businessName || '—'}
+Address: ${biz.address || '—'}
+Contact: ${biz.contactNumber || '—'}
+
+Service: ${svc.serviceName || '—'} (RM ${svc.price || 0})
+Date: ${a.appointmentDate}
+Time: ${a.startTime.slice(0,5)} – ${(a.endTime || '').slice(0,5)}
+Staff: ${a.staff ? a.staff.staffName : 'to be assigned'}
+Status: ${a.status}`);
+}
+
+function openReview(id) {
+  const card = document.getElementById('review-form-' + id);
+  if (card) { card.classList.toggle('hidden'); return; }
+  const feeEl = document.getElementById('fee-' + id);
+  feeEl.insertAdjacentHTML('afterbegin', `
+    <div class="card" id="review-form-${id}" style="margin-bottom:8px">
+      <b>Rate your experience</b>
+      <div style="margin:6px 0">
+        ${[1,2,3,4,5].map(n => `<button class="secondary" style="padding:2px 10px;font-size:1rem" onclick="document.getElementById('rr-${id}').value=${n};document.getElementById('rstar-${id}').textContent='${'★'.repeat(n)}'">${n}</button>`).join(' ')}
+        <span id="rstar-${id}" style="color:var(--secondary);font-size:1.2rem;margin-left:6px"></span>
+        <input type="hidden" id="rr-${id}">
+      </div>
+      <input id="rc-${id}" placeholder="How was the service?">
+      <button onclick="submitReview(${id})">Submit review</button>
+    </div>`);
+}
+
+async function submitReview(id) {
+  const rating = parseInt(document.getElementById('rr-' + id).value || '0');
+  const comment = document.getElementById('rc-' + id).value;
+  if (!rating) { alert('Tap a rating number first.'); return; }
+  const res = await fetch(API + '/api/customer/reviews', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ appointmentId: id, rating, comment })
+  }).then(r => r.json());
+  if (res.submitted) {
+    const card = document.getElementById('review-form-' + id);
+    if (card) card.remove();
+    alert('Thanks for your review! ⭐');
+  } else alert(res.error || 'Failed');
+}
+
+async function cancelBooking(id) {
+  if (!confirm('Cancel this appointment? A fee may apply under the business cancellation policy (Dental: 50% within 24 hours; Salon: RM10 for same-day cancellations; Hotel: full price within 48 hours).')) return;
+  const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
+  const body = await res.json();
+  const feeEl = document.getElementById('fee-' + id);
+  if (res.ok) {
+    feeEl.textContent = `Cancelled. Cancellation fee: RM ${body.cancellationFee} (policy depends on business type)`;
+    // full refresh: remove the cancelled card immediately and update calendar counts
+    await loadMyBookings();
+    const removed = document.getElementById('fee-' + id);
+    if (removed) removed.closest('.card') && (removed.closest('.card').style.opacity = 0.5);
+  } else {
+    feeEl.textContent = body.error || 'Cancel failed.';
+  }
+}
+
+// ---------- auth ----------
+async function login() {
+  const msg = document.getElementById('login-msg');
+  const res = await fetch(API + '/api/users/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-password').value })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    state.user = body;
+    updateNavUser();
+    if (body.role === 'BusinessOwner') {
+      document.getElementById('nav-dashboard').classList.remove('hidden');
+      setTimeout(() => showPage('dashboard'), 400);
+    } else if (body.role === 'StaffAccount') {
+      setTimeout(() => showPage('staffportal'), 400);
+    } else {
+      setTimeout(() => showPage('browse'), 400);
+    }
+    msg.className = 'msg success'; msg.textContent = 'Welcome back, ' + body.fullName + '!';
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Login failed.'; // backend sends specific messages
+  }
+}
+
+async function register() {
+  const msg = document.getElementById('reg-msg');
+  const res = await fetch(API + '/api/users/register', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: document.getElementById('reg-name').value,
+      email: document.getElementById('reg-email').value,
+      password: document.getElementById('reg-password').value,
+      role: document.getElementById('reg-role').value
+    })
+  });
+  const body = await res.json();
+  if (res.ok) {
+    msg.className = 'msg success'; msg.textContent = 'Account created! You can login now.';
+    setTimeout(() => toggleAuth('login'), 800);
+  } else {
+    msg.className = 'msg error'; msg.textContent = body.error || 'Registration failed.';
+  }
+}
+
+// ---------- account profile ----------
+async function loadAccount() {
+  if (!state.user) { showPage('auth'); return; }
+  cardSavedFor = null;
+  // payment card is a customer-only feature
+  document.getElementById('acct-card-row').classList.toggle('hidden',
+    !(state.user.role === 'Customer'));
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  document.getElementById('acct-role').textContent = p.role + ' · ' + p.email;
+  document.getElementById('acct-name').value = p.fullName || '';
+  document.getElementById('acct-phone').value = p.phoneNumber || '';
+  document.getElementById('acct-gender').value = p.gender || '';
+  document.getElementById('acct-age').value = p.age || '';
+  document.getElementById('acct-card').value = '';
+  document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
+}
+
+let cardSavedFor = null;
+
+async function saveCard() {
+  const msg = document.getElementById('acct-msg');
+  const card = document.getElementById('acct-card').value.trim();
+  if (!card) { msg.className = 'msg error'; msg.textContent = 'Type the card number first.'; return; }
+  const res = await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ cardNumber: card })
+  });
+  if (res.ok) {
+    msg.className = 'msg success'; msg.textContent = 'Card saved ✓'; cardSavedFor = state.user.userId;
+    document.getElementById('acct-card').value = '';
+    document.getElementById('acct-card').placeholder = 'Card saved ✓ (enter to replace)';
+  } else {
+    msg.className = 'msg error'; msg.textContent = 'Save failed.';
+  }
+}
+
+async function saveAccount() {
+  const msg = document.getElementById('acct-msg');
+  const res = await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      fullName: document.getElementById('acct-name').value,
+      phoneNumber: document.getElementById('acct-phone').value,
+      gender: document.getElementById('acct-gender').value,
+      age: document.getElementById('acct-age').value ? parseInt(document.getElementById('acct-age').value) : null,
+      cardNumber: document.getElementById('acct-card').value || null })
+  });
+  if (res.ok) {
+    state.user.fullName = document.getElementById('acct-name').value;
+    updateNavUser();
+    msg.className = 'msg success'; msg.textContent = 'Profile saved.';
+  } else {
+    msg.className = 'msg error'; msg.textContent = 'Save failed.';
+  }
+}
+
+async function changePassword() {
+  const msg = document.getElementById('pw-msg');
+  const res = await fetch(API + '/api/manager/password', {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ userId: state.user.userId,
+      currentPassword: document.getElementById('pw-current').value,
+      newPassword: document.getElementById('pw-new').value })
+  }).then(r => r.json());
+  if (res.changed) { msg.className = 'msg success'; msg.textContent = 'Password updated ✓'; document.getElementById('pw-current').value = ''; document.getElementById('pw-new').value = ''; }
+  else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
+async function loadMarketingPref() {
+  if (!state.user) return;
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  const btn = document.getElementById('mkt-toggle');
+  if (btn) setSettingControl(btn, p.marketingPreference);
+}
+
+function setSettingControl(control, enabled) {
+  control.textContent = enabled ? 'ON' : 'OFF';
+  control.setAttribute('aria-pressed', String(enabled));
+}
+
+async function toggleMarketing() {
+  const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
+  const next = !p.marketingPreference;
+  await fetch(API + `/api/users/${state.user.userId}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ marketingPreference: next })
+  });
+  setSettingControl(document.getElementById('mkt-toggle'), next);
+}
+
+function togglePw(id, btn) {
+  const input = document.getElementById(id);
+  const show = input.type === 'password';
+  input.type = show ? 'text' : 'password';
+  btn.textContent = show ? '🙈' : '👁';
+}
+
+function toggleTheme() {
+  const enabled = document.body.classList.toggle('dark-mode');
+  localStorage.setItem('servego-theme', enabled ? 'dark' : 'light');
+  setSettingControl(document.getElementById('theme-toggle'), enabled);
+  const navBtn = document.getElementById('nav-theme');
+  if (navBtn) { navBtn.textContent = enabled ? '☀️' : '🌙'; navBtn.setAttribute('aria-pressed', String(enabled)); }
+}
+
+// ---------- public promotions ----------
+async function loadPublicPromotions() {
+  const data = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const el = document.getElementById('public-promo-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No active promotions right now — check back soon!</div>'; return; }
+  data.forEach(p => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const bizLink = p.businessId ? `<a href="#" onclick="servicesFromPage='promotions';loadServices(${p.businessId}, '${p.businessName}');return false" style="color:var(--primary);font-weight:600">${p.businessName}</a>` : '';
+    card.innerHTML = `<div class="muted" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em">${bizLink || p.businessName}</div>
+      <h2 class="promo-title">🎁 ${p.title}</h2>
+      <p style="margin:8px 0">${p.description || ''}</p>
+      <p class="muted">Use code <span class="voucher-code">SERVEGO${(p.promotionId || 0) * 7 + 13}</span> · Valid until ${p.expiryDate || '—'}</p>`;
+    el.appendChild(card);
+  });
+  loadFavorites();
+}
+
+// ---------- favourites ----------
+async function toggleFavorite(businessId, btn) {
+  if (!state.user) { showPage('auth'); return; }
+  const res = await fetch(API + '/api/favorites/toggle', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, businessId })
+  }).then(r => r.json());
+  btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
+  if (res.error) { alert(res.error || 'Failed'); return; }
+  btn.style.background = res.favorited ? 'var(--secondary)' : '';
+  btn.style.color = res.favorited ? 'var(--text)' : '';
+  loadFavorites();
+}
+
+async function renderFavoriteCards(el, data) {
+  el.innerHTML = data.length ? '' : '<div class="card muted">No favourites yet — tap ☆ on any business.</div>';
+  data.forEach(b => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    const img = b.imageUrl ? `<img src="${b.imageUrl}" style="width:100%;height:120px;object-fit:cover;border-radius:8px;margin-bottom:8px" onerror="this.style.display='none'">` : '';
+    card.innerHTML = `${img}<h2>${b.businessName}</h2>
+      <div class="badge">${b.category}</div>
+      <p class="muted" style="margin-top:8px">${b.description}</p>
+      <p class="muted">🕒 ${b.operatingHours || ''}</p>
+      <button style="margin-top:10px" onclick="loadServices(${b.businessId}, '${b.businessName}')">View services & book</button>`;
+    el.appendChild(card);
+  });
+}
+
+async function loadFavorites() {
+  const el = document.getElementById('favorites-list');
+  if (!el) return;
+  if (!state.user) { el.innerHTML = '<div class="card muted">Login to save favourite businesses.</div>'; return; }
+  const data = await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json());
+  renderFavoriteCards(el, data);
+}
+
+async function loadFavoritesPage() {
+  const el = document.getElementById('favorites-page-list');
+  if (!state.user) { showPage('auth'); return; }
+  const data = await fetch(API + `/api/favorites/${state.user.userId}`).then(r => r.json());
+  renderFavoriteCards(el, data);
+}
+
+// ---------- AI chat ----------
+function toggleChat() {
+  document.getElementById('chat-widget').classList.toggle('open');
+  // adapt the agent persona to who's chatting
+  const title = document.getElementById('chat-title');
+  const greeting = document.getElementById('chat-greeting');
+  if (state.user && state.user.role === 'BusinessOwner') {
+    title.textContent = 'AI Business Assistant';
+    greeting.textContent = "Hi! I'm your business assistant — ask me for promotion ideas, pricing advice, or how to fill quiet slots.";
+  } else {
+    title.textContent = 'AI Booking Assistant';
+    greeting.textContent = 'Hi! I\'m your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm".';
+  }
+}
+
+let chatSending = false;
+async function sendChat() {
+  if (chatSending) return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  if (!state.user) {
+    appendChatMessage('Please log in to use the AI booking assistant.', 'msg-ai');
+    return;
+  }
+  input.value = '';
+  const box = document.getElementById('chat-messages');
+  appendChatMessage(text, 'msg-user');
+  const pending = appendChatMessage('Thinking…', 'msg-ai');
+  const sendButton = document.querySelector('#chat-input-row button');
+  chatSending = true;
+  sendButton.disabled = true;
+  box.scrollTop = box.scrollHeight;
+  try {
+    const response = await fetch(API + '/api/chat', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ userId: state.user.userId, message: text })
+    });
+    const result = await response.json();
+    if (!response.ok) throw new Error(result.error || 'The assistant could not complete your request.');
+    if (typeof result.reply !== 'string' || !result.reply.trim()) {
+      throw new Error('The assistant returned an empty response. Please try again.');
+    }
+    pending.textContent = result.reply;
+  } catch (error) {
+    pending.textContent = error.message || 'The assistant could not complete your request. Please try again.';
+  } finally {
+    chatSending = false;
+    sendButton.disabled = false;
+    input.focus();
+  }
+  box.scrollTop = box.scrollHeight;
+}
+
+function appendChatMessage(text, className) {
+  const message = document.createElement('div');
+  message.className = className;
+  message.textContent = text;
+  message.setAttribute('aria-live', 'polite');
+  const box = document.getElementById('chat-messages');
+  box.appendChild(message);
+  box.scrollTop = box.scrollHeight;
+  return message;
+}
+
+document.body.classList.add('customer-view');
+const darkModeEnabled = localStorage.getItem('servego-theme') === 'dark';
+document.body.classList.toggle('dark-mode', darkModeEnabled);
+setSettingControl(document.getElementById('theme-toggle'), darkModeEnabled);
+loadBusinesses();
+
+async function doSearch() {
+  const q = document.getElementById('search-q').value;
+  const cat = document.getElementById('search-cat').value;
+  const price = document.getElementById('search-price').value;
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (cat) params.set('category', cat);
+  if (price) params.set('maxPrice', price);
+  const data = await fetch(API + '/api/customer/search?' + params.toString()).then(r => r.json());
+  const el = document.getElementById('business-list');
+  el.innerHTML = '';
+  if (!data.length) { el.innerHTML = '<div class="card muted">No businesses match your filters.</div>'; return; }
+  renderBizCards(el, data);
+}
+</script>
+
+  <!-- Assign / Reschedule dialogs -->
+  <div id="assign-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 id="assign-title">Assign staff</h2>
+    <label>Staff member</label>
+    <select id="assign-staff-select"></select>
+    <button onclick="confirmAssign()">Confirm</button>
+    <button class="secondary" onclick="document.getElementById('assign-dialog').classList.add('hidden')">Cancel</button>
+  </div>
+  <div id="reschedule-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2>Move appointment</h2>
+    <p class="muted">The customer will be informed of the new time.</p>
+    <label>New date</label><input type="date" id="reschedule-date">
+    <label>New time</label><input type="time" id="reschedule-time">
+    <label>Reason / note for customer</label><input id="reschedule-note" placeholder="e.g. Dr. Hana is unwell that day">
+    <button onclick="confirmReschedule()">Reschedule & notify</button>
+    <button class="secondary" onclick="document.getElementById('reschedule-dialog').classList.add('hidden')">Cancel</button>
+    <div id="reschedule-msg" class="msg"></div>
+  </div>
+</body>
+</html>

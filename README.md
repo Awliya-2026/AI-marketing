@@ -1,91 +1,89 @@
-# TapBook — Java Console Booking Application
+# TapBook — Appointment Booking Platform with AI Agents
 
-TapBook is a standalone Java 21 appointment-booking console application. Every
-interaction is through text menus read with `Scanner`. Application domain data
-is held only in fixed Java arrays (each array has its own record counter), saved
-to plain-text files, and reloaded on startup. It uses no Spring, database, web
-server, or third-party runtime library.
+**Hackathon 2026 · Business & Productivity track**
 
-## Run
+TapBook connects customers with appointment-based businesses (dental clinics, salons,
+hotels) and gives business owners a management dashboard with AI-powered assistants —
+an in-app agent that *performs actions* for users, not just chat.
 
-Install JDK 21 or newer and run from the repository root:
-
-```powershell
-.\mvnw.cmd clean package
-java -jar target\booking-system-1.0.0.jar
+## Quick start (no Maven install needed)
+```bash
+mvnw.cmd spring-boot:run     # Windows
+./mvnw spring-boot:run       # Mac/Linux
 ```
+Open http://localhost:8080 — first run downloads dependencies (a few minutes).
 
-Or compile and run without packaging:
-
-```powershell
-.\mvnw.cmd compile
-java -cp target\classes com.hackathon.bookingsystem.console.ConsoleApplication
-```
-
-On macOS/Linux, use `./mvnw clean package` and `java -jar
-target/booking-system-1.0.0.jar`. Maven Wrapper downloads Maven on first use.
-The application creates `console-data\` in its current working directory.
-Keep that directory to retain accounts and bookings between runs.
-
-Register a customer and a business owner through the startup menu. An owner
-adds services and creates staff accounts; staff then sign in using credentials
-provided by their owner.
-
-## Role menus
-
-- **Customer:** search services by business/name/category, book future slots,
-  apply active business promotion codes, view/cancel own bookings, and review
-  completed bookings. Overlapping appointments at a business are rejected.
-- **Business owner / manager:** add/list/delete services, manage staff and
-  availability, view/assign/reschedule/cancel bookings, mark completed or
-  no-show, publish promotions, approve/reject staff leave, view reviews, and
-  generate a report. A service with booking history cannot be deleted.
-- **Staff:** view assigned schedule, set availability, request/view leave, and
-  mark an assigned booking completed or no-show only after its full slot ends.
-
-Cancellation fees are polymorphic: dental charges 50% within 24 hours, salon
-charges up to RM10 for same-day cancellation, and hotel charges the full price
-within 48 hours. Promotions apply a percentage discount at booking.
-
-## Assignment concepts (weeks 1–10)
-
-The console demonstrates Java fundamentals (week 1), selection and repetition
-(weeks 2–3), fixed arrays and array counters (week 4), methods (week 5), file
-input/output and classes (weeks 6–7), `User` inheritance (week 8), overridden
-`Service` cancellation behavior (week 9), and exception handling (week 10).
-`Customer`, `BusinessOwner`, and `Staff` inherit `User`; `DentalService`,
-`SalonService`, and `HotelService` inherit `Service`.
-
-There are more than ten Java classes under
-`src/main/java/com/hackathon/bookingsystem/console/`. Searches, additions, and
-service deletion use explicit loops. Domain records are kept in separate
-`Customer[]`, `BusinessOwner[]`, `Staff[]`, `Service[]`, `Booking[]`,
-`Review[]`, `Promotion[]`, and `LeaveRequest[]` arrays with a separate counter
-for each. No Java collection, map, set, or stream is used for application
-record storage.
-
-## Persistence formats
-
-Files are UTF-8/plain-text, one record per line, with `|` between fields and no
-header. Text input containing `|` or line breaks is sanitized before saving.
-IDs are integers; dates/times use ISO-8601; money and percentages are decimal
-numbers. Files are created in `console-data\` as needed.
-
-| File | Field order |
+**Demo logins** (password `password123` for all):
+| Role | Email |
 |---|---|
-| `customers.txt` | `id|name|email|password` |
-| `owners.txt` | `id|name|email|password|businessName` |
-| `staff.txt` | `id|name|email|password|businessName|available` |
-| `services.txt` | `id|type|businessName|name|category|price|durationMinutes`; type is `DENTAL`, `SALON`, or `HOTEL` |
-| `bookings.txt` | `id|customerId|serviceId|staffId|startDateTime|status|promotionCode|total`; status is `CONFIRMED`, `CANCELLED`, `COMPLETED`, or `NO_SHOW`; staff ID `0` means unassigned; `-` means no promotion |
-| `reviews.txt` | `id|bookingId|customerId|rating|comment` |
-| `promotions.txt` | `id|businessName|code|percent|active` |
-| `leaves.txt` | `id|staffId|date|reason|status`; status is `PENDING`, `APPROVED`, or `REJECTED` |
+| Customer | `ali@example.com` |
+| Dental clinic owner | `aina@dental.com` |
+| Salon owner | `nadia@salon.com` |
+| Staff — dentist | `hana@dental.com` |
+| Staff — senior stylist | `kavitha@salon.com` |
 
-Owners can generate/overwrite `console-data\reports.txt`. It contains a
-business booking/status/revenue summary and its reviews; it is output, not a
-record input file.
+New to the team? Read **SETUP.md** for full onboarding. Project plan & decisions: **NOTES.md**.
 
-**Demo limitation:** passwords are stored as plain text in local files for this
-small course exercise. Do not use real or reused passwords; keep `console-data`
-private. This is not a production authentication system.
+## Feature overview
+
+### Customer
+- Discover feed: reminder card for upcoming appointments + promotions from businesses you've visited
+- Search with filters (name/location, category, budget range)
+- Booking with a **slot calendar** — red = fully booked, yellow = one slot left, gray = closed days — then pick a free time slot
+- Apply vouchers at booking; voucher wallet with claimed/redeemed history (codes in monospace)
+- Favourite businesses; My Bookings calendar (green = upcoming, yellow = needs attention)
+- Rate & review completed appointments
+- AI **booking assistant** (🤖 chat): "book teeth cleaning tomorrow at 2pm" → the agent checks, books, cancels
+
+### Business owner (manager)
+- **My Business**: sales progress bar vs editable monthly target, summary cards, today's snapshot, notification feed (new bookings / cancellations / reviews, mark-as-read)
+- **Smart Marketing Recommendations**: AI drafts ideas from booking history — approve (auto-publishes a promotion) or reject
+- **Bookings**: month calendar with staff/service filters, AI staff assignment (considers role fit, workload, approved leave), unassigned-booking list, reschedule with customer notification, status tabs
+- **Services**: catalogue with images; staff unavailability via mini range-picker calendar (manager-recorded leave is auto-approved)
+- **Reviews**: customer ratings visible in the dashboard
+
+### Staff
+- Own schedule in a month calendar; clicked-day highlight
+- Complete / No-show buttons — **only after the slot's end time** (enforced server-side)
+- File an incident report on completed appointments
+- Report unavailable days (whole day or custom hours) via range calendar — PENDING until manager approves
+
+## Requirements coverage (graded)
+- **Java backend** — Spring Boot 3, Java 21 target; frontend language free (HTML/CSS/JS)
+- **Inheritance** — `User` → `Customer` / `BusinessOwner` / `StaffAccount`; `Service` → `DentalService` / `SalonService` / `HotelService`
+- **Polymorphism** — `calculateCancellationFee()` and `getSlotDurationMinutes()` behave differently per service subclass (hotels: full price within 48h; dental: 50% within 24h; salon: flat RM10 same-day); `getDashboardSummary()` per user type
+- **Built-in AI agent** — LLM (ilmu-glm-5.3) with tool-calling: the model decides an action (`CREATE_BOOKING`, `CANCEL_BOOKING`, `CHECK_AVAILABILITY`, `REPLY`), the backend executes it, every decision is logged (`AgentAction` table)
+
+## API summary
+| Method | Path | Purpose |
+|---|---|---|
+| POST | /api/users/register, /login | account management (specific error messages) |
+| GET/PUT | /api/users/{id} | profile incl. card, marketing preference |
+| GET | /api/customer/search | discover + filters |
+| GET | /api/customer/reminders, /feed | home feed |
+| POST | /api/customer/vouchers/claim, /by-code | voucher wallet |
+| POST | /api/customer/reviews | rate completed appointments |
+| GET | /api/slots/calendar, /slots/day | booking slot availability |
+| POST | /api/chat | AI agent (tool-calling) |
+| GET/PUT | /api/owner/business, /services, /bookings | manager: profile, services, bookings |
+| PUT | /api/owner/bookings/{id}/assign, /reschedule | staff assignment, reschedule |
+| POST | /api/owner/ai-assign/{id} | AI staff assignment |
+| GET/POST | /api/owner/leave, /leave-detail | staff leave management |
+| GET | /api/manager/analytics, /today, /notifications | dashboard |
+| POST | /api/manager/recommendations (+/approve, /reject) | marketing recommendations |
+| POST | /api/manager/promotions | manual promotion CRUD |
+| PUT | /api/manager/password | change password |
+| GET/POST | /api/staff/me, /availability, /schedule, /unavailable | staff portal |
+
+## Tech
+- **Backend**: Java 21, Spring Boot 3.3 (Web, Data JPA, Validation), H2 file database
+- **Frontend**: single-page vanilla HTML/CSS/JS served by Spring Boot — no build pipeline
+- **Fonts**: Plus Jakarta Sans (body), Poppins (headings/promos), JetBrains Mono (voucher codes)
+- **AI**: ilmu-glm-5.3 via OpenAI-compatible chat/completions API
+- **Build**: Maven Wrapper (`mvnw`) — teammates need only a JDK
+
+## Security notes
+- Passwords hashed (BCrypt) *(planned: see NOTES.md sprint list)*
+- The LLM API key lives in `src/main/resources/application-local.yml` — **git-ignored, never commit it**
+- `passwordHash` and card numbers are never returned in API responses
+- Completion of appointments is validated server-side (cannot complete before the slot ends)

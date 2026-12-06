@@ -1,64 +1,84 @@
-# TapBook Console — Setup Guide
+# Team Setup Guide — AI-marketing
 
-## Requirements
+Read NOTES.md for the project plan and architecture. This file gets a new
+teammate from zero to running the app.
 
-- JDK 21 or newer (`java -version`)
-- A terminal opened in the repository root
-- No separately installed Maven is needed; the checked-in Maven Wrapper
-  downloads Maven on first run
+## One-time setup (10 minutes)
 
-The root project is a standalone Java console program. There is no browser,
-Spring Boot server, AI key, database, or external runtime dependency.
+### 1. Install Git
+Download from https://git-scm.com/downloads → 64-bit installer → Next through
+the defaults. Verify: open a **new** Command Prompt and run `git --version`.
 
-## Build and launch
+### 2. Install Java JDK
+Any JDK 17+ works (e.g. Adoptium Temurin 21 from https://adoptium.net).
+Most of us already have it from the NetBeans semester. Verify: `java -version`.
 
-Windows PowerShell:
+### 3. Get the code
+```
+git clone https://github.com/Awliya-2026/AI-marketing.git
+cd AI-marketing
+```
+(A GitHub sign-in pops up — "Sign in with your browser" and authorize.
+This works because the repo owner invited you as a collaborator first.)
 
-```powershell
-.\mvnw.cmd clean package
-java -jar target\booking-system-1.0.0.jar
+### 4. Create the AI key file (LOCAL ONLY — never commit this!)
+In `src/main/resources/` create a file named exactly `application-local.yml`
+(beware the Windows `.txt` trap — enable "View → Show → File name extensions"):
+```yaml
+app:
+  ai:
+    base-url: "https://api.ilmu.ai/v1"
+    api-key: "ASK_THE_TEAM_FOR_THE_KEY"
+    model: "ilmu-glm-5.3-flash"
+```
+Get the real key from the team group chat.
+
+Verify it is ignored (should print the path back):
+```
+git check-ignore src/main/resources/application-local.yml
+```
+If nothing prints, STOP and ask — do not commit.
+
+### 5. Run it
+```
+mvnw.cmd spring-boot:run        (Windows)
+./mvnw spring-boot:run          (Mac/Linux)
+```
+First run downloads dependencies (a few minutes). Keep the window open while
+testing — closing it stops the app. Then open http://localhost:8080
+
+## Demo accounts
+| Role | Email | Password |
+|---|---|---|
+| Customer | ali@example.com | password123 |
+| Business owner | aina@dental.com | password123 |
+
+Test the AI: 🤖 button → "book haircut tomorrow at 3pm" → check My Bookings.
+
+## Daily workflow
+```
+git pull          # before starting work
+# ... do your work in YOUR area ...
+git add -A
+git commit -m "short description of what you did"
+git push
 ```
 
-macOS/Linux:
+## Area ownership (avoid merge conflicts)
+| Member | Folder |
+|---|---|
+| Frontend | `src/main/resources/static/` |
+| Backend controllers | `src/main/java/.../controller/` |
+| Backend services/data | `src/main/java/.../service/`, `entity/`, `repository/` |
+| AI agent | `src/main/java/.../service/AiAgentService.java` |
 
-```sh
-./mvnw clean package
-java -jar target/booking-system-1.0.0.jar
-```
-
-Run the application from the directory where you want its `console-data`
-folder created; normally that is the repository root. The program writes
-records after each menu action and loads them the next time it starts.
-
-## First use
-
-1. Select **Register business owner**, enter your account details and business
-   name, then log in.
-2. Use **Add service** to create a Dental, Salon, or Hotel service.
-3. Use **Manage staff → Add staff account** to create staff login credentials.
-4. Register a customer, search services, and create a future booking.
-5. Staff and owners can manage the booking; completion/no-show is rejected
-   until the service duration has elapsed.
-
-All prompts are line-based text input. Booking times use
-`YYYY-MM-DDTHH:MM` (for example `2027-04-15T14:30`); leave dates use
-`YYYY-MM-DD`.
-
-## Persistent files
-
-See README.md's **Persistence formats** table for every stored `.txt` format,
-field order, statuses, and the generated report. Runtime data is written to
-`console-data\`; keep it to preserve the app's records. It contains plain-text
-passwords, so do not use real or reused passwords and do not share the folder.
-Generated owner reports are written to `console-data\reports.txt`.
+The API contract (endpoints frontend may call) is documented in README.md —
+whoever changes an endpoint updates that table in the same commit.
 
 ## Troubleshooting
-
-- **`UnsupportedClassVersionError` or compiler release error:** install JDK 21
-  or newer and confirm `java -version` and `javac -version`.
-- **Maven Wrapper cannot download Maven:** check network/proxy access to Maven
-  Central, then rerun the wrapper command.
-- **Records do not appear:** launch from the same working directory each time;
-  the data path is relative to the process's current directory.
-- **Could not load or save files:** check that `console-data\` is writable and
-  that manually edited records still use the documented pipe-delimited format.
+- `'git' is not recognized` → Git not installed or terminal opened before install; open a fresh terminal
+- `Port 8080 already in use` → another instance of the app is running; close it
+- `403` when pushing → you weren't added as collaborator yet
+- AI chat says it is not configured → create `application-local.yml` as described above, then restart the app
+- `Column TOTAL_PRICE not found` → restart the app so the automatic H2 schema migration can run
+- Login page loads but booking fails → check the terminal window for the error, share it in the group chat

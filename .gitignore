@@ -4,9 +4,6 @@ target/
 # local database files (each teammate gets a fresh demo DB)
 data/
 
-# local console application records (include plain-text passwords)
-console-data/
-
 # IDE files
 .idea/
 *.iml
