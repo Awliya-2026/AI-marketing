@@ -667,6 +667,11 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <label>Address</label><input id="biz-address">
         <label>Contact number</label><input id="biz-contact">
         <label>Operating hours</label><input id="biz-hours" placeholder="Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed">
+        <label>Daily break window (e.g. lunch 13:00–14:00 — no slots generated)</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="time" id="biz-break-start" style="width:auto"> to
+          <input type="time" id="biz-break-end" style="width:auto">
+        </div>
         <label>Business picture URL (shown in customer browse)</label><input id="biz-image" placeholder="https://...">
         <label>About us (shown to customers)</label>
         <textarea id="biz-about" rows="4" style="width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;margin:6px 0 12px;font-size:.95rem"></textarea>
@@ -747,6 +752,49 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <div id="mp-msg" class="msg"></div>
       </details>
     </div>
+    <div class="card">
+      <h2>🗓️ Slot Schedule Generator</h2>
+      <p class="muted">Describe how your booking slots should work — the AI drafts a schedule, you review, edit and publish it. Or configure it manually below.</p>
+
+      <label>Describe the schedule (optional)</label>
+      <input id="sched-ai-desc" placeholder="e.g. 45-minute slots from 8am to 5pm, lunch break 1 to 2pm">
+      <select id="sched-service-select" style="width:auto;min-width:220px"><option value="">Choose service…</option></select>
+      <button onclick="generateScheduleAI()">🤖 Generate with AI</button>
+      <button class="secondary" onclick="loadScheduleEditor()">✏️ Configure manually</button>
+      <div id="sched-msg" class="msg"></div>
+
+      <div id="schedule-editor" class="hidden" style="margin-top:12px">
+        <label>First slot starts at</label>
+        <input type="time" id="sched-start" value="09:00" style="width:auto">
+        <label>Last slot ends by</label>
+        <input type="time" id="sched-end" value="18:00" style="width:auto">
+        <label>Slot duration (minutes)</label>
+        <input type="number" id="sched-duration" value="60" min="5" step="5" style="width:auto">
+        <label>Break window (no slots in this period, e.g. lunch)</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input type="time" id="sched-break-start" style="width:auto"> to
+          <input type="time" id="sched-break-end" style="width:auto">
+          <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="document.getElementById('sched-break-start').value='';document.getElementById('sched-break-end').value=''">Clear break</button>
+        </div>
+        <label>Multi-day bookings (hotel / car rental style)</label>
+        <div style="display:flex;gap:8px;align-items:center">
+          <select id="sched-multiday" style="width:auto" onchange="document.getElementById('sched-limit-row').style.display=this.value==='true'?'block':'none'">
+            <option value="false">Single-day slots</option>
+            <option value="true">Multi-day (overnight)</option>
+          </select>
+        </div>
+        <div id="sched-limit-row" class="hidden">
+          <label>Maximum days per booking (0 = unlimited)</label>
+          <input type="number" id="sched-limit" value="0" min="0" style="width:auto">
+        </div>
+        <div style="display:flex;gap:8px;margin-top:10px">
+          <button onclick="previewSchedule()">👁 Preview slots</button>
+          <button onclick="publishSchedule()">✅ Publish schedule</button>
+        </div>
+        <div id="sched-preview" class="muted" style="margin-top:10px"></div>
+      </div>
+    </div>
+
     <div class="card">
       <h2>✂️ Services</h2>
       <div id="owner-services"><p class="muted">Loading services…</p></div>
@@ -1145,6 +1193,8 @@ function renderBizProfile() {
   document.getElementById('biz-address').value = ownerBiz.address || '';
   document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
   document.getElementById('biz-hours').value = ownerBiz.operatingHours || '';
+  document.getElementById('biz-break-start').value = ownerBiz.breakStart || '';
+  document.getElementById('biz-break-end').value = ownerBiz.breakEnd || '';
   document.getElementById('biz-image').value = ownerBiz.imageUrl || '';
   document.getElementById('biz-about').value = ownerBiz.aboutUs || '';
 }
@@ -1158,6 +1208,8 @@ async function saveBusiness() {
       address: document.getElementById('biz-address').value,
       contactNumber: document.getElementById('biz-contact').value,
       operatingHours: document.getElementById('biz-hours').value,
+      breakStart: document.getElementById('biz-break-start').value || null,
+      breakEnd: document.getElementById('biz-break-end').value || null,
       aboutUs: document.getElementById('biz-about').value,
       imageUrl: document.getElementById('biz-image').value })
   });
@@ -1326,6 +1378,92 @@ async function loadReviews() {
   });
 }
 
+async function generateScheduleAI() {
+  const msg = document.getElementById('sched-msg');
+  const svcSel = document.getElementById('sched-service-select');
+  if (!ownerBiz) { msg.className = 'msg error'; msg.textContent = 'Business not loaded.'; return; }
+  if (!svcSel.value) { msg.className = 'msg error'; msg.textContent = 'Choose a service first.'; return; }
+  const desc = document.getElementById('sched-ai-desc').value.trim();
+  if (!desc) { msg.className = 'msg error'; msg.textContent = 'Describe the schedule you want (or use Configure manually).'; return; }
+  msg.className = 'msg'; msg.textContent = 'Generating…';
+  try {
+    const res = await fetch(API + `/api/owner/schedule-ai/${ownerBiz.businessId}`, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ description: desc })
+    }).then(r => r.json());
+    if (res.error) { msg.className = 'msg error'; msg.textContent = res.error; return; }
+    // fill the editor with the AI proposal (manager can edit before publishing)
+    document.getElementById('schedule-editor').classList.remove('hidden');
+    document.getElementById('sched-start').value = (res.startTime || '09:00').slice(0, 5);
+    document.getElementById('sched-end').value = (res.endTime || '18:00').slice(0, 5);
+    document.getElementById('sched-duration').value = res.durationMinutes || 60;
+    document.getElementById('sched-break-start').value = res.breakStart && res.breakStart !== 'null' ? res.breakStart.slice(0, 5) : '';
+    document.getElementById('sched-break-end').value = res.breakEnd && res.breakEnd !== 'null' ? res.breakEnd.slice(0, 5) : '';
+    document.getElementById('sched-multiday').value = String(res.multiDayAllowed === true);
+    document.getElementById('sched-limit-row').style.display = res.multiDayAllowed ? 'block' : 'none';
+    document.getElementById('sched-limit').value = res.multiDayLimit || 0;
+    msg.className = 'msg success';
+    msg.textContent = 'AI proposal: ' + (res.explanation || 'review and adjust below, then publish.');
+    previewSchedule();
+  } catch (e) {
+    msg.className = 'msg error'; msg.textContent = 'Generator failed: ' + e.message;
+  }
+}
+
+async function loadScheduleEditor() {
+  const svcSel = document.getElementById('sched-service-select');
+  if (!svcSel.value) { const m = document.getElementById('sched-msg'); m.className = 'msg error'; m.textContent = 'Choose a service first.'; return; }
+  const sched = await fetch(API + `/api/owner/schedule/${svcSel.value}`).then(r => r.json());
+  document.getElementById('schedule-editor').classList.remove('hidden');
+  document.getElementById('sched-start').value = sched.startTime || '09:00';
+  document.getElementById('sched-end').value = sched.endTime || '18:00';
+  document.getElementById('sched-duration').value = sched.durationMinutes || 60;
+  document.getElementById('sched-break-start').value = sched.breakStart || '';
+  document.getElementById('sched-break-end').value = sched.breakEnd || '';
+  document.getElementById('sched-multiday').value = String(sched.multiDayAllowed === true);
+  document.getElementById('sched-limit-row').style.display = sched.multiDayAllowed ? 'block' : 'none';
+  document.getElementById('sched-limit').value = sched.multiDayLimit || 0;
+}
+
+async function previewSchedule() {
+  const el = document.getElementById('sched-preview');
+  const res = await fetch(API + '/api/owner/slot-preview', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      startTime: document.getElementById('sched-start').value,
+      endTime: document.getElementById('sched-end').value,
+      duration: document.getElementById('sched-duration').value,
+      breakStart: document.getElementById('sched-break-start').value,
+      breakEnd: document.getElementById('sched-break-end').value,
+      multiDay: document.getElementById('sched-multiday').value === 'true'
+    })
+  }).then(r => r.json());
+  if (res.error) { el.textContent = res.error; return; }
+  el.innerHTML = '<b>Generated slots:</b><br>' + (res.slots || []).map(t => `<span class="voucher-code" style="margin:2px">${t.slice(0,5)}</span>`).join(' ');
+}
+
+async function publishSchedule() {
+  const msg = document.getElementById('sched-msg');
+  const svcSel = document.getElementById('sched-service-select');
+  if (!svcSel.value) { msg.className = 'msg error'; msg.textContent = 'Choose a service first.'; return; }
+  const res = await fetch(API + `/api/owner/schedule/${svcSel.value}`, {
+    method: 'PUT', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      startTime: document.getElementById('sched-start').value,
+      endTime: document.getElementById('sched-end').value,
+      durationMinutes: document.getElementById('sched-duration').value,
+      breakStart: document.getElementById('sched-break-start').value || null,
+      breakEnd: document.getElementById('sched-break-end').value || null,
+      multiDayAllowed: document.getElementById('sched-multiday').value === 'true',
+      multiDayLimit: document.getElementById('sched-limit').value
+    })
+  }).then(r => r.json());
+  if (res.published) {
+    msg.className = 'msg success';
+    msg.textContent = 'Schedule published for ' + res.service + ' — customers now book on these slots.';
+  } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
+}
+
 async function loadServicesPage() {
     if (!state.user || state.user.role !== 'BusinessOwner') return;
     if (!ownerBiz) {
@@ -1333,7 +1471,13 @@ async function loadServicesPage() {
       ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
       if (ownerBiz.error) return;
     }
-    await loadOwnerServices();
+    
+    // fill the schedule generator service dropdown
+    const schedSel = document.getElementById('sched-service-select');
+    if (schedSel && ownerBiz) {
+      const svcs2 = await fetch(API + '/api/owner/services/' + ownerBiz.businessId).then(r => r.json());
+      schedSel.innerHTML = '<option value="">Choose service…</option>' + svcs2.map(x => '<option value="' + x.serviceId + '">' + x.serviceName + '</option>').join('');
+    };
     loadPromotions();
     loadOngoingPromotions();
   }

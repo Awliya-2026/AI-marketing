@@ -29,6 +29,22 @@ public abstract class Service {
     @Column(length = 1000)
     private String imageUrl; // picture for customer reference
 
+    // ---- manager-configurable schedule (set via Services page or AI generator) ----
+    /** Length of one slot in minutes (default 60). */
+    private int slotDuration = 60;
+
+    /** First slot start time (default 09:00; hotel check-in style times allowed). */
+    private java.time.LocalTime slotStartTime = java.time.LocalTime.of(9, 0);
+
+    /** Operating window end for this service (default 18:00). */
+    private java.time.LocalTime slotEndTime = java.time.LocalTime.of(18, 0);
+
+    /** true for hotel/car-rental style: one booking covers multiple days. */
+    private boolean multiDayAllowed = false;
+
+    /** maximum days one booking may cover when multiDayAllowed (0 = unlimited). */
+    private int multiDayLimit = 0;
+
     @ManyToOne
     @JoinColumn(name = "business_id")
     private Business business;
@@ -99,4 +115,15 @@ public abstract class Service {
     public void setBusiness(Business business) {
         this.business = business;
     }
+
+    public int getSlotDuration() { return slotDuration; }
+    public void setSlotDuration(int slotDuration) { this.slotDuration = slotDuration; }
+    public java.time.LocalTime getSlotStartTime() { return slotStartTime; }
+    public void setSlotStartTime(java.time.LocalTime t) { this.slotStartTime = t; }
+    public java.time.LocalTime getSlotEndTime() { return slotEndTime; }
+    public void setSlotEndTime(java.time.LocalTime t) { this.slotEndTime = t; }
+    public boolean isMultiDayAllowed() { return multiDayAllowed; }
+    public void setMultiDayAllowed(boolean b) { this.multiDayAllowed = b; }
+    public int getMultiDayLimit() { return multiDayLimit; }
+    public void setMultiDayLimit(int n) { this.multiDayLimit = n; }
 }

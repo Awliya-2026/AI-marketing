@@ -149,7 +149,7 @@ public class FeaturesController {
                         return new LocalTime[]{start, end};
                     })
                     .toList();
-            long freeSlots = candidateSlotTimes(slotMinutes).stream()
+            long freeSlots = candidateSlotTimes(service).stream()
                     .filter(start -> !isSlotTaken(start, slotMinutes, bookedWindows))
                     .count();
             availablePerDay.put(date.toString(), (int) freeSlots);
@@ -186,13 +186,14 @@ public class FeaturesController {
                 .collect(Collectors.toList());
 
         List<Map<String, Object>> slots = new ArrayList<>();
-        for (LocalTime t : candidateSlotTimes(slotMinutes)) {
+        for (LocalTime t : candidateSlotTimes(service)) {
             Map<String, Object> slot = new HashMap<>();
             slot.put("time", t.toString());
             slot.put("taken", isSlotTaken(t, slotMinutes, bookedWindows));
             slots.add(slot);
         }
-        return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots);
+        return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots,
+                "multiDayAllowed", service.isMultiDayAllowed(), "multiDayLimit", service.getMultiDayLimit());
     }
 
     private boolean isSlotTaken(LocalTime start, int slotMinutes, List<LocalTime[]> bookedWindows) {
@@ -202,18 +203,147 @@ public class FeaturesController {
                 start.isBefore(window[1]) && end.isAfter(window[0]));
     }
 
-    private List<LocalTime> candidateSlotTimes(int slotMinutes) {
-        if (slotMinutes >= 24 * 60) return List.of(LocalTime.of(9, 0));
+    private List<LocalTime> candidateSlotTimes(Service service) {
+        int slotMinutes = service.getSlotDuration();
+        if (service.isMultiDayAllowed()) {
+            return List.of(service.getSlotStartTime()); // one check-in slot per day
+        }
         if (slotMinutes <= 0) return List.of();
 
+        Business biz = service.getBusiness();
+        LocalTime breakStart = biz != null ? biz.getBreakStart() : null;
+        LocalTime breakEnd = biz != null ? biz.getBreakEnd() : null;
+
         List<LocalTime> times = new ArrayList<>();
-        LocalTime time = LocalTime.of(9, 0);
-        LocalTime lastStart = LocalTime.of(18, 0).minusMinutes(slotMinutes);
+        LocalTime time = service.getSlotStartTime();
+        LocalTime lastStart = service.getSlotEndTime().minusMinutes(slotMinutes);
         while (!time.isAfter(lastStart)) {
-            times.add(time);
+            LocalTime slotEnd = time.plusMinutes(slotMinutes);
+            boolean inBreak = breakStart != null && breakEnd != null
+                    && time.isBefore(breakEnd) && slotEnd.isAfter(breakStart);
+            if (!inBreak) times.add(time);
             time = time.plusMinutes(slotMinutes);
         }
         return times;
+    }
+
+    /** Preview generated slots for a proposed configuration (before saving). */
+    @PostMapping("/api/owner/slot-preview")
+    public ResponseEntity<?> slotPreview(@RequestBody Map<String, Object> body) {
+        try {
+            int duration = Integer.parseInt(body.getOrDefault("duration", "60").toString());
+            String start = body.getOrDefault("startTime", "09:00").toString();
+            String end = body.getOrDefault("endTime", "18:00").toString();
+            String breakStart = body.get("breakStart") == null ? null : body.get("breakStart").toString();
+            String breakEnd = body.get("breakEnd") == null ? null : body.get("breakEnd").toString();
+
+            List<String> slots = new ArrayList<>();
+            if (duration >= 24 * 60 || Boolean.parseBoolean(body.getOrDefault("multiDay", "false").toString())) {
+                slots.add(start + " (check-in)");
+            } else {
+                LocalTime time = LocalTime.parse(start);
+                LocalTime lastStart = LocalTime.parse(end).minusMinutes(duration);
+                while (!time.isAfter(lastStart)) {
+                    LocalTime slotEnd = time.plusMinutes(duration);
+                    boolean inBreak = breakStart != null && breakEnd != null && !breakStart.isBlank() && !breakEnd.isBlank()
+                            && time.isBefore(LocalTime.parse(breakEnd)) && slotEnd.isAfter(LocalTime.parse(breakStart));
+                    if (!inBreak) slots.add(time.toString());
+                    time = time.plusMinutes(duration);
+                }
+            }
+            return ResponseEntity.ok(Map.of("slots", slots));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid schedule configuration: " + e.getMessage()));
+        }
+    }
+
+    /**
+     * AI Schedule Generator: the manager describes how the slots should work
+     * (e.g. "45-minute slots from 8am to 5pm, lunch break 1-2pm"). The AI returns
+     * a structured proposal the manager can review, edit, then publish.
+     */
+    @PostMapping("/api/owner/schedule-ai/{businessId}")
+    public ResponseEntity<?> scheduleAi(@PathVariable Long businessId, @RequestBody Map<String, String> body) {
+        Business biz = businessRepository.findById(businessId).orElse(null);
+        if (biz == null) return ResponseEntity.badRequest().body(Map.of("error", "Business not found"));
+        String description = body.getOrDefault("description", "");
+        if (description == null || description.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Describe the schedule you want first."));
+        }
+
+        String prompt = """
+                You configure booking schedules for a business: "%s" (category: %s).
+                Operating hours: %s. Current break window: %s.
+                Manager's request: "%s"
+
+                Respond with ONLY a JSON object (no markdown):
+                {"startTime": "HH:MM", "endTime": "HH:MM", "durationMinutes": <number>,
+                 "breakStart": "HH:MM or null", "breakEnd": "HH:MM or null",
+                 "multiDayAllowed": <true/false>, "multiDayLimit": <number>,
+                 "explanation": "one short sentence explaining the choice"}
+
+                Rules:
+                - startTime/endTime are the daily booking window.
+                - If the manager mentions a lunch/break time, set breakStart/breakEnd to it; otherwise null.
+                - multiDayAllowed true only for overnight-style businesses (hotel, car rental) or when explicitly requested; multiDayLimit is the max days (0 = unlimited).
+                - durationMinutes is one slot's length; use the manager's number if given, else a sensible default.
+                """;
+
+        try {
+            String llm = callLlm(prompt.formatted(
+                    biz.getBusinessName(), biz.getBusinessCategory(),
+                    biz.getOperatingHours() == null ? "not set" : biz.getOperatingHours(),
+                    (biz.getBreakStart() == null ? "none" : biz.getBreakStart() + "-" + biz.getBreakEnd()),
+                    description.replace("\"", "'")));
+            int a = llm.indexOf('{'), b = llm.lastIndexOf('}');
+            if (a < 0 || b <= a) throw new IllegalStateException("AI did not return a JSON object");
+            return ResponseEntity.ok(llm.substring(a, b + 1));
+        } catch (Exception e) {
+            return ResponseEntity.status(502).body(Map.of("error", "AI schedule generator unavailable: " + e.getMessage()));
+        }
+    }
+
+    /** Publish a schedule: applies a (possibly AI-generated, manager-edited) config to a service + business break. */
+    @PutMapping("/api/owner/schedule/{serviceId}")
+    public ResponseEntity<?> publishSchedule(@PathVariable Long serviceId, @RequestBody Map<String, Object> body) {
+        Service service = serviceRepository.findById(serviceId).orElse(null);
+        if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Service not found"));
+        Business biz = service.getBusiness();
+        try {
+            service.setSlotDuration(Integer.parseInt(body.getOrDefault("durationMinutes", "60").toString()));
+            service.setSlotStartTime(LocalTime.parse(body.getOrDefault("startTime", "09:00").toString()));
+            service.setSlotEndTime(LocalTime.parse(body.getOrDefault("endTime", "18:00").toString()));
+            service.setMultiDayAllowed(Boolean.parseBoolean(body.getOrDefault("multiDayAllowed", "false").toString()));
+            service.setMultiDayLimit(Integer.parseInt(body.getOrDefault("multiDayLimit", "0").toString()));
+            serviceRepository.save(service);
+
+            String bs = body.get("breakStart") == null ? null : body.get("breakStart").toString();
+            String be = body.get("breakEnd") == null ? null : body.get("breakEnd").toString();
+            if (bs != null && be != null && !bs.isBlank() && !be.isBlank() && !bs.equals("null")) {
+                biz.setBreakStart(LocalTime.parse(bs));
+                biz.setBreakEnd(LocalTime.parse(be));
+                businessRepository.save(biz);
+            }
+            return ResponseEntity.ok(Map.of("published", true, "service", service.getServiceName()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid schedule: " + e.getMessage()));
+        }
+    }
+
+    @GetMapping("/api/owner/schedule/{serviceId}")
+    public ResponseEntity<?> getSchedule(@PathVariable Long serviceId) {
+        Service service = serviceRepository.findById(serviceId).orElse(null);
+        if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Service not found"));
+        Business biz = service.getBusiness();
+        Map<String, Object> out = new HashMap<>();
+        out.put("startTime", service.getSlotStartTime().toString());
+        out.put("endTime", service.getSlotEndTime().toString());
+        out.put("durationMinutes", service.getSlotDuration());
+        out.put("multiDayAllowed", service.isMultiDayAllowed());
+        out.put("multiDayLimit", service.getMultiDayLimit());
+        out.put("breakStart", biz.getBreakStart() == null ? "" : biz.getBreakStart().toString());
+        out.put("breakEnd", biz.getBreakEnd() == null ? "" : biz.getBreakEnd().toString());
+        return ResponseEntity.ok(out);
     }
 
     // ================= AI STAFF ASSIGNMENT (manager) =================

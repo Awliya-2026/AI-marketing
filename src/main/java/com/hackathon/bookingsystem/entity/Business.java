@@ -30,7 +30,11 @@ public class Business {
     @Column(length = 500)
     private String aboutUs;
 
-    private String operatingHours; // e.g. "Mon-Fri 9:00-18:00, Sat 10:00-14:00"
+    private String operatingHours;
+
+    // daily break window (e.g. lunch 13:00-14:00); no slots generated inside it
+    private java.time.LocalTime breakStart;
+    private java.time.LocalTime breakEnd; // e.g. "Mon-Fri 9:00-18:00, Sat 10:00-14:00"
 
     @Column(length = 1000)
     private String imageUrl; // shown to customers in browse
@@ -157,4 +161,9 @@ public class Business {
     public void setServices(List<Service> services) {
         this.services = services;
     }
+
+    public java.time.LocalTime getBreakStart() { return breakStart; }
+    public void setBreakStart(java.time.LocalTime breakStart) { this.breakStart = breakStart; }
+    public java.time.LocalTime getBreakEnd() { return breakEnd; }
+    public void setBreakEnd(java.time.LocalTime breakEnd) { this.breakEnd = breakEnd; }
 }
