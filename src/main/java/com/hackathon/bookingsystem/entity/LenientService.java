@@ -4,12 +4,12 @@ import jakarta.persistence.Entity;
 
 /** Salon service: flexible 60-minute slots, small flat fee. */
 @Entity
-public class SalonService extends Service {
+public class LenientService extends Service {
 
-    public SalonService() {
+    public LenientService() {
     }
 
-    public SalonService(String serviceName, String description, double price) {
+    public LenientService(String serviceName, String description, double price) {
         super(serviceName, description, price);
     }
 

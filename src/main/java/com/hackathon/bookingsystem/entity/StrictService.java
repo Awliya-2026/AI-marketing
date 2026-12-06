@@ -4,12 +4,12 @@ import jakarta.persistence.Entity;
 
 /** Dental clinic service: fixed 45-minute slots, strict fee policy. */
 @Entity
-public class DentalService extends Service {
+public class StrictService extends Service {
 
-    public DentalService() {
+    public StrictService() {
     }
 
-    public DentalService(String serviceName, String description, double price) {
+    public StrictService(String serviceName, String description, double price) {
         super(serviceName, description, price);
     }
 

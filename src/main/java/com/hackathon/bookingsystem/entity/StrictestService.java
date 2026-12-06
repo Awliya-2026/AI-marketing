@@ -4,12 +4,12 @@ import jakarta.persistence.Entity;
 
 /** Hotel booking: full-day slots, strictest fee policy (business depends on it). */
 @Entity
-public class HotelService extends Service {
+public class StrictestService extends Service {
 
-    public HotelService() {
+    public StrictestService() {
     }
 
-    public HotelService(String serviceName, String description, double price) {
+    public StrictestService(String serviceName, String description, double price) {
         super(serviceName, description, price);
     }
 
