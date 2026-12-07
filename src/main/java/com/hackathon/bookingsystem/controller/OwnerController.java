@@ -2,9 +2,9 @@ package com.hackathon.bookingsystem.controller;
 
 import com.hackathon.bookingsystem.entity.Appointment;
 import com.hackathon.bookingsystem.entity.Business;
-import com.hackathon.bookingsystem.entity.DentalService;
-import com.hackathon.bookingsystem.entity.HotelService;
-import com.hackathon.bookingsystem.entity.SalonService;
+import com.hackathon.bookingsystem.entity.StrictService;
+import com.hackathon.bookingsystem.entity.StrictestService;
+import com.hackathon.bookingsystem.entity.LenientService;
 import com.hackathon.bookingsystem.entity.Service;
 import com.hackathon.bookingsystem.repository.AppointmentRepository;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
@@ -111,7 +111,7 @@ public class OwnerController {
     // ---------- services ----------
 
     public record ServiceRequest(Long businessId, String serviceName, String description,
-                                 double price, String category, String imageUrl) {
+                                 double price, String policy, String imageUrl) {
     }
 
     @GetMapping("/services/{businessId}")
@@ -119,20 +119,22 @@ public class OwnerController {
         return serviceRepository.findByBusinessBusinessId(businessId);
     }
 
-    /** Category decides the subclass — POLYMORPHISM at work: DENTAL | SALON | HOTEL */
+    /** Policy decides the subclass — POLYMORPHISM at work: STRICT | LENIENT | STRICTEST */
     @PostMapping("/services")
     public ResponseEntity<?> addService(@RequestBody ServiceRequest req) {
         Business business = businessRepository.findById(req.businessId()).orElse(null);
         if (business == null) return ResponseEntity.badRequest().body(Map.of("error", "Business not found"));
 
-        Service service = switch (req.category().toUpperCase()) {
-            case "DENTAL" -> new DentalService(req.serviceName(), req.description(), req.price());
-            case "SALON" -> new SalonService(req.serviceName(), req.description(), req.price());
-            case "HOTEL" -> new HotelService(req.serviceName(), req.description(), req.price());
+        String policy = req.policy() == null ? "LENIENT" : req.policy().toUpperCase();
+        Service service = switch (policy) {
+            case "STRICT" -> new StrictService(req.serviceName(), req.description(), req.price());
+            case "STRICTEST" -> new StrictestService(req.serviceName(), req.description(), req.price());
+            case "LENIENT" -> new LenientService(req.serviceName(), req.description(), req.price());
             default -> null;
         };
-        if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Unknown category"));
+        if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Unknown policy"));
         if (req.imageUrl() != null && !req.imageUrl().isBlank()) service.setImageUrl(req.imageUrl());
+        service.setPolicy(policy);
         service.setBusiness(business);
         return ResponseEntity.ok(serviceRepository.save(service));
     }

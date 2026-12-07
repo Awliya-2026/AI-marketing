@@ -5,6 +5,7 @@ import com.hackathon.bookingsystem.repository.*;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Component;
 
@@ -16,6 +17,7 @@ import java.time.LocalTime;
  * Replaces the old hard-coded demo loader.
  */
 @Component
+@Order(1) // runs before TxtFileService (@Order(2)), which exports the seeded data to .txt
 public class MockDataLoader implements CommandLineRunner {
 
     private final UserRepository userRepository;
@@ -81,14 +83,16 @@ public class MockDataLoader implements CommandLineRunner {
 
                 JsonNode svcArr = bNode.path("services");
                 svcArr.forEach(sv -> {
-                    String category = sv.path("category").asText();
+                    // "category" in the JSON is the legacy name; it now maps to the cancellation policy
+                    String policy = sv.path("policy").asText(sv.path("category").asText("LENIENT")).toUpperCase();
                     Service service;
                     double price = sv.path("price_myr").asDouble();
-                    switch (category) {
-                        case "DENTAL": service = new DentalService(sv.path("name").asText(), sv.path("description").asText(), price); break;
-                        case "HOTEL": service = new HotelService(sv.path("name").asText(), sv.path("description").asText(), price); break;
-                        default: service = new SalonService(sv.path("name").asText(), sv.path("description").asText(), price);
+                    switch (policy) {
+                        case "DENTAL", "STRICT": service = new StrictService(sv.path("name").asText(), sv.path("description").asText(), price); break;
+                        case "HOTEL", "STRICTEST": service = new StrictestService(sv.path("name").asText(), sv.path("description").asText(), price); break;
+                        default: service = new LenientService(sv.path("name").asText(), sv.path("description").asText(), price);
                     }
+                    service.setPolicy(policy.equals("DENTAL") ? "STRICT" : policy.equals("HOTEL") ? "STRICTEST" : policy.equals("SALON") ? "LENIENT" : policy);
                     service.setBusiness(biz);
                     serviceRepository.save(service);
                 });

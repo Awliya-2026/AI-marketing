@@ -1,8 +1,8 @@
 package com.hackathon.bookingsystem.controller;
 
-import com.hackathon.bookingsystem.entity.DentalService;
-import com.hackathon.bookingsystem.entity.HotelService;
-import com.hackathon.bookingsystem.entity.SalonService;
+import com.hackathon.bookingsystem.entity.StrictestService;
+import com.hackathon.bookingsystem.entity.StrictService;
+import com.hackathon.bookingsystem.entity.LenientService;
 import com.hackathon.bookingsystem.entity.Service;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
 import com.hackathon.bookingsystem.repository.ServiceRepository;
@@ -29,8 +29,8 @@ public class ServiceController {
     }
 
     /**
-     * Creates the right Service subclass based on category — this is where
-     * the polymorphic objects are born. category: DENTAL | SALON | HOTEL
+     * Creates the right Service subclass based on cancellation policy — this is
+     * where the polymorphic objects are born. policy: STRICT | LENIENT | STRICTEST
      */
     @PostMapping
     public Service createService(@RequestBody Map<String, String> body) {
@@ -40,13 +40,14 @@ public class ServiceController {
         String name = body.get("serviceName");
         String desc = body.getOrDefault("description", "");
         double price = Double.parseDouble(body.getOrDefault("price", "0"));
-        String category = body.getOrDefault("category", "SALON").toUpperCase();
+        String policy = body.getOrDefault("policy", body.getOrDefault("category", "LENIENT")).toUpperCase();
 
-        Service service = switch (category) {
-            case "DENTAL" -> new DentalService(name, desc, price);
-            case "HOTEL" -> new HotelService(name, desc, price);
-            default -> new SalonService(name, desc, price);
+        Service service = switch (policy) {
+            case "STRICT" -> new StrictService(name, desc, price);
+            case "STRICTEST" -> new StrictestService(name, desc, price);
+            default -> new LenientService(name, desc, price);
         };
+        service.setPolicy(policy);
         service.setBusiness(business);
         return serviceRepository.save(service);
     }

@@ -5,8 +5,9 @@ import jakarta.persistence.*;
 /**
  * Abstract service offered by a business.
  *
- * Subclasses provide category-specific cancellation fees; slot duration is
- * manager-configurable.
+ * POLYMORPHISM REQUIREMENT: subclasses override calculateCancellationFee()
+ * with policy-specific behaviour. The {@link #policy} field records which
+ * subclass each row belongs to, so data files can rehydrate the right type.
  */
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)
@@ -28,6 +29,10 @@ public abstract class Service {
 
     @Column(length = 1000)
     private String imageUrl; // picture for customer reference
+
+    // ---- cancellation policy: selects the subclass (Strict / Lenient / Strictest) ----
+    /** STRICT | LENIENT | STRICTEST — independent of the business's industry. */
+    private String policy = "LENIENT";
 
     // ---- manager-configurable schedule (set via Services page or AI generator) ----
     /** Length of one slot in minutes (default 60). */
@@ -58,7 +63,7 @@ public abstract class Service {
         this.price = price;
     }
 
-    /** Category-specific cancellation fee, e.g. hotels charge more closer to the date. */
+    /** Policy-specific cancellation fee (strict 50% / lenient RM10 / strictest full charge). */
     public abstract double calculateCancellationFee(Appointment appointment);
 
     /** Slot length in minutes — from the manager-configured schedule (default 60). */
@@ -109,6 +114,9 @@ public abstract class Service {
     public void setImageUrl(String imageUrl) {
         this.imageUrl = imageUrl;
     }
+
+    public String getPolicy() { return policy; }
+    public void setPolicy(String policy) { this.policy = policy; }
 
     public Business getBusiness() {
         return business;
