@@ -1,9 +1,11 @@
 package com.hackathon.bookingsystem.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 /** Salon service: flexible 60-minute slots, small flat fee. */
 @Entity
+@Table(name = "salon_service")
 public class LenientService extends Service {
 
     public LenientService() {

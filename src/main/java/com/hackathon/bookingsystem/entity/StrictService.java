@@ -1,9 +1,11 @@
 package com.hackathon.bookingsystem.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 /** Dental clinic service: fixed 45-minute slots, strict fee policy. */
 @Entity
+@Table(name = "dental_service")
 public class StrictService extends Service {
 
     public StrictService() {

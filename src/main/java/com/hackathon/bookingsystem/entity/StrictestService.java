@@ -1,9 +1,11 @@
 package com.hackathon.bookingsystem.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Table;
 
 /** Hotel booking: full-day slots, strictest fee policy (business depends on it). */
 @Entity
+@Table(name = "hotel_service")
 public class StrictestService extends Service {
 
     public StrictestService() {
