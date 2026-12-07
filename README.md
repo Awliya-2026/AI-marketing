@@ -31,7 +31,7 @@ New to the team? Read **SETUP.md** for full onboarding. Project plan & decisions
 - Search with filters (name/location, category, budget range)
 - Booking with a **slot calendar** — red = fully booked, yellow = one slot left, gray = closed days — then pick a free time slot
 - Apply vouchers at booking; voucher wallet with claimed/redeemed history (codes in monospace)
-- Favourite businesses; My Bookings calendar (green = upcoming, yellow = needs attention)
+- Favourite businesses; My Bookings calendar (green = upcoming, yellow = needs attention; blue = completed)
 - Rate & review completed appointments
 - AI **booking assistant** (🤖 chat): "book teeth cleaning tomorrow at 2pm" → the agent checks, books, cancels
 
