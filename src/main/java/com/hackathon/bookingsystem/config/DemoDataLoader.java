@@ -81,12 +81,12 @@ public class DemoDataLoader implements CommandLineRunner {
         userRepository.save(new StaffAccount("Farid", "farid@dental.com", "password123", drFarid));
         userRepository.save(new StaffAccount("Joy", "joy@dental.com", "password123", nurseJoy));
 
-        StrictService cleaning = new StrictService("Teeth Cleaning", "Basic scaling and polish", 120);
+        DentalService cleaning = new DentalService("Teeth Cleaning", "Basic scaling and polish", 120);
         cleaning.setBusiness(clinic);
         cleaning.setImageUrl("https://images.unsplash.com/photo-1588776814546-1ffcf47167ed?w=600");
         serviceRepository.save(cleaning);
 
-        StrictService whitening = new StrictService("Teeth Whitening", "LED whitening, one session", 280);
+        DentalService whitening = new DentalService("Teeth Whitening", "LED whitening, one session", 280);
         whitening.setBusiness(clinic);
         whitening.setImageUrl("https://images.unsplash.com/photo-1606811841689-23dfddce3e95?w=600");
         serviceRepository.save(whitening);
@@ -116,17 +116,17 @@ public class DemoDataLoader implements CommandLineRunner {
         userRepository.save(new StaffAccount("Zul", "zul@salon.com", "password123", styZul));
         userRepository.save(new StaffAccount("Aina B", "ainab@salon.com", "password123", nailAina));
 
-        LenientService haircut = new LenientService("Signature Haircut", "Consultation, wash, cut and style", 65);
+        SalonService haircut = new SalonService("Signature Haircut", "Consultation, wash, cut and style", 65);
         haircut.setBusiness(salon);
         haircut.setImageUrl("https://images.unsplash.com/photo-1562322140-8baeececf3df?w=600");
         serviceRepository.save(haircut);
 
-        LenientService colour = new LenientService("Hair Colouring", "Full colour, ammonia-free", 180);
+        SalonService colour = new SalonService("Hair Colouring", "Full colour, ammonia-free", 180);
         colour.setBusiness(salon);
         colour.setImageUrl("https://images.unsplash.com/photo-1492106087820-71f1a00d2b11?w=600");
         serviceRepository.save(colour);
 
-        LenientService manicure = new LenientService("Manicure & Pedicure", "Classic set with polish", 90);
+        SalonService manicure = new SalonService("Manicure & Pedicure", "Classic set with polish", 90);
         manicure.setBusiness(salon);
         manicure.setImageUrl("https://images.unsplash.com/photo-1604654894610-df63bc536371?w=600");
         serviceRepository.save(manicure);

@@ -5,8 +5,8 @@ import jakarta.persistence.*;
 /**
  * Abstract service offered by a business.
  *
- * POLYMORPHISM REQUIREMENT: subclasses override calculateCancellationFee()
- * and getSlotDurationMinutes() with category-specific behaviour.
+ * Subclasses provide category-specific cancellation fees; slot duration is
+ * manager-configurable.
  */
 @Entity
 @Inheritance(strategy = InheritanceType.JOINED)

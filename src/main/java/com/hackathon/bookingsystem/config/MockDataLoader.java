@@ -85,9 +85,9 @@ public class MockDataLoader implements CommandLineRunner {
                     Service service;
                     double price = sv.path("price_myr").asDouble();
                     switch (category) {
-                        case "DENTAL": service = new StrictService(sv.path("name").asText(), sv.path("description").asText(), price); break;
-                        case "HOTEL": service = new StrictestService(sv.path("name").asText(), sv.path("description").asText(), price); break;
-                        default: service = new LenientService(sv.path("name").asText(), sv.path("description").asText(), price);
+                        case "DENTAL": service = new DentalService(sv.path("name").asText(), sv.path("description").asText(), price); break;
+                        case "HOTEL": service = new HotelService(sv.path("name").asText(), sv.path("description").asText(), price); break;
+                        default: service = new SalonService(sv.path("name").asText(), sv.path("description").asText(), price);
                     }
                     service.setBusiness(biz);
                     serviceRepository.save(service);

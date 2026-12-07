@@ -3,15 +3,15 @@ package com.hackathon.bookingsystem.entity;
 import jakarta.persistence.Entity;
 import jakarta.persistence.Table;
 
-/** Dental clinic service: fixed 45-minute slots, strict fee policy. */
+/** Dental clinic service with a strict cancellation fee policy. */
 @Entity
 @Table(name = "dental_service")
-public class StrictService extends Service {
+public class DentalService extends Service {
 
-    public StrictService() {
+    public DentalService() {
     }
 
-    public StrictService(String serviceName, String description, double price) {
+    public DentalService(String serviceName, String description, double price) {
         super(serviceName, description, price);
     }
 

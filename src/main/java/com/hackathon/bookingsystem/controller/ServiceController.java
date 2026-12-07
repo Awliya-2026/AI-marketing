@@ -1,8 +1,8 @@
 package com.hackathon.bookingsystem.controller;
 
-import com.hackathon.bookingsystem.entity.StrictestService;
-import com.hackathon.bookingsystem.entity.StrictService;
-import com.hackathon.bookingsystem.entity.LenientService;
+import com.hackathon.bookingsystem.entity.DentalService;
+import com.hackathon.bookingsystem.entity.HotelService;
+import com.hackathon.bookingsystem.entity.SalonService;
 import com.hackathon.bookingsystem.entity.Service;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
 import com.hackathon.bookingsystem.repository.ServiceRepository;
@@ -43,9 +43,9 @@ public class ServiceController {
         String category = body.getOrDefault("category", "SALON").toUpperCase();
 
         Service service = switch (category) {
-            case "DENTAL" -> new StrictService(name, desc, price);
-            case "HOTEL" -> new StrictestService(name, desc, price);
-            default -> new LenientService(name, desc, price);
+            case "DENTAL" -> new DentalService(name, desc, price);
+            case "HOTEL" -> new HotelService(name, desc, price);
+            default -> new SalonService(name, desc, price);
         };
         service.setBusiness(business);
         return serviceRepository.save(service);

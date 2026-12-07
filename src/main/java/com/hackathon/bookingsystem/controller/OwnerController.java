@@ -2,9 +2,9 @@ package com.hackathon.bookingsystem.controller;
 
 import com.hackathon.bookingsystem.entity.Appointment;
 import com.hackathon.bookingsystem.entity.Business;
-import com.hackathon.bookingsystem.entity.StrictService;
-import com.hackathon.bookingsystem.entity.StrictestService;
-import com.hackathon.bookingsystem.entity.LenientService;
+import com.hackathon.bookingsystem.entity.DentalService;
+import com.hackathon.bookingsystem.entity.HotelService;
+import com.hackathon.bookingsystem.entity.SalonService;
 import com.hackathon.bookingsystem.entity.Service;
 import com.hackathon.bookingsystem.repository.AppointmentRepository;
 import com.hackathon.bookingsystem.repository.BusinessRepository;
@@ -126,9 +126,9 @@ public class OwnerController {
         if (business == null) return ResponseEntity.badRequest().body(Map.of("error", "Business not found"));
 
         Service service = switch (req.category().toUpperCase()) {
-            case "DENTAL" -> new StrictService(req.serviceName(), req.description(), req.price());
-            case "SALON" -> new LenientService(req.serviceName(), req.description(), req.price());
-            case "HOTEL" -> new StrictestService(req.serviceName(), req.description(), req.price());
+            case "DENTAL" -> new DentalService(req.serviceName(), req.description(), req.price());
+            case "SALON" -> new SalonService(req.serviceName(), req.description(), req.price());
+            case "HOTEL" -> new HotelService(req.serviceName(), req.description(), req.price());
             default -> null;
         };
         if (service == null) return ResponseEntity.badRequest().body(Map.of("error", "Unknown category"));
