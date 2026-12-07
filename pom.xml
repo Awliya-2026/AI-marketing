@@ -20,6 +20,7 @@
     <properties>
         <!-- Target Java 21 bytecode so it builds on any modern JDK (team has JDK 27) -->
         <java.version>21</java.version>
+    <start-class>com.hackathon.bookingsystem.BookingSystemApplication</start-class>
     </properties>
 
     <dependencies>
