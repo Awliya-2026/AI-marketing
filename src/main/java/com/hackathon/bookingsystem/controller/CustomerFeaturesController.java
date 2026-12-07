@@ -116,7 +116,7 @@ public class CustomerFeaturesController {
                 .map(b -> Map.<String, Object>of(
                         "businessId", b.getBusinessId(),
                         "businessName", b.getBusinessName(),
-                        "category", b.getBusinessCategory() == null ? "" : b.getBusinessCategory(),
+                        "businessCategory", b.getBusinessCategory() == null ? "" : b.getBusinessCategory(),
                         "description", b.getDescription() == null ? "" : b.getDescription(),
                         "address", b.getAddress() == null ? "" : b.getAddress(),
                         "imageUrl", b.getImageUrl() == null ? "" : b.getImageUrl(),
