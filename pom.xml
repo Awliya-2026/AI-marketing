@@ -12,9 +12,9 @@
     </parent>
 
     <groupId>com.hackathon</groupId>
-    <artifactId>booking-system</artifactId>
+    <artifactId>ai-marketing</artifactId>
     <version>0.0.1-SNAPSHOT</version>
-    <name>booking-system</name>
+    <name>AI-Marketing</name>
     <description>Appointment Booking System with AI Agent - Hackathon 2026</description>
 
     <properties>
