@@ -3,7 +3,7 @@
   {
    "id": "biz_dental_001",
    "name": "BrightSmile Dental Clinic",
-   "category": "DENTAL",
+   "category": "HEALTHCARE",
    "description": "Family dental clinic offering preventive, restorative and cosmetic dental care.",
    "address": "45 Jalan Ampang, Kuala Lumpur, 50450",
    "phone": "+603-2164 5510",
@@ -25,7 +25,7 @@
      "duration_minutes": 45,
      "price_myr": 120,
      "capacity_per_day": 6,
-     "category": "DENTAL"
+     "category": "STRICT"
     },
     {
      "id": "dent_check",
@@ -34,7 +34,7 @@
      "duration_minutes": 30,
      "price_myr": 60,
      "capacity_per_day": 8,
-     "category": "DENTAL"
+     "category": "STRICT"
     },
     {
      "id": "dent_white",
@@ -43,7 +43,7 @@
      "duration_minutes": 90,
      "price_myr": 480,
      "capacity_per_day": 3,
-     "category": "DENTAL"
+     "category": "STRICT"
     },
     {
      "id": "dent_fill",
@@ -52,7 +52,7 @@
      "duration_minutes": 60,
      "price_myr": 160,
      "capacity_per_day": 5,
-     "category": "DENTAL"
+     "category": "STRICT"
     },
     {
      "id": "dent_brace",
@@ -61,7 +61,7 @@
      "duration_minutes": 45,
      "price_myr": 80,
      "capacity_per_day": 5,
-     "category": "DENTAL"
+     "category": "STRICT"
     }
    ],
    "promotions": [
@@ -139,7 +139,7 @@
   {
    "id": "biz_salon_001",
    "name": "Velvet & Vogue Hair Studio",
-   "category": "SALON",
+   "category": "BEAUTY",
    "description": "Modern hair studio specialising in cuts, colour, styling and hair treatments.",
    "address": "8 Jalan Tanjung Bungah, George Town, Penang, 10470",
    "phone": "+604-890 2231",
@@ -161,7 +161,7 @@
      "duration_minutes": 60,
      "price_myr": 75,
      "capacity_per_day": 7,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "hair_colour",
@@ -170,7 +170,7 @@
      "duration_minutes": 150,
      "price_myr": 280,
      "capacity_per_day": 3,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "hair_highlight",
@@ -179,7 +179,7 @@
      "duration_minutes": 210,
      "price_myr": 420,
      "capacity_per_day": 2,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "hair_treat",
@@ -188,7 +188,7 @@
      "duration_minutes": 60,
      "price_myr": 110,
      "capacity_per_day": 5,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "hair_perm",
@@ -197,7 +197,7 @@
      "duration_minutes": 180,
      "price_myr": 380,
      "capacity_per_day": 2,
-     "category": "SALON"
+     "category": "LENIENT"
     }
    ],
    "promotions": [
@@ -275,7 +275,7 @@
   {
    "id": "biz_hotel_001",
    "name": "The Willow Boutique Hotel",
-   "category": "HOTEL",
+   "category": "HOSPITALITY",
    "description": "A boutique city hotel with comfortable rooms, breakfast options and convenient access to Ipoh attractions.",
    "address": "22 Persiaran Taman Segar, Johor Bahru, Johor, 81100",
    "phone": "+607-355 8802",
@@ -297,7 +297,7 @@
      "duration_minutes": 1440,
      "price_myr": 160,
      "room_inventory": 8,
-     "category": "HOTEL"
+     "category": "STRICTEST"
     },
     {
      "id": "hotel_deluxe",
@@ -306,7 +306,7 @@
      "duration_minutes": 1440,
      "price_myr": 260,
      "room_inventory": 6,
-     "category": "HOTEL"
+     "category": "STRICTEST"
     },
     {
      "id": "hotel_family",
@@ -315,7 +315,7 @@
      "duration_minutes": 1440,
      "price_myr": 420,
      "room_inventory": 3,
-     "category": "HOTEL"
+     "category": "STRICTEST"
     },
     {
      "id": "hotel_meeting",
@@ -324,7 +324,7 @@
      "duration_minutes": 240,
      "price_myr": 350,
      "room_inventory": 2,
-     "category": "HOTEL"
+     "category": "STRICTEST"
     }
    ],
    "promotions": [
@@ -405,7 +405,7 @@
   {
    "id": "biz_spa_001",
    "name": "Serene Touch Wellness Spa",
-   "category": "SALON",
+   "category": "BEAUTY",
    "description": "Relaxing wellness spa offering massage, body treatments and facial services.",
    "address": "3 Jalan Pantai Cenang, Langkawi, Kedah, 07000",
    "phone": "+604-955 6617",
@@ -427,7 +427,7 @@
      "duration_minutes": 60,
      "price_myr": 180,
      "capacity_per_day": 6,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "spa_deep",
@@ -436,7 +436,7 @@
      "duration_minutes": 90,
      "price_myr": 220,
      "capacity_per_day": 4,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "spa_facial",
@@ -445,7 +445,7 @@
      "duration_minutes": 75,
      "price_myr": 150,
      "capacity_per_day": 5,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "spa_foot",
@@ -454,7 +454,7 @@
      "duration_minutes": 45,
      "price_myr": 90,
      "capacity_per_day": 6,
-     "category": "SALON"
+     "category": "LENIENT"
     },
     {
      "id": "spa_body",
@@ -463,7 +463,7 @@
      "duration_minutes": 90,
      "price_myr": 210,
      "capacity_per_day": 3,
-     "category": "SALON"
+     "category": "LENIENT"
     }
    ],
    "promotions": [

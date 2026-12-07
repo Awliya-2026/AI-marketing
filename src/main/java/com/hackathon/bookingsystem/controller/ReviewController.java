@@ -45,4 +45,9 @@ public class ReviewController {
     public static void addReview(Long businessId, Map<String, Object> review) {
         reviewsByBusiness.computeIfAbsent(businessId, k -> new ArrayList<>()).add(review);
     }
+
+    /** Read-only view of the whole review store (used by TxtFileService export). */
+    public static Map<Long, List<Map<String, Object>>> allReviews() {
+        return reviewsByBusiness;
+    }
 }

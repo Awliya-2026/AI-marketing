@@ -243,20 +243,21 @@ public class FeaturesController {
         }
 
         String prompt = """
-                You help a manager of "%s" (category: %s) define a new service to offer.
+                You help a manager of "%s" (industry: %s) define a new service to offer.
                 Operating hours: %s. Current break window: %s.
                 Manager's request: "%s"
 
                 Respond with ONLY a JSON object (no markdown):
                 {"serviceName": "...", "serviceDescription": "one sentence",
-                 "price": <number in MYR>, "category": "DENTAL|SALON|HOTEL",
+                 "price": <number in MYR>, "policy": "STRICT|LENIENT|STRICTEST",
                  "startTime": "HH:MM", "endTime": "HH:MM", "durationMinutes": <number>,
                  "breakStart": "HH:MM or null", "breakEnd": "HH:MM or null",
                  "multiDayAllowed": <true/false>, "multiDayLimit": <number>,
                  "explanation": "one short sentence"}
 
                 Rules:
-                - category should match the business type unless the manager says otherwise.
+                - policy is the cancellation policy: STRICT (50% fee within 24h, healthcare style),
+                  LENIENT (flat RM10 same-day, salon style), STRICTEST (full charge within 48h, overnight style).
                 - price from the manager's request if given, else a sensible Malaysian price.
                 - startTime/endTime/durationMinutes define the slot schedule; honour the manager's wording
                   (e.g. "90-minute slots from 10am to 7pm" becomes startTime 10:00, endTime 19:00, 90 minutes).
@@ -323,7 +324,7 @@ public class FeaturesController {
         }
 
         String prompt = """
-                You configure booking schedules for a business: "%s" (category: %s).
+                You configure booking schedules for a business: "%s" (industry: %s).
                 Operating hours: %s. Current break window: %s.
                 Manager's request: "%s"
 
@@ -448,7 +449,7 @@ public class FeaturesController {
             String prompt = """
                     Booking: %s on %s at %s.
                     Eligible staff (JSON): %s
-                    Pick the best staffId: prefer matching role to the service category and balancing workload.
+                    Pick the best staffId: prefer matching role to the service and balancing workload.
                     Respond ONLY: {"staffId": <number>, "reason": "short reason"}
                     """.formatted(
                     a.getService().getServiceName(), date, a.getStartTime(),

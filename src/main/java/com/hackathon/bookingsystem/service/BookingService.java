@@ -21,6 +21,7 @@ public class BookingService {
     private final ServiceRepository serviceRepository;
     private final UserRepository userRepository;
     private final BookingStatsStore statsStore;
+    private TxtFileService txtFileService; // injected via setter (same package, avoids constructor cycle)
 
     public BookingService(AppointmentRepository appointmentRepository,
                           ServiceRepository serviceRepository,
@@ -30,6 +31,11 @@ public class BookingService {
         this.serviceRepository = serviceRepository;
         this.userRepository = userRepository;
         this.statsStore = statsStore;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    public void setTxtFileService(TxtFileService txtFileService) {
+        this.txtFileService = txtFileService;
     }
 
     /**
@@ -58,6 +64,8 @@ public class BookingService {
         Appointment saved = appointmentRepository.save(appointment);
         // record into the plain-array + file-backed stats store
         statsStore.recordBooking(date.toString());
+        // keep the .txt data files in sync (requirement 3)
+        if (txtFileService != null) txtFileService.exportAll();
         return saved;
     }
 
@@ -68,6 +76,7 @@ public class BookingService {
         double fee = appointment.getService().calculateCancellationFee(appointment);
         appointment.cancel();
         appointmentRepository.save(appointment);
+        if (txtFileService != null) txtFileService.exportAll();
         return fee;
     }
 

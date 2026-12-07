@@ -365,7 +365,7 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
       </div>
       <div class="search-field">
         <label for="search-cat">Category</label>
-        <select id="search-cat"><option value="">All</option><option value="DENTAL">Dental</option><option value="SALON">Salon</option><option value="HOTEL">Hotel</option></select>
+        <select id="search-cat"><option value="">All</option><option value="HEALTHCARE">Healthcare</option><option value="BEAUTY">Beauty</option><option value="HOSPITALITY">Hospitality</option><option value="EVENTS">Events</option><option value="AUTOMOTIVE">Automotive</option></select>
       </div>
       <div class="search-field">
         <label for="search-price">Max price from (RM)</label>
@@ -769,9 +769,9 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <label>Picture URL (shown to customers)</label><input id="svc-image" placeholder="https://... (leave empty for no picture)">
         <label>Cancellation policy (applies to this service)</label>
         <select id="svc-category">
-          <option value="DENTAL">Strict — 50% fee within 24 hours</option>
-          <option value="SALON">Lenient — flat RM10 same-day only</option>
-          <option value="HOTEL">Strictest — full charge within 48 hours, overnight</option>
+          <option value="STRICT">Strict — 50% fee within 24 hours</option>
+          <option value="LENIENT">Lenient — flat RM10 same-day only</option>
+          <option value="STRICTEST">Strictest — full charge within 48 hours, overnight</option>
         </select>
 
         <label>Slot schedule</label>
@@ -1236,7 +1236,7 @@ async function addService() {
       serviceName: document.getElementById('svc-name').value,
       description: document.getElementById('svc-desc').value,
       price: parseFloat(document.getElementById('svc-price').value || '0'),
-      category: document.getElementById('svc-category').value,
+      policy: document.getElementById('svc-category').value,
       imageUrl: document.getElementById('svc-image').value })
   });
   const body = await res.json();
@@ -1401,7 +1401,7 @@ async function generateServiceAI() {
     document.getElementById('svc-name').value = res.serviceName || '';
     document.getElementById('svc-desc').value = res.serviceDescription || '';
     document.getElementById('svc-price').value = res.price || 0;
-    if (res.category) document.getElementById('svc-category').value = res.category;
+    if (res.policy) document.getElementById('svc-category').value = res.policy;
     document.getElementById('sched-start').value = (res.startTime || '09:00').slice(0, 5);
     document.getElementById('sched-end').value = (res.endTime || '18:00').slice(0, 5);
     document.getElementById('sched-duration').value = res.durationMinutes || 60;
