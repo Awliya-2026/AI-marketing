@@ -260,13 +260,16 @@ public class OwnerController {
         a.reschedule(newDate, newTime);
         Appointment saved = appointmentRepository.save(a);
         String note = req.note() == null ? "" : req.note();
+        // display time in 12-hour format (matches the rest of the UI)
+        String newTime12 = newTime.format(java.time.format.DateTimeFormatter
+                .ofPattern("h:mm a", java.util.Locale.ENGLISH));
         return ResponseEntity.ok(Map.of(
                 "appointmentId", saved.getAppointmentId(),
                 "newDate", newDate.toString(),
                 "newTime", newTime.toString(),
                 "customerMessage", String.format(
                         "Your appointment #%d (%s) has been moved to %s at %s. %s",
-                        saved.getAppointmentId(), saved.getService().getServiceName(), newDate, newTime, note)));
+                        saved.getAppointmentId(), saved.getService().getServiceName(), newDate, newTime12, note)));
     }
 
     /** Create a staff member with a login account — manager action. */

@@ -1385,7 +1385,7 @@ function renderUnassigned() {
   pending.forEach(a => {
     const row = document.createElement('div');
     row.className = 'owner-booking-row';
-    row.innerHTML = `<div class="owner-booking-info"><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+    row.innerHTML = `<div class="owner-booking-info"><b>${a.appointmentDate} ${fmt12(a.startTime)}</b> — ${a.service ? a.service.serviceName : '' }
       <span class="muted">(${a.customer ? a.customer.fullName : ''})</span></div>
       <div class="owner-booking-actions"><button onclick="aiAssign(${a.appointmentId})" style="background:var(--secondary);color:var(--text)">🤖 AI assign</button>
       <button class="secondary" onclick="openAssign(${a.appointmentId}, null)">Pick manually</button></div>`;
@@ -1525,7 +1525,7 @@ async function previewSchedule() {
     })
   }).then(r => r.json());
   if (res.error) { el.textContent = res.error; return; }
-  el.innerHTML = '<b>Generated slots:</b><br>' + (res.slots || []).map(t => '<span class="voucher-code" style="margin:2px">' + t.slice(0,5) + '</span>').join(' ');
+  el.innerHTML = '<b>Generated slots:</b><br>' + (res.slots || []).map(t => '<span class="voucher-code" style="margin:2px">' + fmt12(t) + '</span>').join(' ');
 }
 
 async function loadServicesPage() {
@@ -1667,7 +1667,7 @@ function renderStatusList() {
   list.slice(0, 15).forEach(a => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<div><b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+    row.innerHTML = `<div><b>${a.appointmentDate} ${fmt12(a.startTime)}</b> — ${a.service ? a.service.serviceName : '' }
       <span class="muted">(${a.customer ? a.customer.fullName : ''})</span> <span class="badge ${a.status}">${a.status}</span></div>`;
     el.appendChild(row);
   });
@@ -1757,7 +1757,7 @@ function showDay(dateStr) {
   let html = `<b>Bookings on ${dateStr}:</b>`;
   bookings.forEach(a => {
     html += `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border)">
-      <div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+      <div><b>${fmt12(a.startTime)}</b> — ${a.service ? a.service.serviceName : ''}
       with ${a.staff ? a.staff.staffName : 'unassigned'}<br>
       <span class="muted">${a.customer ? a.customer.fullName : ''} · #${a.appointmentId}</span>
       <span class="badge ${a.status}">${a.status}</span></div>
@@ -1767,7 +1767,7 @@ function showDay(dateStr) {
         ${slotPassed(a) ? `
         <button onclick="setBookingStatus(${a.appointmentId},'COMPLETED')">Complete</button>
         <button class="secondary" onclick="setBookingStatus(${a.appointmentId},'NO_SHOW')">No-show</button>`
-        : '<span class="muted" style="font-size:.75rem">completable after ' + (a.endTime || a.startTime).slice(0,5) + '</span>'}
+        : '<span class="muted" style="font-size:.75rem">completable after ' + fmt12(a.endTime || a.startTime) + '</span>'}
         <button class="danger" onclick="openReschedule(${a.appointmentId})">Can't attend → reschedule</button>` : ''}
       </div></div>`;
   });
@@ -2030,11 +2030,11 @@ function staffDay(dateStr) {
   list.forEach(a => {
     const passed = slotPassed(a);
     html += `<div class="staff-appointment-row">
-      <div class="staff-appointment-info"><b>${a.startTime.slice(0,5)}</b>${a.endTime ? '–' + a.endTime.slice(0,5) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
+      <div class="staff-appointment-info"><b>${fmt12(a.startTime)}</b>${a.endTime ? '–' + fmt12(a.endTime) : ''} ${a.service ? a.service.serviceName : ''} <span class="badge ${a.status}">${a.status}</span></div>
       <div class="staff-appointment-actions">
         ${a.status === 'BOOKED' && passed ? `<button onclick="staffComplete(${a.appointmentId})">Complete</button>
         <button class="danger" onclick="staffNoShow(${a.appointmentId})">No-show</button>` : ''}
-        ${a.status === 'BOOKED' && !passed ? `<span class="muted" style="font-size:.78rem">completable after ${(a.endTime || a.startTime).slice(0,5)}</span>` : ''}
+        ${a.status === 'BOOKED' && !passed ? `<span class="muted" style="font-size:.78rem">completable after ${fmt12(a.endTime || a.startTime)}</span>` : ''}
         ${a.status === 'COMPLETED' ? `<button class="secondary" onclick="openStaffReport(${a.appointmentId})">📝 Report</button>` : ''}
         <button class="secondary" onclick="showAppointmentDetail(${a.appointmentId})">Customer detail</button>
       </div></div>`;
@@ -2090,7 +2090,7 @@ async function showAppointmentDetail(id) {
   const a = await fetch(API + `/api/staff/appointment/${id}`).then(r => r.json());
   document.getElementById('staff-detail-card').classList.remove('hidden');
   document.getElementById('staff-detail').innerHTML = `<p><b>Service:</b> ${a.service ? a.service.serviceName : ''}</p>
-    <p><b>Date & time:</b> ${a.appointmentDate} at ${a.startTime.slice(0,5)}</p>
+    <p><b>Date & time:</b> ${a.appointmentDate} at ${fmt12(a.startTime)}</p>
     <p><b>Customer:</b> ${a.customer ? a.customer.fullName : 'unknown'}</p>
     <p><b>Contact:</b> ${a.customer && a.customer.phoneNumber ? a.customer.phoneNumber : 'not provided'}</p>
     <p><b>Email:</b> ${a.customer ? a.customer.email : ''}</p>
@@ -2132,7 +2132,7 @@ async function loadToday() {
   data.forEach(a => {
     const row = document.createElement('div');
     row.style.cssText = 'display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid var(--border)';
-    row.innerHTML = `<div><b>${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''} with ${a.staff ? a.staff.staffName : 'unassigned'}
+    row.innerHTML = `<div><b>${fmt12(a.startTime)}</b> — ${a.service ? a.service.serviceName : ''} with ${a.staff ? a.staff.staffName : 'unassigned'}
       <br><span class="muted">${a.customer ? a.customer.fullName : ''}</span> <span class="badge ${a.status}">${a.status}</span></div>`;
     el.appendChild(row);
   });
@@ -2418,7 +2418,7 @@ async function loadBusinesses() {
     rl.innerHTML = '';
     rem.slice(0, 3).forEach(a => {
       rl.insertAdjacentHTML('beforeend', `<div style="padding:6px 0;border-bottom:1px solid var(--border)">
-        <b>${a.appointmentDate} ${a.startTime.slice(0,5)}</b> — ${a.service ? a.service.serviceName : ''}
+        <b>${a.appointmentDate} ${fmt12(a.startTime)}</b> — ${a.service ? a.service.serviceName : '' }
         <span class="muted">(${a.service && a.service.business ? a.service.business.businessName : ''})</span></div>`);
     });
     const [feed, publicPromotions] = await Promise.all([
@@ -2692,7 +2692,7 @@ function renderAvailableSlots(slots, el) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'slot-option';
-    b.textContent = x.time.slice(0, 5);
+    b.textContent = fmt12(x.time);
     b.disabled = x.taken;
     if (!x.taken) b.onclick = () => {
       document.getElementById('booking-time').value = x.time;
@@ -2870,7 +2870,7 @@ function myCalDay(dateStr) {
     const card = document.createElement('div');
     card.className = 'card booking-card';
     card.innerHTML = `<div class="muted" style="font-size:.75rem">${biz.businessName || ''}</div>
-      <b>${svc.serviceName || ''}</b> — ${a.appointmentDate} ${a.startTime.slice(0,5)}
+      <b>${svc.serviceName || ''}</b> — ${a.appointmentDate} ${fmt12(a.startTime)}
       <span class="badge ${a.status}">${a.status}</span>
       <div style="margin-top:6px">${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
       <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}</div>`;
@@ -2990,7 +2990,7 @@ async function loadReschedSlots() {
   data.slots.forEach(x => {
     const b = document.createElement('button');
     b.type = 'button';
-    b.textContent = x.time.slice(0, 5);
+    b.textContent = fmt12(x.time);
     b.disabled = x.taken;
     b.style.cssText = x.taken ? 'background:#e5e5e0;color:#999;text-decoration:line-through;padding:5px 9px;font-size:.85rem' : 'padding:5px 9px;font-size:.85rem';
     if (!x.taken) b.onclick = () => {
@@ -3013,7 +3013,7 @@ async function confirmRescheduleCustomer() {
   }).then(r => r.json());
   if (res.appointmentId) {
     document.getElementById('resched-dialog').classList.add('hidden');
-    await alertModal('Rescheduled to ' + res.newDate + ' at ' + res.newTime.slice(0, 5));
+    await alertModal('Rescheduled to ' + res.newDate + ' at ' + fmt12(res.newTime));
     loadMyBookings();
   } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
 }
@@ -3053,7 +3053,7 @@ function renderMyBookings() {
     card.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
       <div>
         <div class="muted" style="font-size:.75rem;text-transform:uppercase;letter-spacing:.05em">${bizName}</div>
-        <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${a.startTime.slice(0,5)}
+        <b>#${a.appointmentId}</b> ${a.service ? a.service.serviceName : ''} — ${a.appointmentDate} at ${fmt12(a.startTime)}
         <div class="muted">Booked on ${a.bookingDateTime ? new Date(a.bookingDateTime).toLocaleString() : '—'}</div>
         <span class="badge ${a.status}">${a.status}</span>
       </div>
@@ -3082,7 +3082,7 @@ Contact: ${biz.contactNumber || '—'}
 
 Service: ${svc.serviceName || '—'} (RM ${svc.price || 0})
 Date: ${a.appointmentDate}
-Time: ${a.startTime.slice(0,5)} – ${(a.endTime || '').slice(0,5)}
+Time: ${fmt12(a.startTime)} – ${fmt12(a.endTime || '')}
 Staff: ${a.staff ? a.staff.staffName : 'to be assigned'}
 Status: ${a.status}`);
 }
@@ -3245,6 +3245,20 @@ async function toggleMarketing() {
     body: JSON.stringify({ marketingPreference: next })
   });
   setSettingControl(document.getElementById('mkt-toggle'), next);
+}
+
+// ---- 12-hour time display helper ----
+// All internal times stay 24h ("14:00"); display converts via fmt12.
+// Accepts "HH:MM", "HH:MM:SS" or "HH:MM:SS.xxxx"; returns "" for empty.
+function fmt12(t) {
+  if (!t) return '';
+  const m = String(t).match(/^(\d{1,2}):(\d{2})/);
+  if (!m) return String(t);
+  let h = parseInt(m[1], 10);
+  const min = m[2];
+  const ampm = h >= 12 ? 'PM' : 'AM';
+  h = h % 12; if (h === 0) h = 12;
+  return h + ':' + min + ' ' + ampm;
 }
 
 function togglePw(id, btn) {
