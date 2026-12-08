@@ -53,9 +53,9 @@ public class Business {
     /** opening time on half days (start-late); null = use dayStartTime */
     private java.time.LocalTime halfDayStartTime;
 
-    // daily break window (e.g. lunch 13:00-14:00); no slots generated inside it
+    // daily break window (e.g. lunch 1:00 PM-2:00 PM); no slots generated inside it
     private java.time.LocalTime breakStart;
-    private java.time.LocalTime breakEnd; // e.g. "Mon-Fri 9:00-18:00, Sat 10:00-14:00"
+    private java.time.LocalTime breakEnd; // e.g. "Mon-Fri 9:00 AM-6:00 PM, Sat 10:00 AM-2:00 PM"
 
     @Column(length = 1000)
     private String imageUrl; // shown to customers in browse

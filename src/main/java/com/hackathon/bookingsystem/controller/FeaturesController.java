@@ -169,7 +169,7 @@ public class FeaturesController {
 
         Map<String, Object> out = new HashMap<>();
         out.put("slotMinutes", slotMinutes);
-        out.put("operatingHours", biz.getOperatingHours() == null ? "Mon-Sun 9:00-18:00" : biz.getOperatingHours());
+        out.put("operatingHours", biz.getOperatingHours() == null ? "Mon-Sun 9:00 AM-6:00 PM" : biz.getOperatingHours());
         out.put("takenPerDay", takenPerDay);
         out.put("availablePerDay", availablePerDay);
         return out;
