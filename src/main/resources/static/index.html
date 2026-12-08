@@ -2985,6 +2985,9 @@ async function confirmRescheduleCustomer() {
   const newDate = document.getElementById('resched-date').value;
   const newTime = document.getElementById('resched-time').value;
   if (!newDate || !newTime) { msg.className = 'msg error'; msg.textContent = 'Pick a new date and time.'; return; }
+  // past dates are not allowed
+  const todayStr = new Date().toLocaleDateString('en-CA'); // YYYY-MM-DD local
+  if (newDate < todayStr) { msg.className = 'msg error'; msg.textContent = 'Cannot reschedule to a past date. Pick today or a future date.'; return; }
   const res = await fetch(API + `/api/owner/bookings/${reschedTarget}/reschedule`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ newDate, newTime, note: 'Customer rescheduled.' })

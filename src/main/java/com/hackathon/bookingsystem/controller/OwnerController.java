@@ -249,6 +249,12 @@ public class OwnerController {
         LocalDate newDate = LocalDate.parse(req.newDate());
         LocalTime newTime = LocalTime.parse(req.newTime().contains(":") ? req.newTime() : req.newTime() + ":00");
 
+        // cannot move an appointment into the past
+        if (newDate.isBefore(LocalDate.now())) {
+            return ResponseEntity.badRequest().body(Map.of("error",
+                    "Cannot reschedule to a past date (" + newDate + "). Pick today or a future date."));
+        }
+
         // double-booking guard on the new slot
         boolean taken = appointmentRepository
                 .existsByServiceServiceIdAndAppointmentDateAndStartTimeAndStatusNot(
