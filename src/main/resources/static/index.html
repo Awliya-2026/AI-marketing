@@ -459,11 +459,20 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
   </section>
 
   <!-- Customer reschedule dialog -->
-  <div id="resched-dialog" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:100;width:340px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+  <div id="resched-dialog" class="card hidden" style="position:fixed;top:6%;left:50%;transform:translateX(-50%);z-index:100;width:420px;max-height:88vh;overflow-y:auto;box-shadow:0 10px 40px rgba(0,0,0,.3)">
     <h2>Reschedule appointment</h2>
-    <label>1. Pick a new date</label><input type="date" id="resched-date" onchange="loadReschedSlots()">
-    <div id="resched-slots" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><span class="muted">Pick a date to see free slots.</span></div>
+    <div id="resched-cal-label" class="muted" style="font-size:.85rem"></div>
+    <div id="resched-calendar"></div>
+    <div style="display:flex;gap:8px;align-items:center;margin:4px 0 8px">
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="reschedCalChange(-1)">◀</button>
+      <span id="resched-cal-month" class="muted"></span>
+      <button type="button" class="secondary" style="padding:4px 10px" onclick="reschedCalChange(1)">▶</button>
+    </div>
+    <label>Free slots on the chosen day</label>
+    <div id="resched-slots" style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0"><span class="muted">Pick a day to see free slots.</span></div>
+    <input type="hidden" id="resched-date">
     <input type="hidden" id="resched-time">
+    <div class="muted" style="font-size:.8rem;margin-bottom:6px">🟡 outlined day = the appointment's current date</div>
     <button onclick="confirmRescheduleCustomer()">Confirm new time</button>
     <button type="button" class="secondary" onclick="document.getElementById('resched-dialog').classList.add('hidden')">Cancel</button>
     <div id="resched-msg" class="msg"></div>
@@ -784,16 +793,11 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
 
         <label>Slot schedule</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-          from <input type="time" id="sched-start" value="09:00" style="width:auto"> to
-          <input type="time" id="sched-end" value="18:00" style="width:auto">
+          from <input type="time" id="sched-start" value="09:00" style="width:auto" oninput="validateSlotSchedule()"> to
+          <input type="time" id="sched-end" value="18:00" style="width:auto" oninput="validateSlotSchedule()">
           <input type="number" id="sched-duration" value="60" min="5" step="5" style="width:70px" title="Slot duration (minutes)"> min per slot
         </div>
-        <label>Break window (no slots generated, e.g. lunch)</label>
-        <div style="display:flex;gap:8px;align-items:center">
-          <input type="time" id="sched-break-start" style="width:auto"> to
-          <input type="time" id="sched-break-end" style="width:auto">
-          <button type="button" class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="document.getElementById('sched-break-start').value='';document.getElementById('sched-break-end').value=''">Clear</button>
-        </div>
+        <div id="sched-hours-warning" style="color:var(--danger);font-size:.85rem;margin-top:4px;display:none"></div>
         <label>Multi-day bookings (hotel / car rental style)</label>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
           <select id="sched-multiday" style="width:auto" onchange="document.getElementById('sched-limit-row').style.display=this.value==='true'?'flex':'none'">
@@ -1160,6 +1164,7 @@ async function loadDashboard() {
 async function loadDashboardData() {
   try {
     ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+    window.ownerBizHours = { open: (ownerBiz.dayStartTime || '09:00').slice(0, 5), close: (ownerBiz.dayEndTime || '18:00').slice(0, 5) };
     if (ownerBiz.error) {
       document.getElementById('biz-profile').innerHTML = '<p class="muted">No business registered yet.</p>';
       return;
@@ -1277,6 +1282,7 @@ async function saveBusiness() {
       imageUrl: document.getElementById('biz-image').value })
   });
   ownerBiz = await res.json();
+  window.ownerBizHours = { open: (ownerBiz.dayStartTime || '09:00').slice(0, 5), close: (ownerBiz.dayEndTime || '18:00').slice(0, 5) };
   renderBizProfile();
   const msg = document.getElementById('biz-msg');
   msg.className = 'msg success'; msg.textContent = 'Business info saved.';
@@ -1319,8 +1325,6 @@ async function addService() {
         startTime: document.getElementById('sched-start').value,
         endTime: document.getElementById('sched-end').value,
         durationMinutes: document.getElementById('sched-duration').value,
-        breakStart: document.getElementById('sched-break-start').value || null,
-        breakEnd: document.getElementById('sched-break-end').value || null,
         multiDayAllowed: document.getElementById('sched-multiday').value === 'true',
         multiDayLimit: document.getElementById('sched-limit').value
       })
@@ -1476,16 +1480,35 @@ async function generateServiceAI() {
     document.getElementById('sched-start').value = (res.startTime || '09:00').slice(0, 5);
     document.getElementById('sched-end').value = (res.endTime || '18:00').slice(0, 5);
     document.getElementById('sched-duration').value = res.durationMinutes || 60;
-    document.getElementById('sched-break-start').value = res.breakStart && res.breakStart !== 'null' ? res.breakStart.slice(0, 5) : '';
-    document.getElementById('sched-break-end').value = res.breakEnd && res.breakEnd !== 'null' ? res.breakEnd.slice(0, 5) : '';
     document.getElementById('sched-multiday').value = String(res.multiDayAllowed === true);
     document.getElementById('sched-limit-row').style.display = res.multiDayAllowed ? 'flex' : 'none';
     document.getElementById('sched-limit').value = res.multiDayLimit || 0;
+    validateSlotSchedule();
     msg.className = 'msg success';
     msg.textContent = 'AI proposal: ' + (res.explanation || 'review and adjust the fields, then Add service.');
     previewSchedule();
   } catch (e) {
     msg.className = 'msg error'; msg.textContent = 'Generator failed: ' + e.message;
+  }
+}
+
+// live validation: slot schedule must sit inside the business operating hours
+function validateSlotSchedule() {
+  const warn = document.getElementById('sched-hours-warning');
+  if (!warn) return;
+  const bizHours = (window.ownerBizHours || null);
+  if (!bizHours) { warn.style.display = 'none'; return; }
+  const start = document.getElementById('sched-start').value;
+  const end = document.getElementById('sched-end').value;
+  if (!start || !end) { warn.style.display = 'none'; return; }
+  const problems = [];
+  if (start < bizHours.open) problems.push('the start slot is outside the operating hour (' + bizHours.open + ' - ' + bizHours.close + ')');
+  if (end > bizHours.close) problems.push('the end slot is outside the operating hour (' + bizHours.open + ' - ' + bizHours.close + ')');
+  if (problems.length) {
+    warn.textContent = problems.join(' and ');
+    warn.style.display = 'block';
+  } else {
+    warn.style.display = 'none';
   }
 }
 
@@ -1498,8 +1521,6 @@ async function previewSchedule() {
       startTime: document.getElementById('sched-start').value,
       endTime: document.getElementById('sched-end').value,
       duration: document.getElementById('sched-duration').value,
-      breakStart: document.getElementById('sched-break-start').value,
-      breakEnd: document.getElementById('sched-break-end').value,
       multiDay: document.getElementById('sched-multiday').value === 'true'
     })
   }).then(r => r.json());
@@ -1512,6 +1533,7 @@ async function loadServicesPage() {
     if (!ownerBiz) {
       // fetch only what's needed for this page instead of the whole dashboard
       ownerBiz = await fetch(API + `/api/owner/business/${state.user.userId}`).then(r => r.json());
+      window.ownerBizHours = { open: (ownerBiz.dayStartTime || '09:00').slice(0, 5), close: (ownerBiz.dayEndTime || '18:00').slice(0, 5) };
       if (ownerBiz.error) return;
     }
     
@@ -2857,6 +2879,102 @@ function myCalDay(dateStr) {
 }
 
 let reschedTarget = null;
+let reschedCalYear = new Date().getFullYear();
+let reschedCalMonth = new Date().getMonth();
+let reschedOriginalDate = null;
+
+function openRescheduleCustomer(id) {
+  reschedTarget = id;
+  const appt = (customerBookings || []).find(a => a.appointmentId === id);
+  reschedOriginalDate = appt ? appt.appointmentDate : null;
+  reschedCalYear = new Date().getFullYear();
+  reschedCalMonth = new Date().getMonth();
+  document.getElementById('resched-date').value = '';
+  document.getElementById('resched-time').value = '';
+  document.getElementById('resched-msg').className = 'msg';
+  document.getElementById('resched-dialog').classList.remove('hidden');
+  renderReschedCalendar();
+}
+
+function reschedCalChange(d) {
+  reschedCalMonth += d;
+  if (reschedCalMonth < 0) { reschedCalMonth = 11; reschedCalYear--; }
+  if (reschedCalMonth > 11) { reschedCalMonth = 0; reschedCalYear++; }
+  renderReschedCalendar();
+}
+
+async function renderReschedCalendar() {
+  const appt = (customerBookings || []).find(a => a.appointmentId === reschedTarget);
+  const el = document.getElementById('resched-calendar');
+  if (!appt || !appt.service) { el.innerHTML = '<p class="muted">No service info.</p>'; return; }
+  const svc = appt.service;
+  const bizId = svc.business ? svc.business.businessId : null;
+  document.getElementById('resched-cal-month').textContent = BMONTHS[reschedCalMonth] + ' ' + reschedCalYear;
+  document.getElementById('resched-cal-label').textContent =
+    `Pick a new day for ${svc.serviceName}. Days show free slots; closed/full days are not clickable.`;
+  // availability for this service this month (same endpoint as the booking calendar)
+  let available = {}, closed = new Set();
+  try {
+    const data = await fetch(API + `/api/slots/calendar?businessId=${bizId}&serviceId=${svc.serviceId}&year=${reschedCalYear}&month=${reschedCalMonth + 1}`).then(r => r.json());
+    available = data.availablePerDay || {};
+    // derive closed days from the operating-hours string shown by the backend
+    const hours = (data.operatingHours || '').toLowerCase();
+    const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
+    const covered = new Set();
+    if (hours.includes('mon-fri')) ['mon','tue','wed','thu','fri'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sat')) ['mon','tue','wed','thu','fri','sat'].forEach(d => covered.add(d));
+    if (hours.includes('tue-sun')) ['tue','wed','thu','fri','sat','sun'].forEach(d => covered.add(d));
+    if (hours.includes('mon-sun') || hours.includes('daily')) dayNames.forEach(d => covered.add(d));
+    if (hours.includes('sat-sun')) ['sat','sun'].forEach(d => covered.add(d));
+    if (covered.size) dayNames.forEach((d, i) => { if (!covered.has(d)) closed.add(i === 0 ? 7 : i); });
+  } catch (e) { /* fall through: show plain calendar */ }
+
+  const first = new Date(reschedCalYear, reschedCalMonth, 1);
+  const daysInMonth = new Date(reschedCalYear, reschedCalMonth + 1, 0).getDate();
+  const startDow = (first.getDay() + 6) % 7;
+  let html = '<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-top:6px">';
+  ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(d => {
+    html += `<div class="muted" style="text-align:center;font-weight:600;font-size:.8rem">${d}</div>`;
+  });
+  for (let i = 0; i < startDow; i++) html += '<div></div>';
+  const today = new Date();
+  const todayStr = `${today.getFullYear()}-${String(today.getMonth()+1).padStart(2,'0')}-${String(today.getDate()).padStart(2,'0')}`;
+  for (let day = 1; day <= daysInMonth; day++) {
+    const dateStr = `${reschedCalYear}-${String(reschedCalMonth+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const dow = new Date(reschedCalYear, reschedCalMonth, day).getDay();
+    const dowNum = dow === 0 ? 7 : dow;
+    const past = dateStr < todayStr;
+    const isOriginal = dateStr === reschedOriginalDate;
+    const isClosed = closed.has(dowNum) || past;
+    const free = Number.isInteger(available[dateStr]) ? available[dateStr] : null;
+    const full = free !== null && free === 0;
+    const clickable = !isClosed && !full && !isOriginal;
+    const style = isOriginal
+      ? 'outline:3px solid var(--secondary);outline-offset:-2px'
+      : '';
+    html += `<div data-date="${dateStr}" ${clickable ? `onclick="pickReschedDay('${dateStr}')"` : ''}
+      style="cursor:${clickable ? 'pointer' : 'not-allowed'};min-height:42px;padding:4px;border-radius:6px;text-align:center;${style}
+      ${isClosed ? 'opacity:.35;' : ''}${full ? 'background:#eee;' : ''}">
+      <div>${day}</div>
+      ${isOriginal ? '<div style="font-size:.6rem;color:var(--secondary)">current</div>'
+        : isClosed ? '<div style="font-size:.6rem">closed</div>'
+        : full ? '<div style="font-size:.6rem">full</div>'
+        : free !== null ? `<div style="font-size:.6rem">${free} free</div>` : ''}
+    </div>`;
+  }
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+function pickReschedDay(dateStr) {
+  document.getElementById('resched-date').value = dateStr;
+  document.getElementById('resched-time').value = '';
+  document.querySelectorAll('#resched-calendar [data-date]').forEach(cell => {
+    cell.style.background = cell.dataset.date === dateStr ? 'var(--primary);color:#fff' : '';
+  });
+  loadReschedSlots();
+}
+
 async function loadReschedSlots() {
   const date = document.getElementById('resched-date').value;
   const el = document.getElementById('resched-slots');
@@ -2866,6 +2984,7 @@ async function loadReschedSlots() {
   if (!appt || !appt.service) { el.innerHTML = '<span class="muted">No service info.</span>'; return; }
   const data = await fetch(API + `/api/slots/day?serviceId=${appt.service.serviceId}&date=${date}`).then(r => r.json());
   el.innerHTML = '';
+  if (data.closed) { el.innerHTML = '<span class="muted">The business is closed that day.</span>'; return; }
   const anyFree = data.slots.some(x => !x.taken);
   if (!anyFree) { el.innerHTML = '<span class="muted">No free slots that day — pick another.</span>'; return; }
   data.slots.forEach(x => {
@@ -2881,14 +3000,6 @@ async function loadReschedSlots() {
     };
     el.appendChild(b);
   });
-}
-
-function openRescheduleCustomer(id) {
-  reschedTarget = id;
-  document.getElementById('resched-slots').innerHTML = '<span class="muted">Pick a date to see free slots.</span>';
-  document.getElementById('resched-date').value = '';
-  document.getElementById('resched-msg').className = 'msg';
-  document.getElementById('resched-dialog').classList.remove('hidden');
 }
 
 async function confirmRescheduleCustomer() {
