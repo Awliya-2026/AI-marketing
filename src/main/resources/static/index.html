@@ -662,7 +662,7 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
 
     <div class="card" id="smart-recommendations-card">
       <h2>💡 Smart Recommendations</h2>
-      <p class="muted">Ideas generated for your business. Approve to auto-draft a promotion, or reject.</p>
+      <p class="muted">Ideas generated for your business. Approve to auto-draft a promotion, or reject. Staff reports for completed appointments appear here too — click "Read full report" to view one.</p>
       <button onclick="generateStoredRec()">🤖 Generate new recommendation</button>
       <div id="rec-list" style="margin-top:10px"></div>
     </div>
@@ -2205,9 +2205,25 @@ async function generateStoredRec() {
 
 async function loadRecommendations() {
   const data = await fetch(API + `/api/manager/recommendations/${state.user.userId}`).then(r => r.json());
+  window._ownerRecommendations = data; // kept for viewStaffReport
   const el = document.getElementById('rec-list');
-  el.innerHTML = data.length ? '' : '<p class="muted">No recommendations yet — generate one above.</p>';
-  data.forEach(r => {
+  const reports = data.filter(r => (r.recommendationType || '').startsWith('REPORT'));
+  const ideas = data.filter(r => !(r.recommendationType || '').startsWith('REPORT'));
+  el.innerHTML = '';
+  // staff incident reports first — read-only for the owner
+  reports.forEach(r => {
+    const row = document.createElement('div');
+    row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border);border-left:3px solid var(--secondary);padding-left:10px';
+    const preview = r.suggestedContent.length > 120 ? r.suggestedContent.slice(0, 120) + '…' : r.suggestedContent;
+    row.innerHTML = `<b>📝 Staff report — ${r.recommendationType.replace('REPORT: ', 'appointment ')}</b>
+      <span class="muted">(${(r.createdAt || '').toString().slice(0, 16).replace('T', ' ')})</span>
+      <div style="margin-top:4px">${preview}</div>
+      <div class="muted" style="margin-top:2px">${r.reason || ''}</div>
+      <div style="margin-top:6px"><button class="secondary" style="padding:4px 12px" onclick="viewStaffReport(${r.recommendationId})">Read full report</button></div>`;
+    el.appendChild(row);
+  });
+  if (!data.length) el.innerHTML = '<p class="muted">No recommendations yet — generate one above.</p>';
+  ideas.forEach(r => {
     const row = document.createElement('div');
     row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border)';
     row.innerHTML = `<b>${r.suggestedContent.slice(0, 80)}</b> <span class="badge ${r.status}">${r.status}</span>
@@ -2216,6 +2232,12 @@ async function loadRecommendations() {
       <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>` : ''}`;
     el.appendChild(row);
   });
+}
+
+function viewStaffReport(id) {
+  const r = (window._ownerRecommendations || []).find(x => x.recommendationId === id);
+  if (!r) return;
+  alertModal(r.suggestedContent, '📝 Staff report — ' + r.recommendationType.replace('REPORT: ', 'appointment '));
 }
 
 function viewRecDetail() {
