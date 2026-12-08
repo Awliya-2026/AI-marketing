@@ -394,6 +394,12 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <input type="hidden" id="booking-time">
         <label>Voucher (optional)</label>
         <select id="booking-voucher" style="width:auto"><option value="">No voucher</option></select>
+        <label style="margin-top:8px">…or enter a promotion code</label>
+        <div style="display:flex;gap:6px;align-items:center">
+          <input id="booking-promo-code" placeholder="e.g. HELLOSMILE" style="flex:1;text-transform:uppercase">
+          <button type="button" class="secondary" style="padding:6px 12px" onclick="applyPromoCode()">Apply</button>
+        </div>
+        <div id="booking-promo-msg" class="muted" style="font-size:.85rem;margin-top:4px"></div>
         <div class="booking-actions">
           <button onclick="submitBooking()">Confirm booking</button>
           <button class="secondary" onclick="hideBookingForm()">Cancel</button>
@@ -1137,6 +1143,29 @@ async function claimByCode() {
   }).then(r => r.json());
   if (res.code) { msg.className = 'msg success'; msg.textContent = 'Voucher claimed: ' + res.code; loadVoucherPage(); }
   else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
+}
+
+// apply a promotion code (e.g. HELLOSMILE) inside the booking form:
+// claims its voucher on the spot and selects it in the voucher dropdown
+async function applyPromoCode() {
+  const codeInput = document.getElementById('booking-promo-code');
+  const msg = document.getElementById('booking-promo-msg');
+  const code = codeInput.value.trim();
+  if (!code) { msg.className = 'msg error'; msg.textContent = 'Type a code first.'; return; }
+  const res = await fetch(API + '/api/customer/vouchers/apply-code', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ customerId: state.user.userId, code, businessId: bookingServiceBusinessId || null })
+  }).then(r => r.json());
+  if (res.error) { msg.className = 'msg error'; msg.textContent = res.error; return; }
+  // select the resulting voucher in the dropdown (re-populate if needed)
+  const vSel = document.getElementById('booking-voucher');
+  if (![...vSel.options].some(o => o.value === String(res.voucherId))) {
+    vSel.insertAdjacentHTML('beforeend', `<option value="${res.voucherId}">🎟️ ${res.code} — RM${res.discountValue} off (${res.title})</option>`);
+  }
+  vSel.value = String(res.voucherId);
+  codeInput.value = '';
+  msg.className = 'msg success'; msg.textContent = 'Applied: ' + res.title + ' (' + res.code + ')';
+  renderBookingCalendar(); // refresh day availability with voucher rules
 }
 
 async function useVoucherNow(voucherId, businessId, businessName) {
@@ -2529,6 +2558,10 @@ async function openBookingForm(serviceId, name) {
   // load claimable vouchers into the dropdown
   const vSel = document.getElementById('booking-voucher');
   vSel.innerHTML = '<option value="">No voucher</option>';
+  const promoCodeInput = document.getElementById('booking-promo-code');
+  if (promoCodeInput) promoCodeInput.value = '';
+  const promoMsg = document.getElementById('booking-promo-msg');
+  if (promoMsg) { promoMsg.textContent = ''; promoMsg.className = 'muted'; promoMsg.style.fontSize = '.85rem'; promoMsg.style.marginTop = '4px'; }
   vSel.onchange = () => renderBookingCalendar();
   try {
     const v = await fetch(API + `/api/customer/vouchers/${state.user.userId}`).then(r => r.json());

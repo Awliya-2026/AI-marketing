@@ -217,6 +217,59 @@ public class CustomerFeaturesController {
         return ResponseEntity.ok(v);
     }
 
+    /**
+     * Apply a promotion CODE (e.g. HELLOSMILE) at booking time.
+     * Finds the active promotion advertising that code, claims its voucher for this
+     * customer (or reuses an existing active one) and returns the voucher id so the
+     * booking flow can redeem it. Same rules as claiming: ACTIVE + not expired.
+     */
+    @PostMapping("/api/customer/vouchers/apply-code")
+    public ResponseEntity<?> applyCode(@RequestBody Map<String, Object> body) {
+        Long customerId = Long.valueOf(body.get("customerId").toString());
+        Long businessId = body.get("businessId") == null ? null : Long.valueOf(body.get("businessId").toString());
+        String code = body.get("code").toString().trim();
+        if (code.isEmpty()) return ResponseEntity.badRequest().body(Map.of("error", "Type a code first"));
+
+        // the promotion advertises its code in the description: "... | Code: XXX | ..."
+        Promotion promo = promotionRepository.findByDescriptionContainingIgnoreCase(code).stream()
+                .filter(p -> "ACTIVE".equals(p.getStatus()))
+                .filter(p -> p.getDescription() != null && p.getDescription().toUpperCase().contains("CODE: " + code.toUpperCase()))
+                .findFirst().orElse(null);
+        if (promo == null) return ResponseEntity.status(404).body(Map.of("error", "Promotion code not found: " + code));
+        if (promo.getExpiryDate() != null && promo.getExpiryDate().isBefore(LocalDate.now())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "This promotion expired on " + promo.getExpiryDate()));
+        }
+        if (businessId != null && promo.getBusiness() != null && !promo.getBusiness().getBusinessId().equals(businessId)) {
+            return ResponseEntity.badRequest().body(Map.of("error",
+                    "This code is for " + promo.getBusiness().getBusinessName() + " only"));
+        }
+
+        // reuse an active voucher from a previous claim of this promotion, else claim a new one
+        Voucher v = voucherRepository.findByCustomerUserId(customerId).stream()
+                .filter(x -> "CLAIMED".equals(x.getStatus()))
+                .filter(x -> x.getTitle() != null && x.getTitle().equals(promo.getTitle()))
+                .filter(x -> x.getBusiness() != null && promo.getBusiness() != null
+                        && x.getBusiness().getBusinessId().equals(promo.getBusiness().getBusinessId()))
+                .findFirst().orElse(null);
+        if (v == null) {
+            v = new Voucher();
+            v.setCustomer(customer(customerId));
+            v.setBusiness(promo.getBusiness());
+            v.setTitle(promo.getTitle());
+            v.setDescription(promo.getDescription());
+            v.setDiscountValue(promo.getDiscountValue() > 0 ? promo.getDiscountValue() : 10.0);
+            v.setExpiryDate(promo.getExpiryDate());
+            v.setCode("SGO-" + String.format("%05d", new Random().nextInt(100000)));
+            v.setStatus("CLAIMED");
+            voucherRepository.save(v);
+        }
+        return ResponseEntity.ok(Map.of(
+                "voucherId", v.getVoucherId(),
+                "code", v.getCode(),
+                "title", v.getTitle() == null ? "" : v.getTitle(),
+                "discountValue", v.getDiscountValue()));
+    }
+
     /** Voucher validity check before booking (business match + day rule + expiry). */
     @GetMapping("/api/customer/vouchers/validate")
     public Map<String, Object> validateVoucher(@RequestParam Long voucherId,
