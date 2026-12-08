@@ -2855,11 +2855,15 @@ function myCalDay(dateStr) {
     const biz = svc.business || {};
     const card = document.createElement('div');
     card.className = 'card booking-card';
+    // past-dated appointments can no longer be rescheduled (only cancelled)
+    const isPastAppt = a.appointmentDate < new Date().toLocaleDateString('en-CA');
+    const actions = a.status === 'BOOKED'
+      ? `${!isPastAppt ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button> ` : ''}<button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>`
+      : '';
     card.innerHTML = `<div class="muted" style="font-size:.75rem">${biz.businessName || ''}</div>
       <b>${svc.serviceName || ''}</b> — ${a.appointmentDate} ${fmt12(a.startTime)}
       <span class="badge ${a.status}">${a.status}</span>
-      <div style="margin-top:6px">${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
-      <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}</div>`;
+      <div style="margin-top:6px">${actions}</div>`;
     el.appendChild(card);
   });
 }
@@ -2873,6 +2877,11 @@ function openRescheduleCustomer(id) {
   reschedTarget = id;
   const appt = (customerBookings || []).find(a => a.appointmentId === id);
   reschedOriginalDate = appt ? appt.appointmentDate : null;
+  // past-dated appointments cannot be rescheduled at all
+  if (appt && appt.appointmentDate < new Date().toLocaleDateString('en-CA')) {
+    alertModal('This appointment (' + appt.appointmentDate + ') is in the past and can no longer be rescheduled.');
+    return;
+  }
   reschedCalYear = new Date().getFullYear();
   reschedCalMonth = new Date().getMonth();
   document.getElementById('resched-date').value = '';
@@ -3040,7 +3049,7 @@ function renderMyBookings() {
       </div>
       <div style="display:flex;gap:6px">
         ${a.status === 'BOOKED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="showBookingDetail(${a.appointmentId})">Detail</button>
-        <button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>
+        ${!(a.appointmentDate < new Date().toLocaleDateString('en-CA')) ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openRescheduleCustomer(${a.appointmentId})">Reschedule</button>` : ''}
         <button class="danger" style="padding:4px 10px;font-size:.8rem" onclick="cancelBooking(${a.appointmentId})">Cancel</button>` : ''}
       ${a.status === 'COMPLETED' ? `<button class="secondary" style="padding:4px 10px;font-size:.8rem" onclick="openReview(${a.appointmentId})">⭐ Rate</button>` : ''}
       </div>
