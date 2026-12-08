@@ -2933,18 +2933,18 @@ async function submitReview(id) {
 }
 
 async function cancelBooking(id) {
-  if (!confirm('Cancel this appointment? A fee may apply under the business cancellation policy (Dental: 50% within 24 hours; Salon: RM10 for same-day cancellations; Hotel: full price within 48 hours).')) return;
-  const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
-  const body = await res.json();
-  const feeEl = document.getElementById('fee-' + id);
-  if (res.ok) {
-    feeEl.textContent = `Cancelled. Cancellation fee: RM ${body.cancellationFee} (policy depends on business type)`;
-    // full refresh: remove the cancelled card immediately and update calendar counts
-    await loadMyBookings();
-    const removed = document.getElementById('fee-' + id);
-    if (removed) removed.closest('.card') && (removed.closest('.card').style.opacity = 0.5);
-  } else {
-    feeEl.textContent = body.error || 'Cancel failed.';
+  if (!confirm('Cancel this appointment? A fee may apply under the service cancellation policy (Strict: 50% within 24 hours; Lenient: RM10 same-day; Strictest: full price within 48 hours).')) return;
+  try {
+    const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
+    const body = await res.json().catch(() => ({}));
+    if (res.ok) {
+      toast(`Appointment #${id} cancelled. Cancellation fee: RM ${body.cancellationFee}`, 'success');
+      await loadMyBookings(); // re-render: card flips to CANCELLED, calendar counts update
+    } else {
+      toast(body.error || 'Cancel failed.', 'error');
+    }
+  } catch (e) {
+    toast('Could not reach the server: ' + e.message, 'error');
   }
 }
 
