@@ -172,6 +172,17 @@ public class FeaturesController {
         out.put("operatingHours", biz.getOperatingHours() == null ? "Mon-Sun 9:00 AM-6:00 PM" : biz.getOperatingHours());
         out.put("takenPerDay", takenPerDay);
         out.put("availablePerDay", availablePerDay);
+        // days closed by the weekly schedule (off days) — clients show "closed", not "full"
+        java.util.Set<String> closedDays = new java.util.TreeSet<>();
+        boolean scheduleConfigured = biz.getOpenDays() != null && !biz.getOpenDays().isBlank()
+                || (biz.getDayStartTime() != null && biz.getDayEndTime() != null);
+        if (scheduleConfigured) {
+            for (int day = 1; day <= daysInMonth; day++) {
+                LocalDate date = firstDay.withDayOfMonth(day);
+                if (openingWindow(biz, date) == null) closedDays.add(date.toString());
+            }
+        }
+        out.put("closedDays", closedDays);
         return out;
     }
 

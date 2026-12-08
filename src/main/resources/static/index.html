@@ -2584,22 +2584,8 @@ async function renderBookingCalendar() {
   const taken = data.takenPerDay || {};
   const available = data.availablePerDay || {};
   const capacity = Math.max(4, Math.ceil(480 / (data.slotMinutes || 45)));
-  // parse closing days from operatingHours (very light heuristic: contains day names)
-  const closedDow = [];
-  const hours = (data.operatingHours || '').toLowerCase();
-  const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
-  const weekdays = ['mon-fri','mon-sat','tue-sun','mon-sun','daily'];
-  let hasRange = weekdays.some(w => hours.includes(w));
-  if (hasRange) {
-    // parse "a-b" style: closed days are those not covered
-    const covered = new Set();
-    if (hours.includes('mon-fri')) ['mon','tue','wed','thu','fri'].forEach(d => covered.add(d));
-    if (hours.includes('mon-sat')) ['mon','tue','wed','thu','fri','sat'].forEach(d => covered.add(d));
-    if (hours.includes('tue-sun')) ['tue','wed','thu','fri','sat','sun'].forEach(d => covered.add(d));
-    if (hours.includes('mon-sun') || hours.includes('daily')) dayNames.forEach(d => covered.add(d));
-    if (hours.includes('sat-sun')) ['sat','sun'].forEach(d => covered.add(d));
-    dayNames.forEach((d, i) => { if (!covered.has(d)) closedDow.push(i === 0 ? 7 : i); });
-  }
+  // closed days come straight from the backend weekly schedule (authoritative)
+  const closedDow = (data.closedDays || []); // list of date strings
   const first = new Date(bCalYear, bCalMonth, 1);
   const daysInMonth = new Date(bCalYear, bCalMonth + 1, 0).getDate();
   const startDow = (first.getDay() + 6) % 7;
@@ -2616,7 +2602,7 @@ async function renderBookingCalendar() {
     const dowNum = dow === 0 ? 7 : dow;
     const count = taken[dateStr] || 0;
     const past = dateStr < todayStr;
-    const closed = closedDow.includes(dowNum) || past;
+    const closed = closedDow.includes(dateStr) || past;
     const vId = document.getElementById('booking-voucher') ? document.getElementById('booking-voucher').value : '';
     const dayRule = (window.activeVoucherRules || []).find(r => String(r.voucherId) === String(vId) && r.day);
     const dowNum2 = (() => { const d = new Date(bCalYear, bCalMonth, day).getDay(); return d === 0 ? 7 : d; })();
@@ -2917,16 +2903,8 @@ async function renderReschedCalendar() {
   try {
     const data = await fetch(API + `/api/slots/calendar?businessId=${bizId}&serviceId=${svc.serviceId}&year=${reschedCalYear}&month=${reschedCalMonth + 1}`).then(r => r.json());
     available = data.availablePerDay || {};
-    // derive closed days from the operating-hours string shown by the backend
-    const hours = (data.operatingHours || '').toLowerCase();
-    const dayNames = ['sun','mon','tue','wed','thu','fri','sat'];
-    const covered = new Set();
-    if (hours.includes('mon-fri')) ['mon','tue','wed','thu','fri'].forEach(d => covered.add(d));
-    if (hours.includes('mon-sat')) ['mon','tue','wed','thu','fri','sat'].forEach(d => covered.add(d));
-    if (hours.includes('tue-sun')) ['tue','wed','thu','fri','sat','sun'].forEach(d => covered.add(d));
-    if (hours.includes('mon-sun') || hours.includes('daily')) dayNames.forEach(d => covered.add(d));
-    if (hours.includes('sat-sun')) ['sat','sun'].forEach(d => covered.add(d));
-    if (covered.size) dayNames.forEach((d, i) => { if (!covered.has(d)) closed.add(i === 0 ? 7 : i); });
+    // backend reports which days are closed by the weekly schedule (off days)
+    (data.closedDays || []).forEach(d => closed.add(d));
   } catch (e) { /* fall through: show plain calendar */ }
 
   const first = new Date(reschedCalYear, reschedCalMonth, 1);
@@ -2945,7 +2923,7 @@ async function renderReschedCalendar() {
     const dowNum = dow === 0 ? 7 : dow;
     const past = dateStr < todayStr;
     const isOriginal = dateStr === reschedOriginalDate;
-    const isClosed = closed.has(dowNum) || past;
+    const isClosed = closed.has(dateStr) || past;
     const free = Number.isInteger(available[dateStr]) ? available[dateStr] : null;
     const full = free !== null && free === 0;
     const clickable = !isClosed && !full && !isOriginal;
