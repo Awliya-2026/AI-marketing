@@ -1106,8 +1106,8 @@ async function claimVoucher(promoId) {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ customerId: state.user.userId, promotionId: promoId })
   }).then(r => r.json());
-  if (res.code) { alert('Voucher claimed! Code: ' + res.code); showPage('vouchers'); }
-  else alert(res.error || 'Failed');
+  if (res.code) { await alertModal('Voucher claimed! Code: ' + res.code); showPage('vouchers'); }
+  else await alertModal(res.error || 'Failed');
 }
 
 async function claimByCode() {
@@ -1125,7 +1125,7 @@ async function claimByCode() {
 async function useVoucherNow(voucherId, businessId, businessName) {
   await loadServices(businessId, businessName);
   if (!state.services.length) {
-    alert('This business has no services available to book.');
+    await alertModal('This business has no services available to book.');
     return;
   }
   const service = state.services[0];
@@ -1288,9 +1288,9 @@ async function loadOwnerBookings() {
 async function aiAssign(appointmentId) {
   const res = await fetch(API + `/api/owner/ai-assign/${appointmentId}`, { method: 'POST' }).then(r => r.json());
   if (res.assigned) {
-    alert(`🤖 AI assigned ${res.staffName} (${res.role})\n\nReason: ${res.reason}`);
+    await alertModal(`🤖 AI assigned ${res.staffName} (${res.role})\n\nReason: ${res.reason}`, 'AI assignment');
   } else {
-    alert(res.message || 'No staff available.');
+    await alertModal(res.message || 'No staff available.', 'AI assignment');
   }
   await loadOwnerBookings();
   renderCalendar();
@@ -1774,10 +1774,10 @@ function renderUnavailCalendar() {
 
 
 async function withdrawUnavailable(id) {
-  if (!confirm('Withdraw this day-off request? It will be removed before the manager reviews it.')) return;
+  if (!(await confirmModal('Withdraw this day-off request? It will be removed before the manager reviews it.', 'Withdraw request'))) return;
   const res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' }).then(r => r.json());
   if (res.withdrawn) { loadMyAvailability(); }
-  else alert(res.error || 'Failed to withdraw');
+  else await alertModal(res.error || 'Failed to withdraw');
 }
 
 function addUnavailable() {
@@ -1955,7 +1955,7 @@ async function completeStatus(id, status, refresh) {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ status })
   }).then(r => r.json());
-  if (res.error) { alert(res.error); return; }
+  if (res.error) { await alertModal(res.error); return; }
   refresh();
 }
 
@@ -1984,7 +1984,7 @@ async function submitStaffReport() {
   if (res.recommendationId || res.status) {
     document.getElementById('staff-report-dialog').classList.add('hidden');
     document.getElementById('staff-report-text').value = '';
-    alert('Report filed — the manager can see it in the Dashboard recommendations list.');
+    await alertModal('Report filed — the manager can see it in the Dashboard recommendations list.');
   } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
 }
 
@@ -2015,7 +2015,7 @@ async function loadAnalytics() {
 
 async function editTarget() {
   const cur = ownerBiz.monthlySalesTarget || 0;
-  const val = prompt('New monthly sales target (RM):', cur);
+  const val = await promptModal('New monthly sales target (RM)', cur, { title: 'Sales target', inputType: 'number' });
   if (val === null) return;
   await fetch(API + `/api/manager/sales-target/${state.user.userId}`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
@@ -2073,7 +2073,7 @@ async function generateStoredRec() {
       body: JSON.stringify({ businessId: ownerBiz.businessId, type: 'PROMO', content: res.title + ' — ' + res.content, reason: res.reason })
     });
     loadRecommendations();
-  } else { alert(res.error || 'AI unavailable'); }
+  } else { await alertModal(res.error || 'AI unavailable'); }
 }
 
 async function loadRecommendations() {
@@ -2112,7 +2112,7 @@ function applyRecEdits() {
 
 async function approveRec(id) {
   const res = await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
-  if (res.approved) { alert('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
+  if (res.approved) { await alertModal('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
 }
 
 async function rejectRec(id) {
@@ -2183,7 +2183,7 @@ async function confirmReschedule() {
   const body = await res.json();
   if (res.ok) {
     document.getElementById('reschedule-dialog').classList.add('hidden');
-    alert('Customer should be informed:\n\n' + body.customerMessage);
+    await alertModal('Customer should be informed:\n\n' + body.customerMessage, 'Rescheduled');
     await loadOwnerBookings();
     renderCalendar();
     if (lastDayShown) showDay(lastDayShown);
@@ -2560,7 +2560,7 @@ async function pickDay(dateStr) {
   if (dayRule) {
     const dowJs = new Date(dateStr + 'T00:00').getDay();
     const dowNum = dowJs === 0 ? 7 : dowJs;
-    if (dowNum !== dayRule.day) { alert('Your voucher is only valid on ' + ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][dayRule.day] + 's. Pick that day, or remove the voucher.'); return; }
+    if (dowNum !== dayRule.day) { await alertModal('Your voucher is only valid on ' + ['','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday'][dayRule.day] + 's. Pick that day, or remove the voucher.'); return; }
   }
   bookingSelectedDay = dateStr;
   document.querySelectorAll('#booking-calendar [data-date]').forEach(cell => {
@@ -2826,7 +2826,7 @@ async function confirmRescheduleCustomer() {
   }).then(r => r.json());
   if (res.appointmentId) {
     document.getElementById('resched-dialog').classList.add('hidden');
-    alert('Rescheduled to ' + res.newDate + ' at ' + res.newTime.slice(0, 5));
+    await alertModal('Rescheduled to ' + res.newDate + ' at ' + res.newTime.slice(0, 5));
     loadMyBookings();
   } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
 }
@@ -2887,7 +2887,7 @@ async function showBookingDetail(id) {
   if (!a) return;
   const svc = a.service || {};
   const biz = svc.business || {};
-  alert(`Booking #${a.appointmentId}
+  await alertModal(`Booking #${a.appointmentId}
 
 Business: ${biz.businessName || '—'}
 Address: ${biz.address || '—'}
@@ -2920,7 +2920,7 @@ function openReview(id) {
 async function submitReview(id) {
   const rating = parseInt(document.getElementById('rr-' + id).value || '0');
   const comment = document.getElementById('rc-' + id).value;
-  if (!rating) { alert('Tap a rating number first.'); return; }
+  if (!rating) { await alertModal('Tap a rating number first.'); return; }
   const res = await fetch(API + '/api/customer/reviews', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ appointmentId: id, rating, comment })
@@ -2928,12 +2928,12 @@ async function submitReview(id) {
   if (res.submitted) {
     const card = document.getElementById('review-form-' + id);
     if (card) card.remove();
-    alert('Thanks for your review! ⭐');
-  } else alert(res.error || 'Failed');
+    await alertModal('Thanks for your review! ⭐');
+  } else await alertModal(res.error || 'Failed');
 }
 
 async function cancelBooking(id) {
-  if (!confirm('Cancel this appointment? A fee may apply under the service cancellation policy (Strict: 50% within 24 hours; Lenient: RM10 same-day; Strictest: full price within 48 hours).')) return;
+  if (!(await confirmModal('Cancel this appointment? A fee may apply under the service cancellation policy (Strict: 50% within 24 hours; Lenient: RM10 same-day; Strictest: full price within 48 hours).', 'Cancel appointment'))) return;
   try {
     const res = await fetch(API + `/api/bookings/${id}`, { method: 'DELETE' });
     const body = await res.json().catch(() => ({}));
@@ -3102,7 +3102,7 @@ async function toggleFavorite(businessId, btn) {
     body: JSON.stringify({ customerId: state.user.userId, businessId })
   }).then(r => r.json());
   btn.textContent = res.favorited ? '★ Favourited' : '☆ Favourite';
-  if (res.error) { alert(res.error || 'Failed'); return; }
+  if (res.error) { await alertModal(res.error || 'Failed'); return; }
   btn.style.background = res.favorited ? 'var(--secondary)' : '';
   btn.style.color = res.favorited ? 'var(--text)' : '';
   loadFavorites();
@@ -3243,5 +3243,79 @@ async function doSearch() {
     <button class="secondary" onclick="document.getElementById('reschedule-dialog').classList.add('hidden')">Cancel</button>
     <div id="reschedule-msg" class="msg"></div>
   </div>
+
+  <!-- App modal: in-page popup used for ALL alerts, confirms and prompts (same style as assign dialog) -->
+  <div id="app-modal" class="card hidden" style="position:fixed;top:30%;left:50%;transform:translateX(-50%);z-index:200;width:380px;box-shadow:0 10px 40px rgba(0,0,0,.3)">
+    <h2 id="app-modal-title">Notice</h2>
+    <p id="app-modal-text" style="white-space:pre-line"></p>
+    <div id="app-modal-input-row" class="hidden">
+      <label id="app-modal-input-label">Input</label>
+      <input id="app-modal-input">
+    </div>
+    <div id="app-modal-msg" class="msg"></div>
+    <button id="app-modal-ok" onclick="appModalOk()">OK</button>
+    <button class="secondary" id="app-modal-cancel" onclick="closeAppModal(false)">Cancel</button>
+  </div>
+  <script>
+  // ------- app modal helpers: alertModal / confirmModal / promptModal -------
+  let appModalResolve = null;
+  function openAppModal(title, text, opts) {
+    opts = opts || {};
+    document.getElementById('app-modal-title').textContent = title;
+    document.getElementById('app-modal-text').textContent = text || '';
+    const inputRow = document.getElementById('app-modal-input-row');
+    const input = document.getElementById('app-modal-input');
+    const cancelBtn = document.getElementById('app-modal-cancel');
+    inputRow.classList.toggle('hidden', !opts.prompt);
+    if (opts.prompt) {
+      document.getElementById('app-modal-input-label').textContent = opts.label || 'Input';
+      input.value = opts.defaultValue || '';
+      input.type = opts.inputType || 'text';
+    }
+    document.getElementById('app-modal-msg').textContent = '';
+    document.getElementById('app-modal-ok').textContent = opts.okText || 'OK';
+    cancelBtn.classList.toggle('hidden', !opts.showCancel);
+    const modal = document.getElementById('app-modal');
+    modal.classList.remove('hidden');
+    if (opts.prompt) { input.focus(); input.select(); }
+    return new Promise(resolve => { appModalResolve = resolve; });
+  }
+  function closeAppModal(result) {
+    const modal = document.getElementById('app-modal');
+    const wasPrompt = !document.getElementById('app-modal-input-row').classList.contains('hidden');
+    modal.classList.add('hidden');
+    if (appModalResolve) {
+      const r = wasPrompt && result === true ? document.getElementById('app-modal-input').value : result;
+      appModalResolve(r); appModalResolve = null;
+    }
+  }
+  function appModalOk() {
+    const row = document.getElementById('app-modal-input-row');
+    if (!row.classList.contains('hidden') && !document.getElementById('app-modal-input').value.trim()) {
+      document.getElementById('app-modal-msg').textContent = 'Please type a value first.';
+      return;
+    }
+    closeAppModal(true);
+  }
+  // Enter key submits, Escape cancels
+  document.addEventListener('keydown', e => {
+    const modal = document.getElementById('app-modal');
+    if (modal.classList.contains('hidden')) return;
+    if (e.key === 'Enter' && document.activeElement && document.activeElement.id === 'app-modal-input') { e.preventDefault(); appModalOk(); }
+    else if (e.key === 'Escape') closeAppModal(false);
+  });
+  // alert() also routes to the in-page modal (multiline messages supported)
+  window.alert = m => { openAppModal('Notice', String(m), { okText: 'OK' }); };
+
+  async function alertModal(msg, title) { await openAppModal(title || 'Notice', String(msg), { okText: 'OK' }); }
+  async function confirmModal(msg, title) {
+    return openAppModal(title || 'Please confirm', String(msg), { okText: 'Yes, continue', showCancel: true }) === true;
+  }
+  async function promptModal(label, defaultValue, opts) {
+    const r = await openAppModal(opts && opts.title || 'Input', opts && opts.text || '',
+      Object.assign({ prompt: true, label: label, defaultValue: defaultValue, showCancel: true, okText: 'Save' }, opts || {}));
+    return r === true ? document.getElementById('app-modal-input').value : null;
+  }
+  </script>
 </body>
 </html>
