@@ -553,7 +553,7 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
     </div>
     <div class="card" style="max-width:520px">
       <h2>⚙️ Settings & Support</h2>
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
+      <div id="mkt-row" style="display:flex;justify-content:space-between;align-items:center;padding:6px 0">
         <span>💌 Marketing & promotions</span>
         <button type="button" class="setting-control" id="mkt-toggle" aria-pressed="false" onclick="toggleMarketing()">OFF</button>
       </div>
@@ -1031,7 +1031,7 @@ async function updateNavUser() {
   document.getElementById('nav-mybookings').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-favorites').classList.toggle('hidden', !!owner || !!staffMember);
   document.getElementById('nav-vouchers').classList.toggle('hidden', !!owner || !!staffMember);
-  document.getElementById('nav-account').classList.toggle('hidden', !state.user || !!owner || !!staffMember);
+  document.getElementById('nav-account').classList.toggle('hidden', !state.user);
   if (staffMember) {
     const me = await fetch(API + '/api/staff/me/' + state.user.userId).then(r => r.json());
     document.getElementById('nav-rank').textContent = me.rank;
@@ -2989,6 +2989,9 @@ async function loadAccount() {
   // payment card is a customer-only feature
   document.getElementById('acct-card-row').classList.toggle('hidden',
     !(state.user.role === 'Customer'));
+  // marketing preference toggle only applies to customers
+  document.getElementById('mkt-row').classList.toggle('hidden',
+    state.user.role !== 'Customer');
   const p = await fetch(API + `/api/users/${state.user.userId}`).then(r => r.json());
   document.getElementById('acct-role').textContent = p.role + ' · ' + p.email;
   document.getElementById('acct-name').value = p.fullName || '';
