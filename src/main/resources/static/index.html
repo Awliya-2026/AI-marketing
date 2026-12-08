@@ -2118,7 +2118,7 @@ async function submitStaffReport() {
   if (res.recommendationId || res.status) {
     document.getElementById('staff-report-dialog').classList.add('hidden');
     document.getElementById('staff-report-text').value = '';
-    await alertModal('Report filed — the manager can see it in the Dashboard recommendations list.');
+    await alertModal('Report submitted — the manager can read it under Bookings → Reports.');
   } else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed'; }
 }
 
