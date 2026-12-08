@@ -525,11 +525,6 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
       <label>Gender</label>
       <select id="acct-gender"><option value="">Prefer not to say</option><option>Female</option><option>Male</option></select>
       <label>Age</label><input id="acct-age" type="number" min="1" max="120">
-      <div id="acct-card-row">
-        <label>Payment card (optional — for faster checkout later)</label>
-        <input id="acct-card" placeholder="•••• •••• •••• ••••">
-        <button class="secondary" onclick="saveCard()">Save card</button>
-      </div>
       <div class="account-actions">
         <button onclick="saveAccount()">Save profile</button>
         <button class="danger" onclick="logout()">Logout</button>
@@ -2985,10 +2980,6 @@ async function register() {
 // ---------- account profile ----------
 async function loadAccount() {
   if (!state.user) { showPage('auth'); return; }
-  cardSavedFor = null;
-  // payment card is a customer-only feature
-  document.getElementById('acct-card-row').classList.toggle('hidden',
-    !(state.user.role === 'Customer'));
   // marketing preference toggle only applies to customers
   document.getElementById('mkt-row').classList.toggle('hidden',
     state.user.role !== 'Customer');
@@ -2998,27 +2989,6 @@ async function loadAccount() {
   document.getElementById('acct-phone').value = p.phoneNumber || '';
   document.getElementById('acct-gender').value = p.gender || '';
   document.getElementById('acct-age').value = p.age || '';
-  document.getElementById('acct-card').value = '';
-  document.getElementById('acct-card').placeholder = p.hasCard ? 'Card saved ✓ (enter to replace)' : '•••• •••• •••• ••••';
-}
-
-let cardSavedFor = null;
-
-async function saveCard() {
-  const msg = document.getElementById('acct-msg');
-  const card = document.getElementById('acct-card').value.trim();
-  if (!card) { msg.className = 'msg error'; msg.textContent = 'Type the card number first.'; return; }
-  const res = await fetch(API + `/api/users/${state.user.userId}`, {
-    method: 'PUT', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ cardNumber: card })
-  });
-  if (res.ok) {
-    msg.className = 'msg success'; msg.textContent = 'Card saved ✓'; cardSavedFor = state.user.userId;
-    document.getElementById('acct-card').value = '';
-    document.getElementById('acct-card').placeholder = 'Card saved ✓ (enter to replace)';
-  } else {
-    msg.className = 'msg error'; msg.textContent = 'Save failed.';
-  }
 }
 
 async function saveAccount() {
@@ -3029,8 +2999,7 @@ async function saveAccount() {
       fullName: document.getElementById('acct-name').value,
       phoneNumber: document.getElementById('acct-phone').value,
       gender: document.getElementById('acct-gender').value,
-      age: document.getElementById('acct-age').value ? parseInt(document.getElementById('acct-age').value) : null,
-      cardNumber: document.getElementById('acct-card').value || null })
+      age: document.getElementById('acct-age').value ? parseInt(document.getElementById('acct-age').value) : null })
   });
   if (res.ok) {
     state.user.fullName = document.getElementById('acct-name').value;
