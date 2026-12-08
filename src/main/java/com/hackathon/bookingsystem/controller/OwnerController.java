@@ -78,6 +78,8 @@ public class OwnerController {
 
     public record BusinessRequest(Long ownerId, String name, String description,
                                   String address, String contactNumber, String operatingHours,
+                                  String openDays, String dayStartTime, String dayEndTime,
+                                  String halfDays, String halfDayStartTime, String halfDayEndTime,
                                   String breakStart, String breakEnd,
                                   String aboutUs, String imageUrl) {
     }
@@ -101,6 +103,18 @@ public class OwnerController {
         Business b = mine.get(0);
         b.updateBusinessDetails(req.name(), req.description(), req.address(), req.contactNumber());
         if (req.operatingHours() != null) b.setOperatingHours(req.operatingHours());
+        // structured weekly schedule (drives slot generation)
+        if (req.openDays() != null) b.setOpenDays(req.openDays().isBlank() ? null : req.openDays());
+        if (req.halfDays() != null) b.setHalfDays(req.halfDays().isBlank() ? null : req.halfDays());
+        try {
+            b.setDayStartTime(parseTime(req.dayStartTime()));
+            b.setDayEndTime(parseTime(req.dayEndTime()));
+            b.setHalfDayStartTime(parseTime(req.halfDayStartTime()));
+            b.setHalfDayEndTime(parseTime(req.halfDayEndTime()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid time format (use HH:MM)"));
+        }
+        b.regenerateOperatingHours(); // keep the display string in sync
         // break window (dAILY lunch break — slots overlapping it are not offered)
         try {
             b.setBreakStart(req.breakStart() == null || req.breakStart().isBlank() ? null : java.time.LocalTime.parse(req.breakStart()));
@@ -170,6 +184,10 @@ public class OwnerController {
     // ---------- staff assignment & rescheduling (manager tools) ----------
 
     public record AssignRequest(Long staffId) {
+    }
+
+    private static java.time.LocalTime parseTime(String s) {
+        return s == null || s.isBlank() ? null : java.time.LocalTime.parse(s);
     }
 
     /** true if this staff has an APPROVED leave covering the given date. */

@@ -77,8 +77,14 @@ public class CustomerFeaturesController {
                 .forEach(f -> visited.add(f.getBusiness().getBusinessId()));
 
         LocalDate today = LocalDate.now();
+        // promotions this customer already claimed (voucher still active) are excluded from the feed
+        Set<String> claimedKeys = new HashSet<>();
+        voucherRepository.findByCustomerUserId(customerId).stream()
+                .filter(v -> !"USED".equals(v.getStatus()) && !"EXPIRED".equals(v.getStatus()))
+                .forEach(v -> claimedKeys.add(v.getTitle() + "::" + (v.getBusiness() != null ? v.getBusiness().getBusinessId() : 0)));
         return promotionRepository.findAll().stream()
                 .filter(p -> "ACTIVE".equals(p.getStatus()))
+                .filter(p -> !claimedKeys.contains(p.getTitle() + "::" + (p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0)))
                 .filter(p -> p.getBusiness() != null && visited.contains(p.getBusiness().getBusinessId()))
                 .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
                 .map(p -> Map.<String, Object>of(

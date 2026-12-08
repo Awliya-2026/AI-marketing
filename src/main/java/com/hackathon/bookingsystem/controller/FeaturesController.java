@@ -142,9 +142,11 @@ public class FeaturesController {
         int daysInMonth = firstDay.lengthOfMonth();
         for (int day = 1; day <= daysInMonth; day++) {
             LocalDate date = firstDay.withDayOfMonth(day);
-            // off day / half day: the weekday window from operatingHours decides the day's capacity
-            LocalTime[] window = openingWindow(biz, date);
-            if (window == null && biz.getOperatingHours() != null && !biz.getOperatingHours().isBlank()) {
+            // off day / half day from the structured schedule (only when configured)
+            boolean scheduleConfigured = biz.getOpenDays() != null && !biz.getOpenDays().isBlank()
+                    || (biz.getDayStartTime() != null && biz.getDayEndTime() != null);
+            LocalTime[] window = scheduleConfigured ? openingWindow(biz, date) : null;
+            if (scheduleConfigured && window == null) {
                 availablePerDay.put(date.toString(), 0); // closed that weekday
                 continue;
             }
@@ -196,11 +198,14 @@ public class FeaturesController {
                 .collect(Collectors.toList());
 
         List<Map<String, Object>> slots = new ArrayList<>();
-        // business opening window for THIS weekday: off days get no slots, half days cut the range
-        LocalTime[] window = openingWindow(service.getBusiness(), d);
-        boolean closed = window == null && service.getBusiness() != null
-                && service.getBusiness().getOperatingHours() != null
-                && !service.getBusiness().getOperatingHours().isBlank();
+        // business opening window for THIS weekday: off days get no slots, half days cut the range.
+        // Only trust the structured schedule when openDays/dayStartTime are actually configured;
+        // otherwise fall back to the service's own slot schedule (no window filter).
+        Business biz = service.getBusiness();
+        boolean scheduleConfigured = biz != null && (biz.getOpenDays() != null && !biz.getOpenDays().isBlank()
+                || (biz.getDayStartTime() != null && biz.getDayEndTime() != null));
+        LocalTime[] window = scheduleConfigured ? openingWindow(biz, d) : null;
+        boolean closed = scheduleConfigured && window == null;
         for (LocalTime t : candidateSlotTimes(service)) {
             if (closed) break; // off day: no slots at all
             if (window != null) {
@@ -213,9 +218,7 @@ public class FeaturesController {
             slots.add(slot);
         }
         return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots,
-                "closed", closed || window == null && service.getBusiness() != null
-                        && service.getBusiness().getOperatingHours() != null
-                        && !service.getBusiness().getOperatingHours().isBlank(),
+                "closed", closed,
                 "multiDayAllowed", service.isMultiDayAllowed(), "multiDayLimit", service.getMultiDayLimit());
     }
 
@@ -251,29 +254,32 @@ public class FeaturesController {
     }
 
     /**
-     * Per-day opening window parsed from the business operatingHours string,
-     * e.g. "Monday 09:00-18:00, Saturday 09:00-15:00, Sunday Closed".
+     * Per-day opening window from the business structured schedule:
+     * openDays (operating days), dayStartTime/dayEndTime, halfDays with
+     * halfDayStartTime/halfDayEndTime (close early or start late).
      * Returns [open, close] or null when the day is closed (off day).
      */
     static LocalTime[] openingWindow(Business biz, LocalDate date) {
-        if (biz == null || biz.getOperatingHours() == null || biz.getOperatingHours().isBlank()) return null;
-        String hours = biz.getOperatingHours().toLowerCase();
-        String day = date.getDayOfWeek().toString().toLowerCase(); // "monday"...
-        // find the segment starting with this day name (or a comma-separated generic part)
-        for (String part : hours.split(",")) {
-            part = part.trim();
-            if (!part.startsWith(day)) continue;
-            if (part.contains("closed") || part.contains("off")) return null; // off day
-            java.util.regex.Matcher m = java.util.regex.Pattern
-                    .compile("(\\d{1,2}):(\\d{2})\\s*(?:-|to|–)\\s*(\\d{1,2}):(\\d{2})").matcher(part);
-            if (m.find()) {
-                return new LocalTime[]{
-                        LocalTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))),
-                        LocalTime.of(Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)))};
+        if (biz == null) return null;
+        String day = date.getDayOfWeek().toString(); // "MONDAY"...
+        String openDays = biz.getOpenDays();
+        if (openDays != null && !openDays.isBlank()) {
+            boolean open = false;
+            for (String d : openDays.split(",")) {
+                if (d.trim().equalsIgnoreCase(day)) { open = true; break; }
             }
-            return null; // day named but no parseable range → treat as closed
+            if (!open) return null; // off day
         }
-        return null; // day not mentioned → closed
+        boolean half = false;
+        if (biz.getHalfDays() != null && !biz.getHalfDays().isBlank()) {
+            for (String d : biz.getHalfDays().split(",")) {
+                if (d.trim().equalsIgnoreCase(day)) { half = true; break; }
+            }
+        }
+        LocalTime start = half && biz.getHalfDayStartTime() != null ? biz.getHalfDayStartTime() : biz.getDayStartTime();
+        LocalTime end = half && biz.getHalfDayEndTime() != null ? biz.getHalfDayEndTime() : biz.getDayEndTime();
+        if (start == null || end == null) return null; // no structured times set: fall back to service schedule
+        return new LocalTime[]{start, end};
     }
 
     /**

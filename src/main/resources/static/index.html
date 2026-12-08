@@ -661,7 +661,20 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <label>Description (short)</label><input id="biz-desc">
         <label>Address</label><input id="biz-address">
         <label>Contact number</label><input id="biz-contact">
-        <label>Operating hours</label><input id="biz-hours" placeholder="Mon-Fri 9:00-18:00, Sat 10:00-14:00, Sun closed">
+        <label>Operating days (tap to toggle; unselected days are closed)</label>
+        <div id="biz-open-days" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 12px"></div>
+        <label>Daily opening time (on operating days)</label>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:12px">
+          from <input type="time" id="biz-day-start" style="width:auto"> to
+          <input type="time" id="biz-day-end" style="width:auto">
+        </div>
+        <label>Half days (open but close early / start late — only operating days are selectable)</label>
+        <div id="biz-half-days" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px"></div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-bottom:12px">
+          <span class="muted">on half days:</span>
+          from <input type="time" id="biz-half-start" style="width:auto"> to
+          <input type="time" id="biz-half-end" style="width:auto">
+        </div>
         <label>Daily break window (e.g. lunch 13:00–14:00 — no slots generated)</label>
         <div style="display:flex;gap:6px;align-items:center">
           <input type="time" id="biz-break-start" style="width:auto"> to
@@ -1179,11 +1192,69 @@ function renderBizProfile() {
   document.getElementById('biz-desc').value = ownerBiz.description || '';
   document.getElementById('biz-address').value = ownerBiz.address || '';
   document.getElementById('biz-contact').value = ownerBiz.contactNumber || '';
-  document.getElementById('biz-hours').value = ownerBiz.operatingHours || '';
-  document.getElementById('biz-break-start').value = ownerBiz.breakStart || '';
-  document.getElementById('biz-break-end').value = ownerBiz.breakEnd || '';
+  document.getElementById('biz-break-start').value = (ownerBiz.breakStart || '').slice(0, 5);
+  document.getElementById('biz-break-end').value = (ownerBiz.breakEnd || '').slice(0, 5);
   document.getElementById('biz-image').value = ownerBiz.imageUrl || '';
   document.getElementById('biz-about').value = ownerBiz.aboutUs || '';
+  // structured weekly schedule
+  document.getElementById('biz-day-start').value = (ownerBiz.dayStartTime || '09:00').slice(0, 5);
+  document.getElementById('biz-day-end').value = (ownerBiz.dayEndTime || '18:00').slice(0, 5);
+  document.getElementById('biz-half-start').value = (ownerBiz.halfDayStartTime || '').slice(0, 5);
+  document.getElementById('biz-half-end').value = (ownerBiz.halfDayEndTime || '').slice(0, 5);
+  renderBizDayChips();
+}
+
+const BIZ_DAYS = ['MONDAY','TUESDAY','WEDNESDAY','THURSDAY','FRIDAY','SATURDAY','SUNDAY'];
+
+function getBizOpenDays() {
+  if (ownerBiz.openDays) return ownerBiz.openDays.split(',').map(d => d.trim()).filter(Boolean);
+  return [...BIZ_DAYS]; // default: every day open
+}
+
+function renderBizDayChips() {
+  const open = getBizOpenDays();
+  const half = (ownerBiz.halfDays || '').split(',').map(d => d.trim()).filter(Boolean);
+  const openEl = document.getElementById('biz-open-days');
+  const halfEl = document.getElementById('biz-half-days');
+  if (!openEl || !halfEl) return;
+  openEl.innerHTML = '';
+  halfEl.innerHTML = '';
+  BIZ_DAYS.forEach(day => {
+    const isOpen = open.includes(day);
+    const isHalf = half.includes(day);
+    // operating day chip
+    const chip = document.createElement('button');
+    chip.type = 'button';
+    chip.className = 'secondary';
+    chip.style.cssText = `padding:4px 12px;font-size:.85rem;border-radius:20px;${isOpen ? 'background:var(--primary);color:#fff;border-color:var(--primary)' : 'opacity:.45'}`;
+    chip.textContent = day.charAt(0) + day.slice(1).toLowerCase();
+    chip.onclick = () => {
+      let cur = getBizOpenDays();
+      const i = cur.indexOf(day);
+      if (i >= 0) cur.splice(i, 1); else cur.push(day);
+      cur.sort((a, b) => BIZ_DAYS.indexOf(a) - BIZ_DAYS.indexOf(b));
+      ownerBiz.openDays = cur.join(',');
+      renderBizDayChips();
+    };
+    openEl.appendChild(chip);
+    // half day chip — only selectable if the day is an operating day
+    const hchip = document.createElement('button');
+    hchip.type = 'button';
+    hchip.className = 'secondary';
+    const clickable = isOpen;
+    hchip.style.cssText = `padding:4px 12px;font-size:.85rem;border-radius:20px;${isHalf ? 'background:var(--secondary);color:var(--text);border-color:var(--secondary)' : ''}${clickable ? '' : ';opacity:.35;pointer-events:none;cursor:not-allowed'}`;
+    hchip.title = clickable ? 'Open but close early / start late' : 'Not an operating day — enable it above first';
+    hchip.textContent = day.charAt(0) + day.slice(1).toLowerCase();
+    hchip.onclick = () => {
+      let cur = (ownerBiz.halfDays || '').split(',').map(d => d.trim()).filter(Boolean);
+      const i = cur.indexOf(day);
+      if (i >= 0) cur.splice(i, 1); else cur.push(day);
+      cur.sort((a, b) => BIZ_DAYS.indexOf(a) - BIZ_DAYS.indexOf(b));
+      ownerBiz.halfDays = cur.join(',');
+      renderBizDayChips();
+    };
+    halfEl.appendChild(hchip);
+  });
 }
 
 async function saveBusiness() {
@@ -1194,7 +1265,12 @@ async function saveBusiness() {
       description: document.getElementById('biz-desc').value,
       address: document.getElementById('biz-address').value,
       contactNumber: document.getElementById('biz-contact').value,
-      operatingHours: document.getElementById('biz-hours').value,
+      openDays: getBizOpenDays().join(','),
+      dayStartTime: document.getElementById('biz-day-start').value || null,
+      dayEndTime: document.getElementById('biz-day-end').value || null,
+      halfDays: (ownerBiz.halfDays || ''),
+      halfDayStartTime: document.getElementById('biz-half-start').value || null,
+      halfDayEndTime: document.getElementById('biz-half-end').value || null,
       breakStart: document.getElementById('biz-break-start').value || null,
       breakEnd: document.getElementById('biz-break-end').value || null,
       aboutUs: document.getElementById('biz-about').value,
@@ -2325,7 +2401,7 @@ async function loadBusinesses() {
     });
     const [feed, publicPromotions] = await Promise.all([
       fetch(API + `/api/customer/feed/${state.user.userId}`).then(r => r.json()),
-      fetch(API + '/api/owner/public-promotions').then(r => r.json())
+      fetch(API + '/api/owner/public-promotions?customerId=' + (state.user ? state.user.userId : '')).then(r => r.json())
     ]);
     feedCard.classList.toggle('hidden', feed.length === 0);
     const hf = document.getElementById('home-feed');
@@ -3077,7 +3153,7 @@ function toggleTheme() {
 
 // ---------- public promotions ----------
 async function loadPublicPromotions() {
-  const data = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const data = await fetch(API + '/api/owner/public-promotions?customerId=' + (state.user ? state.user.userId : '')).then(r => r.json());
   const el = document.getElementById('public-promo-list');
   el.innerHTML = '';
   if (!data.length) { el.innerHTML = '<div class="card muted">No active promotions right now — check back soon!</div>'; return; }
