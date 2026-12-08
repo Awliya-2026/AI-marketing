@@ -42,6 +42,7 @@ public class OwnerController {
     private final com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository;
     private final StaffRepository staffRepository;
     private final com.hackathon.bookingsystem.repository.UserRepository userRepository;
+    private final com.hackathon.bookingsystem.repository.StaffLeaveRepository staffLeaveRepository;
 
     @Value("${app.ai.base-url}")
     private String baseUrl;
@@ -62,13 +63,15 @@ public class OwnerController {
                            AppointmentRepository appointmentRepository,
                            com.hackathon.bookingsystem.repository.PromotionRepository promotionRepository,
                            StaffRepository staffRepository,
-                           com.hackathon.bookingsystem.repository.UserRepository userRepository) {
+                           com.hackathon.bookingsystem.repository.UserRepository userRepository,
+                           com.hackathon.bookingsystem.repository.StaffLeaveRepository staffLeaveRepository) {
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
         this.promotionRepository = promotionRepository;
         this.staffRepository = staffRepository;
         this.userRepository = userRepository;
+        this.staffLeaveRepository = staffLeaveRepository;
     }
 
     // ---------- business profile ----------
@@ -161,6 +164,30 @@ public class OwnerController {
     public record AssignRequest(Long staffId) {
     }
 
+    /** true if this staff has an APPROVED leave covering the given date. */
+    private boolean onApprovedLeave(Long staffId, LocalDate date) {
+        return staffLeaveRepository.findByStaffStaffId(staffId).stream()
+                .filter(l -> "APPROVED".equals(l.getStatus()))
+                .anyMatch(l -> !date.isBefore(l.getDate())
+                        && (l.getEndDate() == null || !date.isAfter(l.getEndDate())));
+    }
+
+    /**
+     * Staff of one business who are NOT on approved leave on the given date —
+     * used by the assign dialog so staff on leave never appear as assignable.
+     */
+    @GetMapping("/staff-available")
+    public List<Map<String, Object>> availableStaff(@RequestParam Long businessId, @RequestParam String date) {
+        LocalDate d = LocalDate.parse(date);
+        return staffRepository.findByBusinessBusinessId(businessId).stream()
+                .filter(s -> !onApprovedLeave(s.getStaffId(), d))
+                .map(s -> Map.<String, Object>of(
+                        "staffId", s.getStaffId(),
+                        "staffName", s.getStaffName(),
+                        "role", s.getRole() == null ? "" : s.getRole()))
+                .toList();
+    }
+
     /** Assign (or reassign) which staff takes charge of a booking. */
     @PutMapping("/bookings/{appointmentId}/assign")
     public ResponseEntity<?> assignStaff(@PathVariable Long appointmentId, @RequestBody AssignRequest req) {
@@ -171,6 +198,12 @@ public class OwnerController {
         } else {
             com.hackathon.bookingsystem.entity.Staff staff = staffRepository.findById(req.staffId()).orElse(null);
             if (staff == null) return ResponseEntity.badRequest().body(Map.of("error", "Staff not found"));
+            // staff on APPROVED leave that day cannot take the booking
+            if (onApprovedLeave(staff.getStaffId(), a.getAppointmentDate())) {
+                return ResponseEntity.status(409).body(Map.of("error",
+                        staff.getStaffName() + " is on approved leave on " + a.getAppointmentDate()
+                        + ". Pick another staff member or reschedule the booking."));
+            }
             a.setStaff(staff);
         }
         return ResponseEntity.ok(appointmentRepository.save(a));

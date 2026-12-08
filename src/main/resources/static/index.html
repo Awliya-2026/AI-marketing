@@ -2123,12 +2123,23 @@ async function rejectRec(id) {
 // ---------- manager: assign & reschedule ----------
 let rescheduleTarget = null;
 
-function openAssign(appointmentId, currentStaffId) {
-  const sel = document.getElementById('cal-filter-staff');
+async function openAssign(appointmentId, currentStaffId) {
   const dialog = document.getElementById('assign-dialog');
   document.getElementById('assign-title').textContent = (currentStaffId ? 'Re-assign staff' : 'Assign staff') + ' for booking #' + appointmentId;
   const assignSel = document.getElementById('assign-staff-select');
-  assignSel.innerHTML = '<option value="">Unassigned</option>' + sel.innerHTML;
+  // only staff not on approved leave on the booking's date are assignable
+  const booking = ownerBookings.find(a => a.appointmentId === appointmentId);
+  const dateStr = booking ? booking.appointmentDate : '';
+  let options = '<option value="">Unassigned</option>';
+  if (dateStr && ownerBiz) {
+    const avail = await fetch(API + `/api/owner/staff-available?businessId=${ownerBiz.businessId}&date=${dateStr}`).then(r => r.json()).catch(() => []);
+    options += avail.map(s => `<option value="${s.staffId}">${s.staffName} (${s.role})</option>`).join('');
+  } else {
+    // fallback: calendar filter list (no date context available)
+    const sel = document.getElementById('cal-filter-staff');
+    options += sel.innerHTML;
+  }
+  assignSel.innerHTML = options;
   if (currentStaffId) assignSel.value = String(currentStaffId);
   dialog.classList.remove('hidden');
   dialog.dataset.appointmentId = appointmentId;
@@ -2138,10 +2149,15 @@ async function confirmAssign() {
   const dialog = document.getElementById('assign-dialog');
   const id = dialog.dataset.appointmentId;
   const staffId = document.getElementById('assign-staff-select').value || null;
-  await fetch(API + `/api/owner/bookings/${id}/assign`, {
+  const res = await fetch(API + `/api/owner/bookings/${id}/assign`, {
     method: 'PUT', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ staffId: staffId ? parseInt(staffId) : null })
   });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    toast(err.error || 'Assign failed.', 'error');
+    return;
+  }
   dialog.classList.add('hidden');
   await loadOwnerBookings();
   renderCalendar();
