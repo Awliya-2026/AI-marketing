@@ -33,6 +33,7 @@ public class FeaturesController {
     private final StaffLeaveRepository staffLeaveRepository;
     private final PromotionRepository promotionRepository;
     private final UserRepository userRepository;
+    private final com.hackathon.bookingsystem.repository.VoucherRepository voucherRepository;
 
     @Value("${app.ai.base-url}")
     private String baseUrl;
@@ -50,7 +51,8 @@ public class FeaturesController {
                               StaffRepository staffRepository,
                               StaffLeaveRepository staffLeaveRepository,
                               PromotionRepository promotionRepository,
-                              UserRepository userRepository) {
+                              UserRepository userRepository,
+                              com.hackathon.bookingsystem.repository.VoucherRepository voucherRepository) {
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
         this.appointmentRepository = appointmentRepository;
@@ -59,6 +61,7 @@ public class FeaturesController {
         this.staffLeaveRepository = staffLeaveRepository;
         this.promotionRepository = promotionRepository;
         this.userRepository = userRepository;
+        this.voucherRepository = voucherRepository;
     }
 
     // ================= FAVOURITES =================
@@ -139,6 +142,12 @@ public class FeaturesController {
         int daysInMonth = firstDay.lengthOfMonth();
         for (int day = 1; day <= daysInMonth; day++) {
             LocalDate date = firstDay.withDayOfMonth(day);
+            // off day / half day: the weekday window from operatingHours decides the day's capacity
+            LocalTime[] window = openingWindow(biz, date);
+            if (window == null && biz.getOperatingHours() != null && !biz.getOperatingHours().isBlank()) {
+                availablePerDay.put(date.toString(), 0); // closed that weekday
+                continue;
+            }
             List<LocalTime[]> bookedWindows = booked.stream()
                     .filter(a -> a.getAppointmentDate().equals(date))
                     .map(a -> {
@@ -150,6 +159,7 @@ public class FeaturesController {
                     })
                     .toList();
             long freeSlots = candidateSlotTimes(service).stream()
+                    .filter(start -> window == null || (!start.isBefore(window[0]) && start.plusMinutes(slotMinutes).isBefore(window[1].plusMinutes(1))))
                     .filter(start -> !isSlotTaken(start, slotMinutes, bookedWindows))
                     .count();
             availablePerDay.put(date.toString(), (int) freeSlots);
@@ -186,13 +196,26 @@ public class FeaturesController {
                 .collect(Collectors.toList());
 
         List<Map<String, Object>> slots = new ArrayList<>();
+        // business opening window for THIS weekday: off days get no slots, half days cut the range
+        LocalTime[] window = openingWindow(service.getBusiness(), d);
+        boolean closed = window == null && service.getBusiness() != null
+                && service.getBusiness().getOperatingHours() != null
+                && !service.getBusiness().getOperatingHours().isBlank();
         for (LocalTime t : candidateSlotTimes(service)) {
+            if (closed) break; // off day: no slots at all
+            if (window != null) {
+                LocalTime slotEnd = t.plusMinutes(slotMinutes);
+                if (t.isBefore(window[0]) || slotEnd.isAfter(window[1])) continue; // outside today's hours
+            }
             Map<String, Object> slot = new HashMap<>();
             slot.put("time", t.toString());
             slot.put("taken", isSlotTaken(t, slotMinutes, bookedWindows));
             slots.add(slot);
         }
         return Map.of("date", date, "slotMinutes", slotMinutes, "slots", slots,
+                "closed", closed || window == null && service.getBusiness() != null
+                        && service.getBusiness().getOperatingHours() != null
+                        && !service.getBusiness().getOperatingHours().isBlank(),
                 "multiDayAllowed", service.isMultiDayAllowed(), "multiDayLimit", service.getMultiDayLimit());
     }
 
@@ -225,6 +248,32 @@ public class FeaturesController {
             time = time.plusMinutes(slotMinutes);
         }
         return times;
+    }
+
+    /**
+     * Per-day opening window parsed from the business operatingHours string,
+     * e.g. "Monday 09:00-18:00, Saturday 09:00-15:00, Sunday Closed".
+     * Returns [open, close] or null when the day is closed (off day).
+     */
+    static LocalTime[] openingWindow(Business biz, LocalDate date) {
+        if (biz == null || biz.getOperatingHours() == null || biz.getOperatingHours().isBlank()) return null;
+        String hours = biz.getOperatingHours().toLowerCase();
+        String day = date.getDayOfWeek().toString().toLowerCase(); // "monday"...
+        // find the segment starting with this day name (or a comma-separated generic part)
+        for (String part : hours.split(",")) {
+            part = part.trim();
+            if (!part.startsWith(day)) continue;
+            if (part.contains("closed") || part.contains("off")) return null; // off day
+            java.util.regex.Matcher m = java.util.regex.Pattern
+                    .compile("(\\d{1,2}):(\\d{2})\\s*(?:-|to|–)\\s*(\\d{1,2}):(\\d{2})").matcher(part);
+            if (m.find()) {
+                return new LocalTime[]{
+                        LocalTime.of(Integer.parseInt(m.group(1)), Integer.parseInt(m.group(2))),
+                        LocalTime.of(Integer.parseInt(m.group(3)), Integer.parseInt(m.group(4)))};
+            }
+            return null; // day named but no parseable range → treat as closed
+        }
+        return null; // day not mentioned → closed
     }
 
     /**
@@ -596,12 +645,21 @@ public class FeaturesController {
     // ================= PROMOTIONS with business name =================
 
     @GetMapping("/api/owner/public-promotions")
-    public List<Map<String, Object>> publicPromotions() {
+    public List<Map<String, Object>> publicPromotions(@RequestParam(required = false) Long customerId) {
         LocalDate today = LocalDate.now();
+        // promotions this customer already claimed (voucher still active) are hidden from their claim list;
+        // other customers still see them
+        Set<String> claimedKeys = new HashSet<>();
+        if (customerId != null) {
+            voucherRepository.findByCustomerUserId(customerId).stream()
+                    .filter(v -> !"USED".equals(v.getStatus()) && !"EXPIRED".equals(v.getStatus()))
+                    .forEach(v -> claimedKeys.add(v.getTitle() + "::" + (v.getBusiness() != null ? v.getBusiness().getBusinessId() : 0)));
+        }
         List<Map<String, Object>> out = new ArrayList<>();
         promotionRepository.findAll().stream()
                 .filter(p -> "ACTIVE".equals(p.getStatus()))
                 .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
+                .filter(p -> !claimedKeys.contains(p.getTitle() + "::" + (p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0)))
                 .forEach(p -> out.add(Map.of(
                         "promotionId", p.getPromotionId(),
                         "title", p.getTitle(),

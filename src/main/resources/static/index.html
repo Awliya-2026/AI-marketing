@@ -1085,7 +1085,7 @@ async function loadVoucherPage() {
       <span class="muted">redeemed ${v.redeemedAt || '—'}</span> <span class="badge">${v.status}</span></div>`);
   });
   // claimable public promos
-  const promos = await fetch(API + '/api/owner/public-promotions').then(r => r.json());
+  const promos = await fetch(API + '/api/owner/public-promotions?customerId=' + state.user.userId).then(r => r.json());
   const cEl = document.getElementById('voucher-claimable');
   cEl.innerHTML = '';
   promos.forEach(p => {

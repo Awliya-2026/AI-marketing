@@ -78,6 +78,7 @@ public class OwnerController {
 
     public record BusinessRequest(Long ownerId, String name, String description,
                                   String address, String contactNumber, String operatingHours,
+                                  String breakStart, String breakEnd,
                                   String aboutUs, String imageUrl) {
     }
 
@@ -100,6 +101,13 @@ public class OwnerController {
         Business b = mine.get(0);
         b.updateBusinessDetails(req.name(), req.description(), req.address(), req.contactNumber());
         if (req.operatingHours() != null) b.setOperatingHours(req.operatingHours());
+        // break window (dAILY lunch break — slots overlapping it are not offered)
+        try {
+            b.setBreakStart(req.breakStart() == null || req.breakStart().isBlank() ? null : java.time.LocalTime.parse(req.breakStart()));
+            b.setBreakEnd(req.breakEnd() == null || req.breakEnd().isBlank() ? null : java.time.LocalTime.parse(req.breakEnd()));
+        } catch (Exception e) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Invalid break time format (use HH:MM)"));
+        }
         if (req.aboutUs() != null) b.setAboutUs(req.aboutUs());
         if (req.imageUrl() != null) b.setImageUrl(req.imageUrl());
         return ResponseEntity.ok(businessRepository.save(b));
