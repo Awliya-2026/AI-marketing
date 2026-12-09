@@ -647,7 +647,7 @@ public class FeaturesController {
         return staffLeaveRepository.findByStaffStaffId(staffId);
     }
 
-    /** Staff withdraws their own PENDING request (accidental submissions). */
+    /** Staff withdraws their own PENDING request (accidental submissions). Marked WITHDRAWN, kept for the record. */
     @DeleteMapping("/api/staff/unavailable/{leaveId}")
     public ResponseEntity<?> withdrawUnavailable(@PathVariable Long leaveId) {
         StaffLeave leave = staffLeaveRepository.findById(leaveId).orElse(null);
@@ -655,7 +655,8 @@ public class FeaturesController {
         if (!"PENDING".equals(leave.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("error", "Only pending requests can be withdrawn (this one is already " + leave.getStatus() + ")"));
         }
-        staffLeaveRepository.delete(leave);
+        leave.setStatus("WITHDRAWN");
+        staffLeaveRepository.save(leave);
         return ResponseEntity.ok(Map.of("withdrawn", true));
     }
 
