@@ -1944,7 +1944,12 @@ function renderUnavailCalendar() {
 async function withdrawUnavailable(id) {
   if (!(await confirmModal('Withdraw this day-off request? It will be removed before the manager reviews it.', 'Withdraw request'))) return;
   const res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' }).then(r => r.json());
-  if (res.withdrawn) { loadMyAvailability(); }
+  if (res.withdrawn) {
+    toast('Request withdrawn.', 'success');
+    // myAppointments-independent: refresh the visible list twice-safe
+    await loadMyAvailability();
+    if (typeof loadOwnerMgr === "function" && ownerBiz) renderLeaveList(); // owner view, if open
+  }
   else await alertModal(res.error || 'Failed to withdraw');
 }
 
@@ -2113,10 +2118,16 @@ function staffDay(dateStr) {
 }
 
 function staffComplete(id) {
-  completeStatus(id, 'COMPLETED', loadMySchedule);
+  completeStatus(id, 'COMPLETED', () => refreshStaffAfterStatus());
 }
 function staffNoShow(id) {
-  completeStatus(id, 'NO_SHOW', loadMySchedule);
+  completeStatus(id, 'NO_SHOW', () => refreshStaffAfterStatus());
+}
+// refresh schedule AND the open day-detail panel so the status change is visible instantly
+function refreshStaffAfterStatus() {
+  loadMySchedule().then(() => {
+    if (staffSelectedDay) staffDay(staffSelectedDay); // re-render the open day view
+  });
 }
 async function completeStatus(id, status, refresh) {
   const res = await fetch(API + `/api/owner/bookings/${id}/status`, {
