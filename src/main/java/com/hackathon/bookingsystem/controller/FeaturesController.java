@@ -652,8 +652,13 @@ public class FeaturesController {
     public ResponseEntity<?> withdrawUnavailable(@PathVariable Long leaveId) {
         StaffLeave leave = staffLeaveRepository.findById(leaveId).orElse(null);
         if (leave == null) return ResponseEntity.badRequest().body(Map.of("error", "Request not found"));
-        if (!"PENDING".equals(leave.getStatus())) {
-            return ResponseEntity.badRequest().body(Map.of("error", "Only pending requests can be withdrawn (this one is already " + leave.getStatus() + ")"));
+        if (!"PENDING".equals(leave.getStatus()) && !"WITHDRAWN".equals(leave.getStatus())) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Only pending or withdrawn requests can be removed (this one is " + leave.getStatus() + ")"));
+        }
+        // PENDING → WITHDRAWN (kept for the record); WITHDRAWN → fully removed (cleanup)
+        if ("WITHDRAWN".equals(leave.getStatus())) {
+            staffLeaveRepository.delete(leave);
+            return ResponseEntity.ok(Map.of("withdrawn", true, "removed", true));
         }
         leave.setStatus("WITHDRAWN");
         staffLeaveRepository.save(leave);
