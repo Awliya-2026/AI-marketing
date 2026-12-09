@@ -662,7 +662,8 @@ public class FeaturesController {
     // ================= PROMOTIONS with business name =================
 
     @GetMapping("/api/owner/public-promotions")
-    public List<Map<String, Object>> publicPromotions(@RequestParam(required = false) Long customerId) {
+    public List<Map<String, Object>> publicPromotions(@RequestParam(required = false) Long customerId,
+                                                      @RequestParam(required = false, defaultValue = "false") Boolean claimableOnly) {
         LocalDate today = LocalDate.now();
         // promotions this customer already claimed (voucher still active) are hidden from their claim list;
         // other customers still see them
@@ -672,18 +673,36 @@ public class FeaturesController {
                     .filter(v -> !"USED".equals(v.getStatus()) && !"EXPIRED".equals(v.getStatus()))
                     .forEach(v -> claimedKeys.add(v.getTitle() + "::" + (v.getBusiness() != null ? v.getBusiness().getBusinessId() : 0)));
         }
+        // when listing CLAIMABLE promos (Vouchers page), only voucher-backed ones qualify
+        java.util.Set<String> voucherBacked = new HashSet<>();
+        if (claimableOnly) {
+            voucherRepository.findAll().stream()
+                    .filter(v -> "POOL".equals(v.getStatus()))
+                    .forEach(v -> voucherBacked.add(v.getTitle() + "::" + (v.getBusiness() != null ? v.getBusiness().getBusinessId() : 0)));
+        }
         List<Map<String, Object>> out = new ArrayList<>();
         promotionRepository.findAll().stream()
                 .filter(p -> "ACTIVE".equals(p.getStatus()))
                 .filter(p -> p.getExpiryDate() == null || !p.getExpiryDate().isBefore(today))
                 .filter(p -> !claimedKeys.contains(p.getTitle() + "::" + (p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0)))
-                .forEach(p -> out.add(Map.of(
-                        "promotionId", p.getPromotionId(),
-                        "title", p.getTitle(),
-                        "description", p.getDescription() == null ? "" : p.getDescription(),
-                        "expiryDate", p.getExpiryDate() == null ? "" : p.getExpiryDate().toString(),
-                        "businessName", p.getBusiness() != null ? p.getBusiness().getBusinessName() : "",
-                        "businessId", p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0L)));
+                .filter(p -> !claimableOnly || voucherBacked.contains(p.getTitle() + "::" + (p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0)))
+                .forEach(p -> {
+                    // extract the advertised code from the description ("... | Code: XXX | ..."), if any
+                    String code = "";
+                    if (p.getDescription() != null) {
+                        java.util.regex.Matcher cm = java.util.regex.Pattern
+                                .compile("Code:\\s*([A-Za-z0-9-]+)").matcher(p.getDescription());
+                        if (cm.find()) code = cm.group(1);
+                    }
+                    out.add(Map.of(
+                            "promotionId", p.getPromotionId(),
+                            "title", p.getTitle(),
+                            "description", p.getDescription() == null ? "" : p.getDescription(),
+                            "code", code,
+                            "expiryDate", p.getExpiryDate() == null ? "" : p.getExpiryDate().toString(),
+                            "businessName", p.getBusiness() != null ? p.getBusiness().getBusinessName() : "",
+                            "businessId", p.getBusiness() != null ? p.getBusiness().getBusinessId() : 0L));
+                });
         return out;
     }
 }

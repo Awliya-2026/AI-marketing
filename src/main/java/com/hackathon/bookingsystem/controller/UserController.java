@@ -18,13 +18,20 @@ public class UserController {
 
     private final UserRepository userRepository;
     private final BusinessRepository businessRepository;
+    private final com.hackathon.bookingsystem.repository.StaffRepository staffRepository;
+    private final com.hackathon.bookingsystem.repository.NotificationRepository notificationRepository;
 
-    public UserController(UserRepository userRepository, BusinessRepository businessRepository) {
+    public UserController(UserRepository userRepository, BusinessRepository businessRepository,
+                          com.hackathon.bookingsystem.repository.StaffRepository staffRepository,
+                          com.hackathon.bookingsystem.repository.NotificationRepository notificationRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
+        this.staffRepository = staffRepository;
+        this.notificationRepository = notificationRepository;
     }
 
-    public record RegisterRequest(String fullName, String email, String password, String role) {
+    public record RegisterRequest(String fullName, String email, String password, String role,
+                                  Long businessId, String staffRole) {
     }
 
     // NOTE: plain-text "hash" for hackathon speed only — swap for BCrypt if time permits.
@@ -32,6 +39,33 @@ public class UserController {
     public ResponseEntity<?> register(@RequestBody RegisterRequest req) {
         if (userRepository.existsByEmailIgnoreCase(req.email())) {
             return ResponseEntity.badRequest().body(Map.of("error", "Email already registered"));
+        }
+        // STAFF self-registration: account is PENDING until the business owner approves it
+        if ("STAFF".equalsIgnoreCase(req.role())) {
+            if (req.businessId() == null || req.staffRole() == null || req.staffRole().isBlank()) {
+                return ResponseEntity.badRequest().body(Map.of("error", "Staff registration needs a business and a position"));
+            }
+            Business biz = businessRepository.findById(req.businessId()).orElse(null);
+            if (biz == null) return ResponseEntity.badRequest().body(Map.of("error", "Business not found"));
+
+            com.hackathon.bookingsystem.entity.Staff staff =
+                    new com.hackathon.bookingsystem.entity.Staff(req.fullName(), req.staffRole());
+            staff.setBusiness(biz);
+            staff.setStatus("PENDING");
+            staffRepository.save(staff);
+
+            com.hackathon.bookingsystem.entity.StaffAccount account =
+                    new com.hackathon.bookingsystem.entity.StaffAccount(req.fullName(), req.email(), req.password(), staff);
+            account.setAccountStatus("PENDING");
+            userRepository.save(account);
+
+            // notify the owner for approval
+            notificationRepository.save(new com.hackathon.bookingsystem.entity.Notification(biz, "SYSTEM",
+                    "Staff approval needed: " + req.fullName(),
+                    req.fullName() + " requested to join as " + req.staffRole()
+                            + ". Approve to activate their login (staffId " + staff.getStaffId() + ")."));
+            return ResponseEntity.ok(Map.of("pending", true,
+                    "message", "Registration submitted — pending approval from " + biz.getBusinessName() + "."));
         }
         var user = "OWNER".equalsIgnoreCase(req.role())
                 ? new BusinessOwner(req.fullName(), req.email(), req.password())
@@ -50,6 +84,12 @@ public class UserController {
         User u = found.get();
         if (!u.login(email, password)) {
             return ResponseEntity.status(401).body(Map.of("error", "Incorrect password"));
+        }
+        // pending staff accounts cannot log in until the owner approves them
+        if ("PENDING".equals(u.getAccountStatus())) {
+            return ResponseEntity.status(403).body(Map.of(
+                    "error", "Your staff account is still pending approval from the business owner. Please wait for their approval.",
+                    "pending", true));
         }
         return ResponseEntity.ok(Map.of(
                 "userId", u.getUserId(),

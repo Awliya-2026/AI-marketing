@@ -360,7 +360,8 @@ public class OwnerController {
 
     /** Owner approves a suggestion -> saves it as a Promotion. */
     public record PromotionRequest(String title, String description, double discountValue,
-                                   java.time.LocalDate startDate, java.time.LocalDate expiryDate) {
+                                   java.time.LocalDate startDate, java.time.LocalDate expiryDate,
+                                   String voucherCode, String publishAs) {
     }
 
     @PostMapping("/promotions")

@@ -116,4 +116,27 @@ public class StaffController {
                 .sorted(java.util.Comparator.comparing(m -> m.get("time").toString()))
                 .toList();
     }
+
+    // ================= STAFF APPROVAL (self-registered staff) =================
+
+    /**
+     * Owner approves a pending staff registration: activates the Staff profile
+     * and the StaffAccount login. The notification stores the staffId in its message.
+     */
+    @PutMapping("/approve/{staffId}")
+    public Map<String, Object> approveStaff(@PathVariable Long staffId) {
+        Staff staff = staffRepository.findById(staffId).orElse(null);
+        if (staff == null) return Map.of("error", "Staff not found");
+        staff.setStatus("ACTIVE");
+        staffRepository.save(staff);
+        // activate the linked login account
+        userRepository.findAll().stream()
+                .filter(u -> u instanceof com.hackathon.bookingsystem.entity.StaffAccount sa
+                        && sa.getStaff() != null && sa.getStaff().getStaffId().equals(staffId))
+                .forEach(u -> {
+                    u.setAccountStatus("ACTIVE");
+                    userRepository.save(u);
+                });
+        return Map.of("approved", true, "staffId", staffId, "name", staff.getStaffName());
+    }
 }

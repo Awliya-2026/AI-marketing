@@ -742,7 +742,17 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
               <button onclick="applyRecEdits()">Apply edits</button>
             </div>
             <p class="muted">💡 <span id="promo-reason"></span></p>
-            <button onclick="approvePromotion()">Approve &amp; publish</button>
+            <label>Publish as</label>
+            <select id="promo-publish-as" style="width:auto">
+              <option value="promotion">Promotion — shown on Promotions page, usable by code</option>
+              <option value="voucher">Voucher — claimable from the Vouchers page</option>
+            </select>
+            <label>Discount (RM, optional)</label><input id="promo-discount" type="number" min="0" placeholder="0">
+            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <button onclick="approvePromotion()">Approve &amp; publish</button>
+              <button class="secondary" onclick="cancelPromotionDraft()">Cancel</button>
+              <button class="secondary" onclick="regeneratePromotion()">🔄 Re-generate</button>
+            </div>
           </div>
         </div>
         <div id="promo-msg" class="msg"></div>
@@ -921,10 +931,21 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <h2>Create account</h2>
         <label>Full name</label><input id="reg-name">
         <label>Email</label><input type="email" id="reg-email">
-        <label>Password</label><input type="password" id="reg-password">
+        <label>Password</label>
+        <div class="password-input-row">
+          <input type="password" id="reg-password" style="flex:1;margin:0">
+          <button type="button" class="setting-control" onclick="togglePw('reg-password', this)">👁</button>
+        </div>
         <label>Role</label>
-        <select id="reg-role"><option value="CUSTOMER">Customer — I want to book appointments</option><option value="OWNER">Business Owner — I want to offer services</option></select>
-        <p class="muted" style="font-size:.78rem;margin-top:-6px">Staff accounts are created by the business manager from the Dashboard → Staff section.</p>
+        <select id="reg-role" onchange="document.getElementById('reg-staff-fields').style.display = this.value==='STAFF' ? 'block' : 'none'; document.getElementById('reg-staff-note').style.display = this.value==='STAFF' ? 'none' : 'block'"><option value="CUSTOMER">Customer — I want to book appointments</option><option value="OWNER">Business Owner — I want to offer services</option><option value="STAFF">Staff — I work at a business on TapBook</option></select>
+        <div id="reg-staff-fields" style="display:none">
+          <label>Business you work at</label>
+          <select id="reg-staff-business" style="width:100%"><option value="">Loading businesses…</option></select>
+          <label>Your position</label>
+          <input id="reg-staff-role" placeholder="e.g. Barber, Dentist, Receptionist">
+          <p class="muted" style="font-size:.78rem">Your account starts as <b>pending</b> — the business owner must approve it from their dashboard before you can log in.</p>
+        </div>
+        <p class="muted" id="reg-staff-note" style="font-size:.78rem;margin-top:-6px">Staff accounts are created by the business manager from the Dashboard → Staff section.</p>
         <button class="secondary" onclick="register()" style="width:100%">Create account</button>
         <p class="muted" style="text-align:center;margin-top:12px">
           Already have an account? <a href="#" onclick="toggleAuth('login');return false" style="color:var(--primary)">Login here</a>
@@ -1038,7 +1059,17 @@ document.addEventListener('DOMContentLoaded', () => { const dark = document.body
   if (name === 'auth') { if (state.user) showPage('account'); }
 }
 
+async function loadStaffBusinessOptions() {
+  const sel = document.getElementById('reg-staff-business');
+  if (!sel) return;
+  try {
+    const biz = await fetch(API + '/api/users/businesses').then(r => r.json());
+    sel.innerHTML = '<option value="">Choose a business…</option>' + biz.map(b => `<option value="${b.businessId}">${b.businessName}</option>`).join('');
+  } catch (e) { sel.innerHTML = '<option value="">Could not load businesses</option>'; }
+}
+
 function toggleAuth(which) {
+  if (which === 'register') loadStaffBusinessOptions();
   document.getElementById('login-card').classList.toggle('hidden', which !== 'login');
   document.getElementById('register-card').classList.toggle('hidden', which !== 'register');
 }
@@ -1117,7 +1148,7 @@ async function loadVoucherPage() {
       <span class="muted">redeemed ${v.redeemedAt || '—'}</span> <span class="badge">${v.status}</span></div>`);
   });
   // claimable public promos
-  const promos = await fetch(API + '/api/owner/public-promotions?customerId=' + state.user.userId).then(r => r.json());
+  const promos = await fetch(API + '/api/owner/public-promotions?customerId=' + state.user.userId + '&claimableOnly=true').then(r => r.json());
   const cEl = document.getElementById('voucher-claimable');
   cEl.innerHTML = '';
   promos.forEach(p => {
@@ -2184,10 +2215,13 @@ async function loadNotifications() {
   if (unreadBadge) unreadBadge.textContent = d.unread > 0 ? d.unread : '';
   el.innerHTML = (d.items || []).length ? '' : '<p class="muted">No notifications.</p>';
   (d.items || []).slice(0, 8).forEach(n => {
+    // staff-approval notifications carry an Approve button (extracts staffId from the message)
+    const staffMatch = (n.title || '').startsWith('Staff approval needed:') && (n.message || '').match(/staffId (\d+)/);
+    const approveBtn = staffMatch ? `<div style="margin-top:6px"><button onclick="approveStaffFromNotification(${staffMatch[1]}, this)" style="background:var(--secondary);color:var(--text)">✅ Approve staff</button></div>` : '';
     el.insertAdjacentHTML('beforeend',
       `<div style="padding:6px 0;border-bottom:1px solid var(--border);opacity:${n.read ? 0.6 : 1}">
         <b>${n.title}</b> <span class="badge">${n.type}</span> <span class="muted" style="font-size:.75rem">${(n.createdAt || '').slice(0, 16).replace('T', ' ')}</span>
-        <div class="muted">${n.message}</div></div>`);
+        <div class="muted">${n.message}</div>${approveBtn}</div>`);
   });
 }
 
@@ -2197,6 +2231,15 @@ async function markAllRead() {
     body: JSON.stringify({ ownerId: state.user.userId })
   });
   loadNotifications();
+}
+
+async function approveStaffFromNotification(staffId, btn) {
+  const res = await fetch(API + `/api/staff/approve/${staffId}`, { method: 'PUT' }).then(r => r.json());
+  if (res.approved) {
+    btn.closest('div[style*="margin-top"]')?.remove();
+    btn.closest('div').insertAdjacentHTML('beforeend', '<span class="muted" style="font-size:.8rem"> ✅ approved</span>');
+    await alertModal(res.name + ' is approved — they can log in now.');
+  } else await alertModal(res.error || 'Approve failed.');
 }
 
 async function generateStoredRec() {
@@ -2407,19 +2450,39 @@ async function approvePromotion() {
   if (!lastSuggestion) return;
   const today = new Date().toISOString().slice(0, 10);
   const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const publishAs = document.getElementById('promo-publish-as').value;
+  const discount = parseFloat(document.getElementById('promo-discount').value || '0');
+  const applicable = (lastSuggestion.applicableDay && lastSuggestion.applicableDay !== 'Any day'
+    ? lastSuggestion.applicableDay + (lastSuggestion.applicableTime && lastSuggestion.applicableTime !== 'Any time' ? ' ' + lastSuggestion.applicableTime : '')
+    : '');
   const res = await fetch(API + '/api/owner/promotions', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       title: lastSuggestion.title,
-      description: lastSuggestion.content + ' | Applicable: ' + (lastSuggestion.applicableDay || 'Any day') + ' ' + (lastSuggestion.applicableTime && lastSuggestion.applicableTime !== 'Any time' ? lastSuggestion.applicableTime : ''),
-      discountValue: 0, startDate: today, expiryDate: nextMonth })
+      description: lastSuggestion.content + (applicable ? ' | Applicable: ' + applicable : ''),
+      discountValue: discount, startDate: today, expiryDate: nextMonth,
+      publishAs })
   });
   if (res.ok) {
     document.getElementById('promo-result').style.display = 'none';
     document.getElementById('promo-msg').className = 'msg success';
-    document.getElementById('promo-msg').textContent = 'Promotion published!';
+    document.getElementById('promo-msg').textContent = publishAs === 'voucher'
+      ? 'Published as a voucher! Customers can claim it from the Vouchers page.'
+      : 'Promotion published! Customers can use the code (if set) when booking.';
+    lastSuggestion = null;
     loadPromotions();
   }
+}
+
+function cancelPromotionDraft() {
+  lastSuggestion = null;
+  document.getElementById('promo-result').style.display = 'none';
+  document.getElementById('promo-msg').className = 'msg';
+  document.getElementById('promo-msg').textContent = 'Draft cancelled — nothing was published.';
+}
+
+async function regeneratePromotion() {
+  await suggestPromotion(); // re-runs the generator with the same instruction, replacing the draft
 }
 
 function mpRestrictionChanged() {}
@@ -3213,6 +3276,11 @@ async function login() {
     body: JSON.stringify({ email: document.getElementById('login-email').value, password: document.getElementById('login-password').value })
   });
   const body = await res.json();
+  if (res.status === 403 && body.pending) {
+    msg.className = 'msg error'; msg.style.background = '#fff8d6'; msg.style.color = '#8a6d00'; msg.style.borderColor = '#e9d34f';
+    msg.textContent = body.error;
+    return;
+  }
   if (res.ok) {
     state.user = body;
     updateNavUser();
@@ -3232,19 +3300,30 @@ async function login() {
 
 async function register() {
   const msg = document.getElementById('reg-msg');
+  if (document.getElementById('reg-role').value === 'STAFF' &&
+      (!document.getElementById('reg-staff-business').value || !document.getElementById('reg-staff-role').value.trim())) {
+    msg.className = 'msg error'; msg.textContent = 'Choose your business and enter your position.'; return;
+  }
   const res = await fetch(API + '/api/users/register', {
     method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({
       fullName: document.getElementById('reg-name').value,
       email: document.getElementById('reg-email').value,
       password: document.getElementById('reg-password').value,
-      role: document.getElementById('reg-role').value
+      role: document.getElementById('reg-role').value,
+      businessId: document.getElementById('reg-role').value === 'STAFF' ? parseInt(document.getElementById('reg-staff-business').value) || null : null,
+      staffRole: document.getElementById('reg-role').value === 'STAFF' ? document.getElementById('reg-staff-role').value : null
     })
   });
   const body = await res.json();
   if (res.ok) {
-    msg.className = 'msg success'; msg.textContent = 'Account created! You can login now.';
-    setTimeout(() => toggleAuth('login'), 800);
+    if (body.pending) {
+      msg.className = 'msg success'; msg.textContent = body.message;
+      setTimeout(() => toggleAuth('login'), 1500);
+    } else {
+      msg.className = 'msg success'; msg.textContent = 'Account created! You can login now.';
+      setTimeout(() => toggleAuth('login'), 800);
+    }
   } else {
     msg.className = 'msg error'; msg.textContent = body.error || 'Registration failed.';
   }
@@ -3359,7 +3438,7 @@ async function loadPublicPromotions() {
     card.innerHTML = `<div class="muted" style="font-size:.78rem;text-transform:uppercase;letter-spacing:.05em">${bizLink || p.businessName}</div>
       <h2 class="promo-title">🎁 ${p.title}</h2>
       <p style="margin:8px 0">${p.description || ''}</p>
-      <p class="muted">Use code <span class="voucher-code">SERVEGO${(p.promotionId || 0) * 7 + 13}</span> · Valid until ${p.expiryDate || '—'}</p>`;
+      ${p.code ? `<p class="muted">Use code <span class="voucher-code">${p.code}</span> at booking · ` : ''}Valid until ${p.expiryDate || '—'}</p>`;
     el.appendChild(card);
   });
   loadFavorites();
