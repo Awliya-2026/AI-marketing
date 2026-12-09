@@ -28,12 +28,14 @@ public class MockDataLoader implements CommandLineRunner {
     private final PromotionRepository promotionRepository;
     private final StaffLeaveRepository staffLeaveRepository;
     private final NotificationRepository notificationRepository;
+    private final com.hackathon.bookingsystem.repository.VoucherRepository voucherRepository;
     private final ObjectMapper json = new ObjectMapper();
 
     public MockDataLoader(UserRepository userRepository, BusinessRepository businessRepository,
                           ServiceRepository serviceRepository, AppointmentRepository appointmentRepository,
                           StaffRepository staffRepository, PromotionRepository promotionRepository,
-                          StaffLeaveRepository staffLeaveRepository, NotificationRepository notificationRepository) {
+                          StaffLeaveRepository staffLeaveRepository, NotificationRepository notificationRepository,
+                          com.hackathon.bookingsystem.repository.VoucherRepository voucherRepository) {
         this.userRepository = userRepository;
         this.businessRepository = businessRepository;
         this.serviceRepository = serviceRepository;
@@ -42,6 +44,7 @@ public class MockDataLoader implements CommandLineRunner {
         this.promotionRepository = promotionRepository;
         this.staffLeaveRepository = staffLeaveRepository;
         this.notificationRepository = notificationRepository;
+        this.voucherRepository = voucherRepository;
     }
 
     @Override
@@ -109,6 +112,18 @@ public class MockDataLoader implements CommandLineRunner {
                     promo.setStatus("ACTIVE");
                     promo.setBusiness(biz);
                     promotionRepository.save(promo);
+
+                    // every promotion is also claimable: seed a POOL voucher instance
+                    // (no customer yet — claiming assigns one) so the Vouchers page is populated
+                    com.hackathon.bookingsystem.entity.Voucher pool = new com.hackathon.bookingsystem.entity.Voucher();
+                    pool.setBusiness(biz);
+                    pool.setTitle(promo.getTitle());
+                    pool.setDescription(promo.getDescription());
+                    pool.setDiscountValue(promo.getDiscountValue() > 0 ? promo.getDiscountValue() : 10.0);
+                    pool.setExpiryDate(promo.getExpiryDate());
+                    pool.setCode(p.path("voucher_code").asText());
+                    pool.setStatus("POOL");
+                    voucherRepository.save(pool);
                 });
             });
 
@@ -168,6 +183,32 @@ public class MockDataLoader implements CommandLineRunner {
                     staffLeaveRepository.save(leave);
                 } catch (Exception ignored) { }
             });
+
+            // ---------- pre-claimed vouchers for Ali (demo data for the Vouchers page) ----------
+            User ali = userRepository.findAll().stream()
+                    .filter(u -> u.getEmail().equalsIgnoreCase("ali@example.com"))
+                    .findFirst().orElse(null);
+            if (ali instanceof com.hackathon.bookingsystem.entity.Customer aliCustomer) {
+                // two active (claimed) — Monday Morning Cleaning + Wednesday Wellness
+                voucherRepository.findAll().stream()
+                        .filter(pool -> "POOL".equals(pool.getStatus()))
+                        .filter(pool -> pool.getTitle().equals("Monday Morning Cleaning")
+                                || pool.getTitle().equals("Wednesday Wellness"))
+                        .forEach(pool -> {
+                            pool.setCustomer(aliCustomer);
+                            pool.setStatus("CLAIMED");
+                            voucherRepository.save(pool);
+                        });
+                // one redeemed history row (spa facial, already used)
+                voucherRepository.findAll().stream()
+                        .filter(pool -> "POOL".equals(pool.getStatus()) && pool.getTitle().equals("First Visit Treat"))
+                        .findFirst().ifPresent(pool -> {
+                            pool.setCustomer(aliCustomer);
+                            pool.setStatus("USED");
+                            pool.setRedeemedAt(LocalDate.now().minusDays(3));
+                            voucherRepository.save(pool);
+                        });
+            }
 
             System.out.println("=== Mock data seeded: " + userRepository.count() + " users, "
                     + businessRepository.count() + " businesses, "
