@@ -2268,8 +2268,22 @@ async function loadRecommendations() {
     row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border)';
     row.innerHTML = `<b>${r.suggestedContent.slice(0, 80)}</b> <span class="badge ${r.status}">${r.status}</span>
       <div class="muted">💡 ${r.reason || ''}</div>
-      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="approveRec(${r.recommendationId})">✅ Approve → review draft</button>
-      <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>` : ''}`;
+      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="toggleRecDraft(${r.recommendationId})">✏️ Review & edit</button>
+      <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>
+      <div id="rec-draft-${r.recommendationId}" class="hidden" style="margin-top:10px;background:var(--bg);border-radius:10px;padding:12px">
+        <b>Draft promotion from this idea</b>
+        <label>Title</label><input id="draft-title-${r.recommendationId}" style="width:100%">
+        <label>Content</label><textarea id="draft-content-${r.recommendationId}" rows="3" style="width:100%"></textarea>
+        <label>Applicable day</label>
+        <select id="draft-day-${r.recommendationId}" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
+        <label>Time window (optional)</label>
+        <div style="display:flex;gap:6px;align-items:center"><input type="time" id="draft-from-${r.recommendationId}" style="width:auto"> to <input type="time" id="draft-to-${r.recommendationId}" style="width:auto"></div>
+        <label>Publish as</label>
+        <select id="draft-as-${r.recommendationId}" style="width:auto"><option value="promotion">Promotion — shown on Promotions page, usable by code</option><option value="voucher">Voucher — claimable from the Vouchers page</option></select>
+        <label>Discount (RM, optional)</label><input id="draft-discount-${r.recommendationId}" type="number" min="0" placeholder="0">
+        <div style="margin-top:8px"><button onclick="publishRecDraft(${r.recommendationId})">Approve &amp; publish</button>
+        <button class="secondary" onclick="toggleRecDraft(${r.recommendationId})">Cancel</button></div>
+      </div>` : ''}`;
     el.appendChild(row);
   });
   loadStaffReports(data);
@@ -2320,29 +2334,51 @@ function applyRecEdits() {
   document.getElementById('rec-detail-editor').classList.add('hidden');
 }
 
-async function approveRec(id) {
-  // mark approved, then load the idea into the AI Marketing Assistant draft for review before publishing
-  await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
+function toggleRecDraft(id) {
+  const box = document.getElementById("rec-draft-" + id);
+  if (!box) return;
   const r = (window._ownerRecommendations || []).find(x => x.recommendationId === id);
-  if (!r) return;
-  // strip the legacy "TYPE: " prefix from stored content
-  const typePrefix = (r.recommendationType || '').startsWith('PROMO') ? '' : (r.recommendationType + ': ');
-  const idea = (typePrefix + r.suggestedContent || '').replace(typePrefix, '');
-  lastSuggestion = { title: idea.slice(0, 60), content: idea, applicableDay: 'Any day', applicableTime: 'Any time', reason: r.reason || '' };
-  // reuse the generator form fields
-  document.getElementById('promo-instruction').value = '';
-  document.getElementById('promo-title').textContent = lastSuggestion.title;
-  document.getElementById('promo-content').textContent = idea;
-  document.getElementById('promo-time').textContent = '—';
-  document.getElementById('promo-day').textContent = 'Any day';
-  document.getElementById('promo-when').textContent = 'Any time';
-  document.getElementById('promo-reason').textContent = r.reason || '';
-  document.getElementById('rec-edit-title').value = lastSuggestion.title;
-  document.getElementById('rec-edit-content').value = idea;
-  document.getElementById('promo-result').style.display = 'block';
-  loadRecommendations(); // re-render: this idea now shows APPROVED
-  await alertModal('Idea approved — review the draft below and click "Approve & publish" when ready.', 'Approved for drafting');
-  document.getElementById('promo-result').scrollIntoView({ behavior: 'smooth' });
+  const typePrefix = (r && r.recommendationType || "").startsWith("PROMO") ? "" : ((r && r.recommendationType) ? r.recommendationType + ": " : "");
+  const idea = typePrefix ? (r.suggestedContent || "").replace(typePrefix, "") : (r ? r.suggestedContent || "" : "");
+  const willShow = box.classList.toggle("hidden") === false;
+  if (willShow && r) {
+    document.getElementById("draft-title-" + id).value = (idea || "").slice(0, 60);
+    document.getElementById("draft-content-" + id).value = idea || "";
+    document.getElementById("draft-day-" + id).value = "";
+    document.getElementById("draft-from-" + id).value = "";
+    document.getElementById("draft-to-" + id).value = "";
+  }
+}
+
+async function publishRecDraft(id) {
+  const title = document.getElementById("draft-title-" + id).value.trim();
+  const content = document.getElementById("draft-content-" + id).value.trim();
+  if (!title || !content) { await alertModal("Title and content are required."); return; }
+  const day = document.getElementById("draft-day-" + id).value;
+  const from = document.getElementById("draft-from-" + id).value;
+  const to = document.getElementById("draft-to-" + id).value;
+  const publishAs = document.getElementById("draft-as-" + id).value;
+  const discount = parseFloat(document.getElementById("draft-discount-" + id).value || "0");
+  const applicable = day ? day + (from && to ? " " + from + "-" + to : "") : "";
+  const today = new Date().toISOString().slice(0, 10);
+  const nextMonth = new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10);
+  const res = await fetch(API + '/api/owner/promotions', {
+    method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      title,
+      description: content + (applicable ? ' | Applicable: ' + applicable : ''),
+      discountValue: discount, startDate: today, expiryDate: nextMonth, publishAs })
+  });
+  if (res.ok) {
+    await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: "POST" });
+    await alertModal(publishAs === "voucher"
+      ? "Published as a voucher! Customers can claim it from the Vouchers page."
+      : "Promotion published! Customers can use the code (if set) when booking.");
+    loadRecommendations();
+  } else {
+    const err = await res.json().catch(() => ({}));
+    await alertModal(err.error || "Publish failed.");
+  }
 }
 
 async function rejectRec(id) {
