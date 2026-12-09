@@ -67,6 +67,9 @@ class Business {
   - aboutUs : String
   - operatingHours : String
   - imageUrl : String
+  + viewDashboard() : void
+  + viewBusinessPerformance() : void
+  + managePromotions() : void
   + updateBusinessDetails(name : String, description : String, address : String, contactNumber : String) : void
 }
 
@@ -130,12 +133,17 @@ class Voucher {
 
 class Promotion {
   - promotionId : Long
+  - businessId : String
   - title : String
   - description : String
   - discountValue : double
   - startDate : LocalDate
   - expiryDate : LocalDate
-  - status : String = "DRAFT"
+  - status : String = "DRAFT" 
+  + createPromotion() : void
+  + updatePromotion() : void
+  + publishPromotion() : void
+  + cancelPromotion() : void
 }
 
 class Notification {
@@ -149,12 +157,21 @@ class Notification {
 
 class MarketingRecommendation {
   - recommendationId : Long
+  - businessId : String
   - recommendationType : String
+  - title : String
   - suggestedContent : String
   - reason : String
-  - status : String = "PENDING"
+  - bestPublishTime : String
+  - suggestedDiscountValue : double
   - createdAt : LocalDateTime
-}
+  - status : String = "PENDING"
+  + approveRecommendation() : Promotion
+  + rejectRecommendation() : void
+  + predictBestTimeToPublish() : String
+  + getStatus() : String
+  
+  }
 
 class StaffLeave {
   - leaveId : Long
@@ -162,6 +179,16 @@ class StaffLeave {
   - endDate : LocalDate
   - reason : String
   - status : String = "PENDING"
+}
+
+class AIMarketingAgent {
+  - apiBaseUrl : String
+  - modelName : String
+  + analyzeBusinessPerformance(businessId : String) : String
+  + generateAdvertisingCaption(serviceName : String, discount : double) : String
+  + generateSmartRecommendations(business : Business) : List<MarketingRecommendation>
+  + autoDraftPromotion(rec : MarketingRecommendation) : Promotion
+  + predictBestTimeToPublish(bookings : List<Appointment>) : String
 }
 
 ' ===== Inheritance =====
