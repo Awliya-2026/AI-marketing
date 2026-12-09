@@ -1943,14 +1943,17 @@ function renderUnavailCalendar() {
 
 async function withdrawUnavailable(id) {
   if (!(await confirmModal('Withdraw this day-off request? It will be removed before the manager reviews it.', 'Withdraw request'))) return;
-  const res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' }).then(r => r.json());
-  if (res.withdrawn) {
+  let res, body;
+  try {
+    res = await fetch(API + '/api/staff/unavailable/' + id, { method: 'DELETE' });
+    body = await res.json();
+  } catch (e) { await alertModal('Server error: ' + e.message); return; }
+  if (res.ok && body.withdrawn) {
     toast('Request withdrawn.', 'success');
-    // myAppointments-independent: refresh the visible list twice-safe
     await loadMyAvailability();
-    if (typeof loadOwnerMgr === "function" && ownerBiz) renderLeaveList(); // owner view, if open
+  } else {
+    await alertModal((body && body.error) || 'Failed to withdraw (HTTP ' + res.status + ')');
   }
-  else await alertModal(res.error || 'Failed to withdraw');
 }
 
 function addUnavailable() {
