@@ -2018,7 +2018,7 @@ async function loadMyAvailability() {
   el.innerHTML = data.length ? '' : '<p class="muted">No unavailable days reported — you are expected at work every business day. 🎉</p>';
   data.slice().reverse().forEach(l => {
     const range = l.endDate && l.endDate !== l.date ? `${l.date} → ${l.endDate}` : l.date;
-    const withdraw = l.status === 'PENDING' ? ` <button class="danger" style="padding:2px 10px;font-size:.75rem" onclick="withdrawUnavailable(${l.leaveId})">Withdraw</button>` : '';
+    const withdraw = l.status === 'PENDING' ? ` <button class="danger" style="padding:12px 26px;font-size:1rem;border-radius:14px" onclick="withdrawUnavailable(${l.leaveId})">Withdraw</button>` : '';
     el.insertAdjacentHTML('beforeend',
       `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid var(--border)">
         <div><b>${range}</b> — <span class="muted">${l.reason || ''}</span> <span class="badge ${l.status}">${l.status}</span></div>
