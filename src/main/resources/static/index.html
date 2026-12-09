@@ -3732,7 +3732,8 @@ async function doSearch() {
 
   async function alertModal(msg, title) { await openAppModal(title || 'Notice', String(msg), { okText: 'OK' }); }
   async function confirmModal(msg, title) {
-    return openAppModal(title || 'Please confirm', String(msg), { okText: 'Yes, continue', showCancel: true }) === true;
+    const answer = await openAppModal(title || 'Please confirm', String(msg), { okText: 'Yes, continue', showCancel: true });
+    return answer === true;
   }
   async function promptModal(label, defaultValue, opts) {
     const r = await openAppModal(opts && opts.title || 'Input', opts && opts.text || '',
