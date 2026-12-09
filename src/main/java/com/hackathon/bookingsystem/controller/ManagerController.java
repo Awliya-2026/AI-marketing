@@ -169,16 +169,9 @@ public class ManagerController {
         if (rec == null) return ResponseEntity.badRequest().body(Map.of("error", "Not found"));
         rec.setStatus("APPROVED");
         recommendationRepository.save(rec);
-
-        Promotion promo = new Promotion();
-        promo.setTitle(rec.getRecommendationType() + ": " + rec.getSuggestedContent().substring(0, Math.min(40, rec.getSuggestedContent().length())));
-        promo.setDescription(rec.getSuggestedContent() + (rec.getReason().isEmpty() ? "" : " — " + rec.getReason()));
-        promo.setStartDate(LocalDate.now());
-        promo.setExpiryDate(LocalDate.now().plusDays(14));
-        promo.setStatus("ACTIVE");
-        promo.setBusiness(rec.getBusiness());
-        promotionRepository.save(promo);
-        return ResponseEntity.ok(Map.of("approved", true, "promotionId", promo.getPromotionId()));
+        // NOTE: no promotion is created here — the frontend loads the idea into the
+        // AI Marketing Assistant draft, where the owner reviews/edits and publishes.
+        return ResponseEntity.ok(Map.of("approved", true));
     }
 
     /** rejectRecommendation() */

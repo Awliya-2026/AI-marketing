@@ -2268,7 +2268,7 @@ async function loadRecommendations() {
     row.style.cssText = 'padding:8px 0;border-bottom:1px solid var(--border)';
     row.innerHTML = `<b>${r.suggestedContent.slice(0, 80)}</b> <span class="badge ${r.status}">${r.status}</span>
       <div class="muted">💡 ${r.reason || ''}</div>
-      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="approveRec(${r.recommendationId})">✅ Approve → auto-draft promo</button>
+      ${r.status === 'PENDING' ? `<div style="margin-top:6px"><button onclick="approveRec(${r.recommendationId})">✅ Approve → review draft</button>
       <button class="danger" onclick="rejectRec(${r.recommendationId})">Reject</button></div>` : ''}`;
     el.appendChild(row);
   });
@@ -2321,8 +2321,28 @@ function applyRecEdits() {
 }
 
 async function approveRec(id) {
-  const res = await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
-  if (res.approved) { await alertModal('Promotion drafted and published! (promo #' + res.promotionId + ')'); loadRecommendations(); }
+  // mark approved, then load the idea into the AI Marketing Assistant draft for review before publishing
+  await fetch(API + `/api/manager/recommendations/${id}/approve`, { method: 'POST' }).then(r => r.json());
+  const r = (window._ownerRecommendations || []).find(x => x.recommendationId === id);
+  if (!r) return;
+  // strip the legacy "TYPE: " prefix from stored content
+  const typePrefix = (r.recommendationType || '').startsWith('PROMO') ? '' : (r.recommendationType + ': ');
+  const idea = (typePrefix + r.suggestedContent || '').replace(typePrefix, '');
+  lastSuggestion = { title: idea.slice(0, 60), content: idea, applicableDay: 'Any day', applicableTime: 'Any time', reason: r.reason || '' };
+  // reuse the generator form fields
+  document.getElementById('promo-instruction').value = '';
+  document.getElementById('promo-title').textContent = lastSuggestion.title;
+  document.getElementById('promo-content').textContent = idea;
+  document.getElementById('promo-time').textContent = '—';
+  document.getElementById('promo-day').textContent = 'Any day';
+  document.getElementById('promo-when').textContent = 'Any time';
+  document.getElementById('promo-reason').textContent = r.reason || '';
+  document.getElementById('rec-edit-title').value = lastSuggestion.title;
+  document.getElementById('rec-edit-content').value = idea;
+  document.getElementById('promo-result').style.display = 'block';
+  loadRecommendations(); // re-render: this idea now shows APPROVED
+  await alertModal('Idea approved — review the draft below and click "Approve & publish" when ready.', 'Approved for drafting');
+  document.getElementById('promo-result').scrollIntoView({ behavior: 'smooth' });
 }
 
 async function rejectRec(id) {
