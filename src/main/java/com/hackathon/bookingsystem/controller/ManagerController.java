@@ -25,6 +25,7 @@ public class ManagerController {
     private final PromotionRepository promotionRepository;
     private final NotificationRepository notificationRepository;
     private final MarketingRecommendationRepository recommendationRepository;
+    private final VoucherRepository voucherRepository;
     private final UserRepository userRepository;
     private final com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
 
@@ -34,6 +35,7 @@ public class ManagerController {
                              PromotionRepository promotionRepository,
                              NotificationRepository notificationRepository,
                              MarketingRecommendationRepository recommendationRepository,
+                          VoucherRepository voucherRepository,
                              UserRepository userRepository) {
         this.businessRepository = businessRepository;
         this.appointmentRepository = appointmentRepository;
@@ -41,6 +43,7 @@ public class ManagerController {
         this.promotionRepository = promotionRepository;
         this.notificationRepository = notificationRepository;
         this.recommendationRepository = recommendationRepository;
+        this.voucherRepository = voucherRepository;
         this.userRepository = userRepository;
     }
 
@@ -192,7 +195,7 @@ public class ManagerController {
 
     public record PromoRequest(Long businessId, String title, String description,
                                double discountValue, String startDate, String expiryDate,
-                               String voucherCode) {
+                               String voucherCode, String publishAs) {
     }
 
     @PostMapping("/promotions")
@@ -213,6 +216,23 @@ public class ManagerController {
         }
         p.setStatus("ACTIVE");
         promotionRepository.save(p);
+
+        // publish-as voucher: ALSO mint a claimable voucher instance of this promotion,
+        // so customers can claim it from the Vouchers page (pool voucher: customer assigned on claim)
+        if ("voucher".equalsIgnoreCase(req.publishAs())) {
+            Voucher pool = new Voucher();
+            pool.setBusiness(biz);
+            pool.setTitle(p.getTitle());
+            pool.setDescription(p.getDescription());
+            pool.setDiscountValue(p.getDiscountValue() > 0 ? p.getDiscountValue() : 10.0);
+            pool.setExpiryDate(p.getExpiryDate());
+            pool.setCode(req.voucherCode() != null && !req.voucherCode().isBlank()
+                    ? req.voucherCode() : "SGO-" + String.format("%05d", new java.util.Random().nextInt(100000)));
+            pool.setStatus("POOL"); // claimable by anyone until claimed → becomes CLAIMED for that customer
+            voucherRepository.save(pool);
+            return ResponseEntity.ok(Map.of("promotionId", p.getPromotionId(),
+                    "voucherCode", pool.getCode(), "publishedAs", "voucher"));
+        }
         return ResponseEntity.ok(p);
     }
 

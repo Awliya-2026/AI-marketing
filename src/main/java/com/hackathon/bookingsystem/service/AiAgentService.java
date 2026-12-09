@@ -97,6 +97,11 @@ public class AiAgentService {
             return marketingHelper(userMessage, userId);
         }
 
+        // Staff don't book either — their assistant answers "who are my customers / what slots on <date>?"
+        if (user instanceof com.hackathon.bookingsystem.entity.StaffAccount) {
+            return staffScheduleHelper(userMessage, userId);
+        }
+
         String decision = callLlm(user.getUserId(), userMessage);
         String actionType = extractField(decision, "action");
         if (actionType == null) actionType = "REPLY";
@@ -146,6 +151,71 @@ public class AiAgentService {
             return root.path("choices").path(0).path("message").path("content").asText();
         } catch (Exception e) {
             return "Business assistant unavailable: " + e.getMessage();
+        }
+    }
+
+    /**
+     * Staff schedule assistant: looks up the real day schedule first (no LLM needed for data),
+     * then lets the LLM phrase the answer. Understands a date in the message
+     * (e.g. "who do I see on 2026-12-15?" / "my slots tomorrow").
+     */
+    private String staffScheduleHelper(String staffMessage, Long userId) {
+        // resolve the staff profile
+        com.hackathon.bookingsystem.entity.StaffAccount sa =
+                (com.hackathon.bookingsystem.entity.StaffAccount) userRepository.findById(userId).orElse(null);
+        if (sa == null || sa.getStaff() == null) return "You are not linked to a staff profile.";
+
+        // find a date in the message (yyyy-MM-dd), else fall back to tomorrow
+        java.time.LocalDate date = java.time.LocalDate.now().plusDays(1);
+        java.util.regex.Matcher dm = java.util.regex.Pattern
+                .compile("\\d{4}-\\d{2}-\\d{2}").matcher(staffMessage);
+        if (dm.find()) {
+            try { date = java.time.LocalDate.parse(dm.group()); } catch (Exception ignored) { }
+        }
+
+        // fetch the real schedule for that day from the database
+        String schedule;
+        try {
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create("http://localhost:8080/api/staff/day/" + userId + "?date=" + date))
+                    .timeout(Duration.ofSeconds(10))
+                    .GET().build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            schedule = response.body();
+        } catch (Exception e) {
+            schedule = "[]";
+        }
+
+        String system = """
+                You are TapBook's schedule assistant for a staff member (user #%d).
+                Below is their REAL appointment list for %s, as JSON (empty array = day off, nothing booked).
+                Answer questions about that day: who their customers are, at what times, which services,
+                each appointment's status. Be friendly and under 120 words. List appointments in time order.
+                If the list is empty, say the day is clear.
+                If they ask about a different date, tell them to include the date as yyyy-MM-dd.
+                DATA: %s
+                """.formatted(userId, date, schedule);
+
+        try {
+            String body = json.writeValueAsString(java.util.Map.of(
+                    "model", model,
+                    "messages", List.of(
+                            java.util.Map.of("role", "system", "content", system),
+                            java.util.Map.of("role", "user", "content", staffMessage)),
+                    "temperature", 0.4));
+            HttpRequest request = HttpRequest.newBuilder()
+                    .uri(URI.create(baseUrl + "/chat/completions"))
+                    .header("Authorization", "Bearer " + apiKey)
+                    .header("Content-Type", "application/json")
+                    .timeout(Duration.ofSeconds(45))
+                    .POST(HttpRequest.BodyPublishers.ofString(body))
+                    .build();
+            HttpResponse<String> response = http.send(request, HttpResponse.BodyHandlers.ofString());
+            JsonNode root = json.readTree(response.body());
+            return root.path("choices").path(0).path("message").path("content").asText();
+        } catch (Exception e) {
+            // fallback: raw schedule without LLM polish
+            return "Schedule for " + date + ": " + (schedule.equals("[]") ? "nothing booked — clear day." : schedule);
         }
     }
 

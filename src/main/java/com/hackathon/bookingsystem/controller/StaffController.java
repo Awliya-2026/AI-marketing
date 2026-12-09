@@ -94,4 +94,26 @@ public class StaffController {
     public Appointment appointmentDetail(@PathVariable Long appointmentId) {
         return appointmentRepository.findById(appointmentId).orElseThrow();
     }
+
+    /** Staff's day view: all appointments (customer + slot) for one date. Used by the staff AI chat. */
+    @GetMapping("/day/{userId}")
+    public List<Map<String, Object>> myDay(@PathVariable Long userId, @RequestParam String date) {
+        Staff staff = staffOf(userId);
+        LocalDate d = LocalDate.parse(date);
+        return appointmentRepository.findByStaffStaffId(staff.getStaffId()).stream()
+                .filter(a -> d.equals(a.getAppointmentDate()))
+                .map(a -> {
+                    Map<String, Object> m = new java.util.LinkedHashMap<>();
+                    m.put("time", a.getStartTime() + (a.getEndTime() != null ? "-" + a.getEndTime() : ""));
+                    m.put("status", a.getStatus());
+                    m.put("customer", a.getCustomer() != null ? a.getCustomer().getFullName() : "unassigned customer");
+                    m.put("customerPhone", a.getCustomer() != null && a.getCustomer().getPhoneNumber() != null
+                            ? a.getCustomer().getPhoneNumber() : "");
+                    m.put("service", a.getService() != null ? a.getService().getServiceName() : "");
+                    m.put("appointmentId", a.getAppointmentId());
+                    return m;
+                })
+                .sorted(java.util.Comparator.comparing(m -> m.get("time").toString()))
+                .toList();
+    }
 }

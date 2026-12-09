@@ -752,7 +752,6 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
         <label>Title</label><input id="mp-title">
         <label>Description</label><input id="mp-desc">
         <label>Discount (RM)</label><input id="mp-discount" type="number">
-        <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
         <label>Restriction</label>
         <select id="mp-restriction" style="width:auto" onchange="document.getElementById('mp-rule-fields').style.display = this.value==='none' ? 'none' : 'block'">
           <option value="none">Not restricted (any day/time while valid)</option>
@@ -765,13 +764,17 @@ body.dark-mode .msg-user{background:var(--dark-accent);color:#171717}
           <div id="mp-time-wrap" style="display:none"><label>Time window</label>
           <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div></div>
         </div>
-        <label>Applicable day (optional rule)</label>
-        <select id="mp-day" style="width:auto"><option value="">Any day</option><option>Monday</option><option>Tuesday</option><option>Wednesday</option><option>Thursday</option><option>Friday</option><option>Saturday</option><option>Sunday</option></select>
-        <label>Applicable time window (optional)</label>
-        <div style="display:flex;gap:6px;align-items:center"><input type="time" id="mp-from" style="width:auto"> to <input type="time" id="mp-to" style="width:auto"></div>
+        <label>Publish as</label>
+        <select id="mp-publish-as" style="width:auto" onchange="document.getElementById('mp-code-row').style.display = this.value==='promotion' ? 'block' : 'none'">
+          <option value="promotion">Promotion — shown in Promotions page, usable by code (if set)</option>
+          <option value="voucher">Voucher — appears in Vouchers page, claimable as usual</option>
+        </select>
+        <div id="mp-code-row">
+          <label>Voucher code (optional)</label><input id="mp-code" placeholder="e.g. WELCOME20">
+        </div>
         <label>Start date</label><input id="mp-start" type="date">
         <label>Expiry date</label><input id="mp-expiry" type="date">
-        <button onclick="createPromoManually()">Publish promotion</button>
+        <button onclick="createPromoManually()">Publish</button>
         <div id="mp-msg" class="msg"></div>
       </details>
     </div>
@@ -2445,9 +2448,16 @@ async function createPromoManually() {
           : ''),
       discountValue: parseFloat(document.getElementById('mp-discount').value || '0'),
       voucherCode: document.getElementById('mp-code').value,
+      publishAs: document.getElementById('mp-publish-as').value,
       startDate: start, expiryDate: expiry })
   }).then(r => r.json());
-  if (res.promotionId) { msg.className = 'msg success'; msg.textContent = 'Promotion published!'; loadPromotions(); }
+  if (res.promotionId) {
+    msg.className = 'msg success';
+    msg.textContent = res.publishedAs === 'voucher'
+      ? 'Published as a voucher! Customers can claim it from the Vouchers page.'
+      : 'Promotion published! Customers can use the code (if set) when booking.';
+    loadPromotions();
+  }
   else { msg.className = 'msg error'; msg.textContent = res.error || 'Failed.'; }
 }
 
@@ -3408,6 +3418,9 @@ function toggleChat() {
   if (state.user && state.user.role === 'BusinessOwner') {
     title.textContent = 'AI Business Assistant';
     greeting.textContent = "Hi! I'm your business assistant — ask me for promotion ideas, pricing advice, or how to fill quiet slots.";
+  } else if (state.user && state.user.role === 'StaffAccount') {
+    title.textContent = 'AI Schedule Assistant';
+    greeting.textContent = 'Hi! Ask me about your day — e.g. "who are my customers on 2026-12-15?" or "my slots for tomorrow".';
   } else {
     title.textContent = 'AI Booking Assistant';
     greeting.textContent = 'Hi! I\'m your booking assistant. Try: "book teeth cleaning on Dec 15 at 2pm".';

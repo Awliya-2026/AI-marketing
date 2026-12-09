@@ -40,7 +40,8 @@ class FeaturesControllerAvailabilityTest {
                 mock(StaffRepository.class),
                 mock(StaffLeaveRepository.class),
                 mock(PromotionRepository.class),
-                mock(UserRepository.class));
+                mock(UserRepository.class),
+                mock(com.hackathon.bookingsystem.repository.VoucherRepository.class));
 
         when(serviceRepository.findById(SERVICE_ID)).thenReturn(Optional.of(service));
         when(service.getServiceId()).thenReturn(SERVICE_ID);

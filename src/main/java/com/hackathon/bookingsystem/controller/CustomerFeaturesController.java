@@ -145,6 +145,20 @@ public class CustomerFeaturesController {
         if (p == null || !"ACTIVE".equals(p.getStatus())) {
             return ResponseEntity.badRequest().body(Map.of("error", "Promotion not available"));
         }
+        // if the owner published this promotion AS a voucher, there is a POOL voucher
+        // waiting: claim that instance (assigns it to this customer) instead of minting a copy
+        Voucher pool = voucherRepository.findAll().stream()
+                .filter(x -> "POOL".equals(x.getStatus()))
+                .filter(x -> x.getBusiness() != null && p.getBusiness() != null
+                        && x.getBusiness().getBusinessId().equals(p.getBusiness().getBusinessId()))
+                .filter(x -> x.getTitle() != null && x.getTitle().equals(p.getTitle()))
+                .findFirst().orElse(null);
+        if (pool != null) {
+            pool.setCustomer(customer(customerId));
+            pool.setStatus("CLAIMED");
+            voucherRepository.save(pool);
+            return ResponseEntity.ok(pool);
+        }
         Voucher v = new Voucher();
         v.setCustomer(customer(customerId));
         v.setBusiness(p.getBusiness());

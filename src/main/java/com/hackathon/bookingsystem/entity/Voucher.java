@@ -30,7 +30,7 @@ public class Voucher {
     private LocalDate redeemedAt; // set when used at booking (redeemedAt in UML)
 
     @ManyToOne
-    @JoinColumn(name = "customer_id", nullable = false)
+    @JoinColumn(name = "customer_id")
     private Customer customer;
 
     @ManyToOne
