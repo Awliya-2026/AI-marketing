@@ -21,7 +21,7 @@ spring:
 
 app:
   ai:
-    # TODO: fill with the hackathon-provided LLM endpoint & key (ilmu-glm-5.3)
-    base-url: "https://api.ilmu.ai/v1"
-    api-key: "PASTE_TOKEN_HERE"
-    model: "ilmu-glm-5.3-flash"
+    # values can be overridden with environment variables APP_AI_BASE_URL / APP_AI_API_KEY / APP_AI_MODEL
+    base-url: ${APP_AI_BASE_URL:https://api.ilmu.ai/v1}
+    api-key: ${APP_AI_API_KEY:}
+    model: ${APP_AI_MODEL:ilmu-glm-5.3-flash}
