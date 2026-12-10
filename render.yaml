@@ -1,10 +1,8 @@
 services:
   - type: web
     name: tapbook
-    runtime: java
+    runtime: docker
     plan: free
-    buildCommand: ./mvnw clean package -DskipTests
-    startCommand: java -jar target/ai-marketing-0.0.1-SNAPSHOT.jar
     envVars:
       - key: APP_AI_API_KEY
         sync: false   # set manually in the Render dashboard — keep the key out of git
@@ -12,5 +10,3 @@ services:
         value: https://api.ilmu.ai/v1
       - key: APP_AI_MODEL
         value: ilmu-glm-5.3-flash
-      - key: JAVA_VERSION
-        value: 21
