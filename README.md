@@ -9,6 +9,7 @@ an in-app agent that *performs actions* for users, not just chat.
 ## Quick start (no Maven install needed)
 
 Requirements: **Java 21+ (JDK)** installed. No Maven needed — the wrapper is included.
+No Java yet? Install it from https://adoptium.net (Temurin 21, default options), then verify with `java -version` in a new terminal.
 
 ```bash
 mvnw.cmd spring-boot:run     # Windows
