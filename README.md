@@ -33,6 +33,8 @@ Open http://localhost:8080 — the first run downloads dependencies (a few minut
 
 New to the team? Read **SETUP.md** for full onboarding. Project plan & decisions: **NOTES.md**.
 
+📄 **Project report:** REPORT-G08_T5.pdf (in this repository)
+
 ## Feature overview
 
 ### Customer
